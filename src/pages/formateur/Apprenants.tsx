@@ -1,46 +1,132 @@
+import { useEffect, useState } from "react";
 import AppLayout from "@/components/AppLayout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Users, Search, Eye } from "lucide-react";
+import { Search, Eye } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
-const apprenants = [
-  { name: "Marie Dupont", email: "marie@email.fr", progress: 78, niveau: "vert", formation: "VTC", lastSeen: "Aujourd'hui" },
-  { name: "Ahmed Benali", email: "ahmed@email.fr", progress: 52, niveau: "orange", formation: "Taxi", lastSeen: "Hier" },
-  { name: "Sophie Martin", email: "sophie@email.fr", progress: 25, niveau: "rouge", formation: "VTC", lastSeen: "5 jours" },
-  { name: "Lucas Bernard", email: "lucas@email.fr", progress: 64, niveau: "orange", formation: "VMDTR", lastSeen: "Aujourd'hui" },
-  { name: "Emma Leroy", email: "emma@email.fr", progress: 91, niveau: "vert", formation: "Taxi", lastSeen: "Aujourd'hui" },
-];
+interface Apprenant {
+  user_id: string;
+  name: string;
+  formation: string;
+  progress: number;
+  niveau: "vert" | "orange" | "rouge";
+  lastSeen: string;
+}
 
 export default function FormateurApprenants() {
+  const [apprenants, setApprenants] = useState<Apprenant[]>([]);
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchApprenants = async () => {
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("user_id")
+        .eq("role", "apprenant");
+
+      const apprenantIds = (roles ?? []).map((r) => r.user_id);
+      if (apprenantIds.length === 0) {
+        setLoading(false);
+        return;
+      }
+
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("user_id, first_name, last_name, formation_type, is_active, updated_at")
+        .in("user_id", apprenantIds);
+
+      const { data: progress } = await supabase
+        .from("course_progress")
+        .select("user_id, completed");
+
+      const { data: courses } = await supabase
+        .from("courses")
+        .select("id");
+      const totalCourses = courses?.length ?? 1;
+
+      const progressMap = new Map<string, number>();
+      (progress ?? []).forEach((p) => {
+        if (p.completed) {
+          progressMap.set(p.user_id, (progressMap.get(p.user_id) ?? 0) + 1);
+        }
+      });
+
+      const now = new Date();
+      const list: Apprenant[] = (profiles ?? []).map((p) => {
+        const completed = progressMap.get(p.user_id) ?? 0;
+        const pct = Math.round((completed / totalCourses) * 100);
+        const updatedAt = new Date(p.updated_at);
+        const diffDays = Math.floor((now.getTime() - updatedAt.getTime()) / (1000 * 60 * 60 * 24));
+        const lastSeen =
+          diffDays === 0 ? "Aujourd'hui" : diffDays === 1 ? "Hier" : `${diffDays} jours`;
+
+        const formationLabels: Record<string, string> = { taxi: "Taxi", vtc: "VTC", vmdtr: "VMDTR" };
+
+        return {
+          user_id: p.user_id,
+          name: `${p.first_name} ${p.last_name}`.trim() || "Sans nom",
+          formation: p.formation_type ? formationLabels[p.formation_type] ?? p.formation_type : "Non défini",
+          progress: pct,
+          niveau: pct >= 70 ? "vert" : pct >= 40 ? "orange" : "rouge",
+          lastSeen,
+        };
+      });
+
+      setApprenants(list);
+      setLoading(false);
+    };
+
+    fetchApprenants();
+  }, []);
+
+  const filtered = apprenants.filter((a) =>
+    a.name.toLowerCase().includes(search.toLowerCase())
+  );
+
   return (
     <AppLayout>
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold">Apprenants</h1>
-            <p className="text-muted-foreground">{apprenants.length} élèves actifs</p>
+            <p className="text-muted-foreground">
+              {loading ? "Chargement..." : `${apprenants.length} élève(s)`}
+            </p>
           </div>
         </div>
 
         <div className="relative">
           <Search className="w-4 h-4 absolute left-3 top-3 text-muted-foreground" />
-          <Input placeholder="Rechercher un apprenant..." className="pl-9" />
+          <Input
+            placeholder="Rechercher un apprenant..."
+            className="pl-9"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </div>
 
+        {!loading && filtered.length === 0 && (
+          <p className="text-sm text-muted-foreground">Aucun apprenant trouvé</p>
+        )}
+
         <div className="space-y-3">
-          {apprenants.map((a, i) => (
-            <Card key={i}>
+          {filtered.map((a) => (
+            <Card key={a.user_id}>
               <CardContent className="pt-4 pb-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary">
-                      {a.name.split(" ").map(n => n[0]).join("")}
+                      {a.name.split(" ").map((n) => n[0]).join("")}
                     </div>
                     <div>
                       <p className="font-medium text-sm">{a.name}</p>
-                      <p className="text-xs text-muted-foreground">{a.formation} · Dernière connexion : {a.lastSeen}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {a.formation} · Dernière connexion : {a.lastSeen}
+                      </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
