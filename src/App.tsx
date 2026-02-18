@@ -3,8 +3,29 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { AuthProvider } from "@/hooks/useAuth";
+import ProtectedRoute from "@/components/ProtectedRoute";
 import Index from "./pages/Index";
+import AuthPage from "./pages/AuthPage";
 import NotFound from "./pages/NotFound";
+
+// Apprenant pages
+import ApprenantDashboard from "./pages/apprenant/Dashboard";
+import ApprenantCours from "./pages/apprenant/Cours";
+import ApprenantExercices from "./pages/apprenant/Exercices";
+import ApprenantExamens from "./pages/apprenant/Examens";
+import ApprenantProfil from "./pages/apprenant/Profil";
+
+// Formateur pages
+import FormateurDashboard from "./pages/formateur/Dashboard";
+import FormateurApprenants from "./pages/formateur/Apprenants";
+import FormateurCorrections from "./pages/formateur/Corrections";
+
+// Admin pages
+import AdminDashboard from "./pages/admin/Dashboard";
+import AdminUtilisateurs from "./pages/admin/Utilisateurs";
+import AdminCours from "./pages/admin/Cours";
+import AdminStats from "./pages/admin/Stats";
 
 const queryClient = new QueryClient();
 
@@ -14,11 +35,38 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <AuthProvider>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/auth" element={<AuthPage />} />
+
+            {/* Apprenant routes */}
+            <Route element={<ProtectedRoute allowedRoles={["apprenant"]} />}>
+              <Route path="/apprenant" element={<ApprenantDashboard />} />
+              <Route path="/apprenant/cours" element={<ApprenantCours />} />
+              <Route path="/apprenant/exercices" element={<ApprenantExercices />} />
+              <Route path="/apprenant/examens" element={<ApprenantExamens />} />
+              <Route path="/apprenant/profil" element={<ApprenantProfil />} />
+            </Route>
+
+            {/* Formateur routes */}
+            <Route element={<ProtectedRoute allowedRoles={["formateur"]} />}>
+              <Route path="/formateur" element={<FormateurDashboard />} />
+              <Route path="/formateur/apprenants" element={<FormateurApprenants />} />
+              <Route path="/formateur/corrections" element={<FormateurCorrections />} />
+            </Route>
+
+            {/* Admin routes */}
+            <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
+              <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/admin/utilisateurs" element={<AdminUtilisateurs />} />
+              <Route path="/admin/cours" element={<AdminCours />} />
+              <Route path="/admin/stats" element={<AdminStats />} />
+            </Route>
+
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

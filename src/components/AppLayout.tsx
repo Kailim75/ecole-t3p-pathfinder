@@ -1,0 +1,130 @@
+import { ReactNode } from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { useLocation, Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import {
+  Car, LogOut, BookOpen, FileText, Brain, MessageSquare, User,
+  LayoutDashboard, Users, BarChart3, Settings, ClipboardCheck, Bell
+} from "lucide-react";
+
+interface NavItem {
+  label: string;
+  href: string;
+  icon: ReactNode;
+}
+
+const apprenantNav: NavItem[] = [
+  { label: "Tableau de bord", href: "/apprenant", icon: <LayoutDashboard className="w-5 h-5" /> },
+  { label: "Mes cours", href: "/apprenant/cours", icon: <BookOpen className="w-5 h-5" /> },
+  { label: "Mes exercices", href: "/apprenant/exercices", icon: <FileText className="w-5 h-5" /> },
+  { label: "Examens blancs", href: "/apprenant/examens", icon: <Brain className="w-5 h-5" /> },
+  { label: "Mon profil", href: "/apprenant/profil", icon: <User className="w-5 h-5" /> },
+];
+
+const formateurNav: NavItem[] = [
+  { label: "Tableau de bord", href: "/formateur", icon: <LayoutDashboard className="w-5 h-5" /> },
+  { label: "Apprenants", href: "/formateur/apprenants", icon: <Users className="w-5 h-5" /> },
+  { label: "Corrections", href: "/formateur/corrections", icon: <ClipboardCheck className="w-5 h-5" /> },
+];
+
+const adminNav: NavItem[] = [
+  { label: "Tableau de bord", href: "/admin", icon: <LayoutDashboard className="w-5 h-5" /> },
+  { label: "Utilisateurs", href: "/admin/utilisateurs", icon: <Users className="w-5 h-5" /> },
+  { label: "Cours", href: "/admin/cours", icon: <BookOpen className="w-5 h-5" /> },
+  { label: "Statistiques", href: "/admin/stats", icon: <BarChart3 className="w-5 h-5" /> },
+];
+
+export default function AppLayout({ children }: { children: ReactNode }) {
+  const { role, signOut, user } = useAuth();
+  const location = useLocation();
+
+  const navItems = role === "admin" ? adminNav : role === "formateur" ? formateurNav : apprenantNav;
+  const roleName = role === "admin" ? "Direction" : role === "formateur" ? "Formateur" : "Apprenant";
+
+  return (
+    <div className="flex min-h-screen bg-background">
+      {/* Desktop Sidebar */}
+      <aside className="hidden md:flex flex-col w-64 bg-sidebar text-sidebar-foreground border-r border-sidebar-border">
+        <div className="p-5 border-b border-sidebar-border">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-lg bg-sidebar-primary flex items-center justify-center">
+              <Car className="w-5 h-5 text-sidebar-primary-foreground" />
+            </div>
+            <div>
+              <h2 className="font-bold text-sm">Ecole T3P</h2>
+              <p className="text-xs text-sidebar-foreground/60">{roleName}</p>
+            </div>
+          </div>
+        </div>
+        <nav className="flex-1 p-3 space-y-1">
+          {navItems.map((item) => {
+            const isActive = location.pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                to={item.href}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  isActive
+                    ? "bg-sidebar-accent text-sidebar-primary"
+                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                }`}
+              >
+                {item.icon}
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="p-3 border-t border-sidebar-border">
+          <Button
+            variant="ghost"
+            className="w-full justify-start text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent"
+            onClick={signOut}
+          >
+            <LogOut className="w-4 h-4 mr-2" />
+            Déconnexion
+          </Button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col min-h-screen">
+        {/* Mobile Header */}
+        <header className="md:hidden flex items-center justify-between p-4 border-b bg-card">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+              <Car className="w-4 h-4 text-primary-foreground" />
+            </div>
+            <span className="font-bold text-sm">T3P</span>
+          </div>
+          <Button variant="ghost" size="icon" onClick={signOut}>
+            <LogOut className="w-4 h-4" />
+          </Button>
+        </header>
+
+        <main className="flex-1 p-4 md:p-6 lg:p-8 animate-fade-in">
+          {children}
+        </main>
+
+        {/* Mobile Bottom Nav */}
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-card border-t flex justify-around py-2 z-50">
+          {navItems.slice(0, 5).map((item) => {
+            const isActive = location.pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                to={item.href}
+                className={`flex flex-col items-center gap-0.5 px-2 py-1 text-xs ${
+                  isActive ? "text-primary" : "text-muted-foreground"
+                }`}
+              >
+                {item.icon}
+                <span className="truncate max-w-[60px]">{item.label.split(" ").pop()}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+    </div>
+  );
+}
