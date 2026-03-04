@@ -44,23 +44,35 @@ export default function AuthPage() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    const { error } = await signIn(loginEmail, loginPassword);
-    if (error) {
-      toast({ title: "Erreur de connexion", description: error.message, variant: "destructive" });
+
+    try {
+      const { error } = await signIn(loginEmail, loginPassword);
+      if (error) {
+        toast({ title: "Erreur de connexion", description: error.message, variant: "destructive" });
+      }
+    } catch {
+      toast({ title: "Erreur de connexion", description: "Une erreur inattendue est survenue.", variant: "destructive" });
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   };
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    const { error } = await signUp(signupEmail, signupPassword, firstName, lastName);
-    if (error) {
-      toast({ title: "Erreur d'inscription", description: error.message, variant: "destructive" });
-    } else {
-      toast({ title: "Inscription réussie", description: "Vérifiez votre email pour confirmer votre compte." });
+
+    try {
+      const { error } = await signUp(signupEmail, signupPassword, firstName, lastName);
+      if (error) {
+        toast({ title: "Erreur d'inscription", description: error.message, variant: "destructive" });
+      } else {
+        toast({ title: "Inscription réussie", description: "Vérifiez votre email pour confirmer votre compte." });
+      }
+    } catch {
+      toast({ title: "Erreur d'inscription", description: "Une erreur inattendue est survenue.", variant: "destructive" });
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   };
 
   return (

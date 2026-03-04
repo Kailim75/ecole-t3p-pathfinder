@@ -23,12 +23,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const fetchRole = async (userId: string) => {
+    const { data: roleData, error: roleError } = await supabase.rpc("get_user_role", {
+      _user_id: userId,
+    });
+
+    if (!roleError && roleData) {
+      setRole(roleData as AppRole);
+      return;
+    }
+
     const { data } = await supabase
       .from("user_roles")
       .select("role")
       .eq("user_id", userId)
-      .single();
-    if (data) setRole(data.role as AppRole);
+      .maybeSingle();
+
+    setRole((data?.role as AppRole) ?? null);
   };
 
   useEffect(() => {
