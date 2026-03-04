@@ -125,6 +125,18 @@
 - [ ] Admin a accès complet
 - [ ] Pas d'escalade de rôle possible via API
 
+## AUTH Security
+- [ ] Test 1 : mot de passe faible "Password123" → refusé par validation UI (min 12 car, pas de spécial)
+- [ ] Test 2 : mot de passe courant "password123" → refusé par validation UI (blacklist + règles)
+- [ ] Test 2b : si HIBP activé côté Supabase, "password123" → refusé par le serveur avec message "compromis/leaked"
+- [ ] Test 3 : lien reset password expiré → message clair "Le lien a expiré ou est invalide"
+- [ ] Test 4 : 5 tentatives de login échouées → cooldown 10s affiché, bouton désactivé
+- [ ] Test 5 : mot de passe fort "MonSuperMdp@2026!" → accepté par la validation UI
+- [ ] Test 6 : indicateur de force du mot de passe visible à l'inscription (barre + checklist)
+- [ ] Test 7 : erreurs Supabase Auth traduites en français (credentials invalides, email non confirmé, etc.)
+- [ ] Test 8 : page /admin/securite accessible uniquement au super_admin
+- [ ] Test 9 : bouton "Lancer tests" sur /admin/securite → résultats PASS/FAIL/WARN affichés
+
 ## UX
 - [ ] Skeleton loaders sur toutes les pages pendant le chargement
 - [ ] États vides avec messages clairs

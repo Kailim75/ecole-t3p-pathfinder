@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import {
   Car, LogOut, BookOpen, FileText, Brain, MessageSquare, User,
   LayoutDashboard, Users, BarChart3, Settings, ClipboardCheck, Bell, GraduationCap,
-  Layers, AlertTriangle, Shuffle, Shield
+  Layers, AlertTriangle, Shuffle, Shield, ShieldCheck
 } from "lucide-react";
 
 interface NavItem {
@@ -41,6 +41,7 @@ const adminNav: NavItem[] = [
 
 const superAdminNav: NavItem[] = [
   ...adminNav,
+  { label: "Sécurité", href: "/admin/securite", icon: <ShieldCheck className="w-5 h-5" /> },
   { label: "Configuration", href: "/admin/configuration", icon: <Shield className="w-5 h-5" /> },
 ];
 
