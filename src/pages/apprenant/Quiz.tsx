@@ -204,7 +204,10 @@ export default function ApprenantQuiz() {
       await supabase.from("question_flags").delete().eq("user_id", user.id).eq("question_id", questionId);
       setFlaggedIds(prev => { const n = new Set(prev); n.delete(questionId); return n; });
     } else {
-      await supabase.from("question_flags").insert({ user_id: user.id, question_id: questionId });
+      await supabase.from("question_flags").upsert(
+        { user_id: user.id, question_id: questionId },
+        { onConflict: "user_id,question_id" }
+      );
       setFlaggedIds(prev => new Set(prev).add(questionId));
     }
   };
