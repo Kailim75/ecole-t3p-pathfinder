@@ -1,18 +1,27 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
-import { Car, GraduationCap } from "lucide-react";
+import { Car, GraduationCap, ShieldAlert, Clock } from "lucide-react";
+import PasswordStrengthIndicator from "@/components/PasswordStrengthIndicator";
+import {
+  validatePassword,
+  mapAuthError,
+  checkRateLimit,
+  recordAuthAttempt,
+} from "@/lib/auth-security";
 
 export default function AuthPage() {
   const { user, role, loading, signIn, signUp } = useAuth();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
 
   // Login form
   const [loginEmail, setLoginEmail] = useState("");
@@ -23,6 +32,22 @@ export default function AuthPage() {
   const [signupPassword, setSignupPassword] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [signupError, setSignupError] = useState("");
+
+  // Cooldown timer
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setInterval(() => {
+      setCooldown((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldown]);
 
   if (loading) {
     return (
@@ -42,17 +67,46 @@ export default function AuthPage() {
     return <Navigate to={routes[role] || "/"} replace />;
   }
 
+  const enforceRateLimit = (): boolean => {
+    const { allowed, remainingSeconds } = checkRateLimit();
+    if (!allowed) {
+      setCooldown(remainingSeconds);
+      toast({
+        title: "Trop de tentatives",
+        description: `Veuillez patienter ${remainingSeconds}s avant de réessayer.`,
+        variant: "destructive",
+      });
+      return false;
+    }
+    return true;
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!enforceRateLimit()) return;
     setIsLoading(true);
 
     try {
       const { error } = await signIn(loginEmail, loginPassword);
       if (error) {
-        toast({ title: "Erreur de connexion", description: error.message, variant: "destructive" });
+        recordAuthAttempt(false);
+        const { remainingSeconds } = checkRateLimit();
+        if (remainingSeconds > 0) setCooldown(remainingSeconds);
+        toast({
+          title: "Erreur de connexion",
+          description: mapAuthError(error.message),
+          variant: "destructive",
+        });
+      } else {
+        recordAuthAttempt(true);
       }
     } catch {
-      toast({ title: "Erreur de connexion", description: "Une erreur inattendue est survenue.", variant: "destructive" });
+      recordAuthAttempt(false);
+      toast({
+        title: "Erreur de connexion",
+        description: "Une erreur inattendue est survenue.",
+        variant: "destructive",
+      });
     } finally {
       setIsLoading(false);
     }
@@ -60,21 +114,49 @@ export default function AuthPage() {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSignupError("");
+
+    // Client-side password validation
+    const validation = validatePassword(signupPassword);
+    if (!validation.valid) {
+      setSignupError(validation.errors.join(". "));
+      return;
+    }
+
+    if (!enforceRateLimit()) return;
     setIsLoading(true);
 
     try {
       const { error } = await signUp(signupEmail, signupPassword, firstName, lastName);
       if (error) {
-        toast({ title: "Erreur d'inscription", description: error.message, variant: "destructive" });
+        recordAuthAttempt(false);
+        const { remainingSeconds } = checkRateLimit();
+        if (remainingSeconds > 0) setCooldown(remainingSeconds);
+        toast({
+          title: "Erreur d'inscription",
+          description: mapAuthError(error.message),
+          variant: "destructive",
+        });
       } else {
-        toast({ title: "Inscription réussie", description: "Vérifiez votre email pour confirmer votre compte." });
+        recordAuthAttempt(true);
+        toast({
+          title: "Inscription réussie",
+          description: "Vérifiez votre email pour confirmer votre compte.",
+        });
       }
     } catch {
-      toast({ title: "Erreur d'inscription", description: "Une erreur inattendue est survenue.", variant: "destructive" });
+      recordAuthAttempt(false);
+      toast({
+        title: "Erreur d'inscription",
+        description: "Une erreur inattendue est survenue.",
+        variant: "destructive",
+      });
     } finally {
       setIsLoading(false);
     }
   };
+
+  const isDisabled = isLoading || cooldown > 0;
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
@@ -101,6 +183,15 @@ export default function AuthPage() {
               </TabsList>
             </CardHeader>
             <CardContent>
+              {cooldown > 0 && (
+                <Alert variant="destructive" className="mb-4">
+                  <Clock className="w-4 h-4" />
+                  <AlertDescription>
+                    Trop de tentatives. Réessayez dans {cooldown}s.
+                  </AlertDescription>
+                </Alert>
+              )}
+
               <TabsContent value="login" className="mt-0">
                 <form onSubmit={handleLogin} className="space-y-4">
                   <div className="space-y-2">
@@ -125,8 +216,12 @@ export default function AuthPage() {
                       required
                     />
                   </div>
-                  <Button type="submit" className="w-full" disabled={isLoading}>
-                    {isLoading ? "Connexion..." : "Se connecter"}
+                  <Button type="submit" className="w-full" disabled={isDisabled}>
+                    {cooldown > 0
+                      ? `Patientez ${cooldown}s`
+                      : isLoading
+                      ? "Connexion..."
+                      : "Se connecter"}
                   </Button>
                 </form>
               </TabsContent>
@@ -172,14 +267,29 @@ export default function AuthPage() {
                       id="signup-password"
                       type="password"
                       value={signupPassword}
-                      onChange={(e) => setSignupPassword(e.target.value)}
-                      placeholder="Min. 6 caractères"
-                      minLength={6}
+                      onChange={(e) => {
+                        setSignupPassword(e.target.value);
+                        setSignupError("");
+                      }}
+                      placeholder="Min. 12 caractères"
                       required
                     />
+                    <PasswordStrengthIndicator password={signupPassword} />
                   </div>
-                  <Button type="submit" className="w-full" disabled={isLoading}>
-                    {isLoading ? "Inscription..." : "S'inscrire"}
+
+                  {signupError && (
+                    <Alert variant="destructive">
+                      <ShieldAlert className="w-4 h-4" />
+                      <AlertDescription>{signupError}</AlertDescription>
+                    </Alert>
+                  )}
+
+                  <Button type="submit" className="w-full" disabled={isDisabled}>
+                    {cooldown > 0
+                      ? `Patientez ${cooldown}s`
+                      : isLoading
+                      ? "Inscription..."
+                      : "S'inscrire"}
                   </Button>
                 </form>
               </TabsContent>
