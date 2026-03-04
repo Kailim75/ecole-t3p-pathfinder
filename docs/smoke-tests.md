@@ -1,0 +1,110 @@
+# Smoke Tests – Ecole T3P
+
+## Pré-requis
+- Au moins 1 utilisateur par rôle (apprenant, formateur, admin)
+- Au moins 1 cours, 1 exercice, 1 examen QCM en base
+- Au moins 1 promotion/cohorte créée
+
+---
+
+## Authentification
+- [ ] Inscription (email + mot de passe) → email de vérification envoyé
+- [ ] Connexion apprenant → redirigé vers `/apprenant`
+- [ ] Connexion formateur → redirigé vers `/formateur`
+- [ ] Connexion admin → redirigé vers `/admin`
+- [ ] Déconnexion → redirigé vers `/auth`
+- [ ] Accès `/admin` en tant qu'apprenant → redirigé vers `/apprenant`
+
+## Dashboard Apprenant
+- [ ] Progression globale affichée (%, cours complétés / total)
+- [ ] Jours restants calculés depuis `end_date` du profil
+- [ ] Niveau examen basé sur scores QCM réels
+- [ ] Exercices à rendre listés (non soumis)
+- [ ] Dernier score QCM affiché
+- [ ] État vide propre si aucune donnée
+
+## Cours Apprenant
+- [ ] Cours filtrés par `formation_type` de l'apprenant
+- [ ] Groupés par module
+- [ ] Clic → bascule complété/non complété
+- [ ] Badge "Terminé" / "À voir" correct
+
+## Exercices Apprenant
+- [ ] Liste des exercices avec statut (Non soumis / En attente / Corrigé)
+- [ ] Upload fichier (PDF/JPG/PNG/DOCX) → soumission créée
+- [ ] Note et feedback affichés si corrigé
+- [ ] État vide si aucun exercice
+
+## Examens Apprenant
+- [ ] Examens filtrés par formation
+- [ ] Nombre de questions et durée affichés
+- [ ] Dernier score + nombre de tentatives si existant
+
+## Profil Apprenant
+- [ ] Prénom, nom, email affichés depuis la base
+- [ ] Formation + promotion affichées
+- [ ] Dates de formation affichées
+
+## Dashboard Formateur
+- [ ] Nombre d'apprenants actifs réel
+- [ ] Corrections en attente réel
+- [ ] Moyenne promo calculée
+- [ ] Alertes inactivité (7j)
+- [ ] Liste apprenants récents
+
+## Apprenants Formateur
+- [ ] Liste réelle des apprenants
+- [ ] Recherche fonctionnelle
+- [ ] Progression + niveau affichés
+
+## Corrections Formateur
+- [ ] Soumissions en attente listées
+- [ ] Formulaire note + commentaire
+- [ ] Envoi correction → statut mis à jour
+- [ ] Section "Déjà corrigés" visible
+
+## Dashboard Admin
+- [ ] Stats réelles : apprenants actifs, taux réussite QCM, engagement, corrections en attente
+- [ ] Promotions listées avec progression moyenne
+- [ ] Formateurs listés avec moyenne
+
+## Utilisateurs Admin
+- [ ] Liste réelle depuis profils + rôles
+- [ ] Filtre par rôle fonctionnel
+- [ ] Recherche fonctionnelle
+- [ ] Export CSV fonctionnel
+
+## Cours Admin
+- [ ] Liste réelle des cours depuis la base
+- [ ] Badge formation correct
+- [ ] État vide propre
+
+## Promotions Admin
+- [ ] Création promotion (nom, formation, dates)
+- [ ] Ajout membre (apprenant/formateur)
+- [ ] Suppression promotion
+- [ ] Export CSV promotions
+
+## Statistiques Admin
+- [ ] Taux de réussite par formation (données QCM réelles)
+- [ ] Progression moyenne par formation
+- [ ] Répartition apprenants
+- [ ] Export résultats QCM en CSV
+
+## Storage
+- [ ] Upload fichier exercice → stocké dans bucket `submissions/{userId}/`
+- [ ] Formateur peut voir les fichiers soumis
+- [ ] Admin peut tout voir
+- [ ] Apprenant ne voit que ses propres fichiers
+
+## Sécurité RLS
+- [ ] Apprenant A ne peut pas voir les données d'apprenant B
+- [ ] Formateur ne voit que ses cohortes (si assigné)
+- [ ] Admin a accès complet
+- [ ] Pas d'escalade de rôle possible via API
+
+## UX
+- [ ] Skeleton loaders sur toutes les pages pendant le chargement
+- [ ] États vides avec messages clairs
+- [ ] Aucune donnée mockée restante
+- [ ] Dark mode : pas de couleurs hardcodées cassées
