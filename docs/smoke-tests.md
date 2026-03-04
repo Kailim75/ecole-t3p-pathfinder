@@ -97,6 +97,28 @@
 - [ ] Admin peut tout voir
 - [ ] Apprenant ne voit que ses propres fichiers
 
+## Quiz ciblé (Apprenant)
+- [ ] Sélection formation / module / sous-module
+- [ ] Choix nombre de questions (10/20/50)
+- [ ] Questions mélangées aléatoirement
+- [ ] Correction immédiate avec explication
+- [ ] Score enregistré dans les attempts
+- [ ] Flag "à retravailler" fonctionne
+
+## Révision des erreurs (Apprenant)
+- [ ] Mode "Dernier quiz" charge les erreurs du dernier attempt
+- [ ] Mode "Toutes mes erreurs" agrège tous les attempts
+- [ ] Mode "Marquées" charge les questions flaggées
+- [ ] Révision interactive avec correction
+
+## Flashcards (Apprenant)
+- [ ] Sélection formation / module
+- [ ] Animation flip recto/verso
+- [ ] Tri "Je sais" / "À revoir" enregistré en base
+- [ ] Progression mise à jour
+- [ ] Filtres (Tout / À revoir / Non vues)
+- [ ] Dark mode OK
+
 ## Sécurité RLS
 - [ ] Apprenant A ne peut pas voir les données d'apprenant B
 - [ ] Formateur ne voit que ses cohortes (si assigné)

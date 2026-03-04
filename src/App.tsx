@@ -15,6 +15,9 @@ import ApprenantCours from "./pages/apprenant/Cours";
 import ApprenantExercices from "./pages/apprenant/Exercices";
 import ApprenantExamens from "./pages/apprenant/Examens";
 import ApprenantProfil from "./pages/apprenant/Profil";
+import ApprenantQuiz from "./pages/apprenant/Quiz";
+import ApprenantErreurs from "./pages/apprenant/Erreurs";
+import ApprenantFlashcards from "./pages/apprenant/Flashcards";
 
 // Formateur pages
 import FormateurDashboard from "./pages/formateur/Dashboard";
@@ -48,6 +51,9 @@ const App = () => (
               <Route path="/apprenant/exercices" element={<ApprenantExercices />} />
               <Route path="/apprenant/examens" element={<ApprenantExamens />} />
               <Route path="/apprenant/profil" element={<ApprenantProfil />} />
+              <Route path="/apprenant/quiz" element={<ApprenantQuiz />} />
+              <Route path="/apprenant/erreurs" element={<ApprenantErreurs />} />
+              <Route path="/apprenant/flashcards" element={<ApprenantFlashcards />} />
             </Route>
 
             {/* Formateur routes */}
