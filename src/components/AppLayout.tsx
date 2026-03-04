@@ -4,7 +4,8 @@ import { useLocation, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
   Car, LogOut, BookOpen, FileText, Brain, MessageSquare, User,
-  LayoutDashboard, Users, BarChart3, Settings, ClipboardCheck, Bell, GraduationCap
+  LayoutDashboard, Users, BarChart3, Settings, ClipboardCheck, Bell, GraduationCap,
+  Layers, AlertTriangle, Shuffle
 } from "lucide-react";
 
 interface NavItem {
@@ -18,6 +19,9 @@ const apprenantNav: NavItem[] = [
   { label: "Mes cours", href: "/apprenant/cours", icon: <BookOpen className="w-5 h-5" /> },
   { label: "Mes exercices", href: "/apprenant/exercices", icon: <FileText className="w-5 h-5" /> },
   { label: "Examens blancs", href: "/apprenant/examens", icon: <Brain className="w-5 h-5" /> },
+  { label: "Quiz", href: "/apprenant/quiz", icon: <Shuffle className="w-5 h-5" /> },
+  { label: "Erreurs", href: "/apprenant/erreurs", icon: <AlertTriangle className="w-5 h-5" /> },
+  { label: "Flashcards", href: "/apprenant/flashcards", icon: <Layers className="w-5 h-5" /> },
   { label: "Mon profil", href: "/apprenant/profil", icon: <User className="w-5 h-5" /> },
 ];
 

@@ -223,6 +223,88 @@ export type Database = {
           },
         ]
       }
+      flashcard_progress: {
+        Row: {
+          flashcard_id: string
+          id: string
+          last_reviewed_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          flashcard_id: string
+          id?: string
+          last_reviewed_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          flashcard_id?: string
+          id?: string
+          last_reviewed_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flashcard_progress_flashcard_id_fkey"
+            columns: ["flashcard_id"]
+            isOneToOne: false
+            referencedRelation: "flashcards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      flashcards: {
+        Row: {
+          back_essential: string
+          back_key_points: string[] | null
+          back_tip: string | null
+          back_trap: string | null
+          created_at: string
+          formation_type: Database["public"]["Enums"]["formation_type"]
+          front: string
+          id: string
+          module: string
+          sort_order: number
+          submodule_id: string | null
+        }
+        Insert: {
+          back_essential: string
+          back_key_points?: string[] | null
+          back_tip?: string | null
+          back_trap?: string | null
+          created_at?: string
+          formation_type: Database["public"]["Enums"]["formation_type"]
+          front: string
+          id?: string
+          module: string
+          sort_order?: number
+          submodule_id?: string | null
+        }
+        Update: {
+          back_essential?: string
+          back_key_points?: string[] | null
+          back_tip?: string | null
+          back_trap?: string | null
+          created_at?: string
+          formation_type?: Database["public"]["Enums"]["formation_type"]
+          front?: string
+          id?: string
+          module?: string
+          sort_order?: number
+          submodule_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flashcards_submodule_id_fkey"
+            columns: ["submodule_id"]
+            isOneToOne: false
+            referencedRelation: "submodules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           created_at: string
@@ -302,8 +384,11 @@ export type Database = {
           correct_answers: number | null
           exam_id: string
           id: string
+          mode: string | null
+          module: string | null
           score: number | null
           started_at: string
+          submodule_id: string | null
           total_questions: number | null
           user_id: string
         }
@@ -313,8 +398,11 @@ export type Database = {
           correct_answers?: number | null
           exam_id: string
           id?: string
+          mode?: string | null
+          module?: string | null
           score?: number | null
           started_at?: string
+          submodule_id?: string | null
           total_questions?: number | null
           user_id: string
         }
@@ -324,8 +412,11 @@ export type Database = {
           correct_answers?: number | null
           exam_id?: string
           id?: string
+          mode?: string | null
+          module?: string | null
           score?: number | null
           started_at?: string
+          submodule_id?: string | null
           total_questions?: number | null
           user_id?: string
         }
@@ -335,6 +426,13 @@ export type Database = {
             columns: ["exam_id"]
             isOneToOne: false
             referencedRelation: "qcm_exams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qcm_attempts_submodule_id_fkey"
+            columns: ["submodule_id"]
+            isOneToOne: false
+            referencedRelation: "submodules"
             referencedColumns: ["id"]
           },
         ]
@@ -370,26 +468,32 @@ export type Database = {
         Row: {
           correct_answer: number
           exam_id: string
+          explanation: string | null
           id: string
           options: Json
           question: string
           sort_order: number
+          submodule_id: string | null
         }
         Insert: {
           correct_answer: number
           exam_id: string
+          explanation?: string | null
           id?: string
           options?: Json
           question: string
           sort_order?: number
+          submodule_id?: string | null
         }
         Update: {
           correct_answer?: number
           exam_id?: string
+          explanation?: string | null
           id?: string
           options?: Json
           question?: string
           sort_order?: number
+          submodule_id?: string | null
         }
         Relationships: [
           {
@@ -399,7 +503,73 @@ export type Database = {
             referencedRelation: "qcm_exams"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "qcm_questions_submodule_id_fkey"
+            columns: ["submodule_id"]
+            isOneToOne: false
+            referencedRelation: "submodules"
+            referencedColumns: ["id"]
+          },
         ]
+      }
+      question_flags: {
+        Row: {
+          created_at: string
+          flag_type: string
+          id: string
+          question_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          flag_type?: string
+          id?: string
+          question_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          flag_type?: string
+          id?: string
+          question_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "question_flags_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "qcm_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      submodules: {
+        Row: {
+          created_at: string
+          formation_type: Database["public"]["Enums"]["formation_type"]
+          id: string
+          module: string
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          formation_type: Database["public"]["Enums"]["formation_type"]
+          id?: string
+          module: string
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          formation_type?: Database["public"]["Enums"]["formation_type"]
+          id?: string
+          module?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
       }
       user_roles: {
         Row: {
