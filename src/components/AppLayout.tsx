@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import {
   Car, LogOut, BookOpen, FileText, Brain, MessageSquare, User,
   LayoutDashboard, Users, BarChart3, Settings, ClipboardCheck, Bell, GraduationCap,
-  Layers, AlertTriangle, Shuffle
+  Layers, AlertTriangle, Shuffle, Shield
 } from "lucide-react";
 
 interface NavItem {
@@ -39,11 +39,16 @@ const adminNav: NavItem[] = [
   { label: "Statistiques", href: "/admin/stats", icon: <BarChart3 className="w-5 h-5" /> },
 ];
 
+const superAdminNav: NavItem[] = [
+  ...adminNav,
+  { label: "Configuration", href: "/admin/configuration", icon: <Shield className="w-5 h-5" /> },
+];
+
 export default function AppLayout({ children }: { children: ReactNode }) {
   const { role, signOut, user } = useAuth();
   const location = useLocation();
 
-  const navItems = (role === "admin" || role === "super_admin") ? adminNav : role === "formateur" ? formateurNav : apprenantNav;
+  const navItems = role === "super_admin" ? superAdminNav : (role === "admin") ? adminNav : role === "formateur" ? formateurNav : apprenantNav;
   const roleName = role === "super_admin" ? "Super Admin" : role === "admin" ? "Direction" : role === "formateur" ? "Formateur" : "Apprenant";
 
   return (
