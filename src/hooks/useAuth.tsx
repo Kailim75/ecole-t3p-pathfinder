@@ -42,34 +42,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    // Timeout to prevent infinite loading
+    let isMounted = true;
+
     const timeout = setTimeout(() => {
-      setLoading(false);
+      if (isMounted) setLoading(false);
     }, 5000);
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        if (session?.user) {
-          await fetchRole(session.user.id);
-        } else {
-          setRole(null);
-        }
-        setLoading(false);
-      }
-    );
+    const applySession = async (currentSession: Session | null) => {
+      if (!isMounted) return;
 
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        await fetchRole(session.user.id);
+      setSession(currentSession);
+      setUser(currentSession?.user ?? null);
+
+      if (!currentSession?.user) {
+        setRole(null);
+        setLoading(false);
+        return;
       }
-      setLoading(false);
+
+      await fetchRole(currentSession.user.id);
+      if (isMounted) setLoading(false);
+    };
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, currentSession) => {
+      setTimeout(() => {
+        void applySession(currentSession);
+      }, 0);
+    });
+
+    void supabase.auth.getSession().then(({ data: { session } }) => {
+      void applySession(session);
     });
 
     return () => {
+      isMounted = false;
       clearTimeout(timeout);
       subscription.unsubscribe();
     };
