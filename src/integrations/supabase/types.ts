@@ -14,6 +14,68 @@ export type Database = {
   }
   public: {
     Tables: {
+      cohort_members: {
+        Row: {
+          cohort_id: string
+          created_at: string
+          id: string
+          role_in_cohort: string
+          user_id: string
+        }
+        Insert: {
+          cohort_id: string
+          created_at?: string
+          id?: string
+          role_in_cohort?: string
+          user_id: string
+        }
+        Update: {
+          cohort_id?: string
+          created_at?: string
+          id?: string
+          role_in_cohort?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cohort_members_cohort_id_fkey"
+            columns: ["cohort_id"]
+            isOneToOne: false
+            referencedRelation: "cohorts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cohorts: {
+        Row: {
+          created_at: string
+          created_by: string
+          end_date: string
+          formation_type: Database["public"]["Enums"]["formation_type"]
+          id: string
+          name: string
+          start_date: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          end_date: string
+          formation_type: Database["public"]["Enums"]["formation_type"]
+          id?: string
+          name: string
+          start_date: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          end_date?: string
+          formation_type?: Database["public"]["Enums"]["formation_type"]
+          id?: string
+          name?: string
+          start_date?: string
+        }
+        Relationships: []
+      }
       course_progress: {
         Row: {
           completed: boolean
