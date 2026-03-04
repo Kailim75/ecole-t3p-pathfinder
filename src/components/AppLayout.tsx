@@ -43,8 +43,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const { role, signOut, user } = useAuth();
   const location = useLocation();
 
-  const navItems = role === "admin" ? adminNav : role === "formateur" ? formateurNav : apprenantNav;
-  const roleName = role === "admin" ? "Direction" : role === "formateur" ? "Formateur" : "Apprenant";
+  const navItems = (role === "admin" || role === "super_admin") ? adminNav : role === "formateur" ? formateurNav : apprenantNav;
+  const roleName = role === "super_admin" ? "Super Admin" : role === "admin" ? "Direction" : role === "formateur" ? "Formateur" : "Apprenant";
 
   return (
     <div className="flex min-h-screen bg-background">

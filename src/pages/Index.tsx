@@ -18,6 +18,7 @@ const Index = () => {
     apprenant: "/apprenant",
     formateur: "/formateur",
     admin: "/admin",
+    super_admin: "/admin",
   };
 
   return <Navigate to={role ? routes[role] : "/auth"} replace />;
