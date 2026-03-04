@@ -137,7 +137,10 @@ export default function ApprenantErreurs() {
       await supabase.from("question_flags").delete().eq("user_id", user.id).eq("question_id", qId);
       setFlaggedIds(prev => { const n = new Set(prev); n.delete(qId); return n; });
     } else {
-      await supabase.from("question_flags").insert({ user_id: user.id, question_id: qId });
+      await supabase.from("question_flags").upsert(
+        { user_id: user.id, question_id: qId },
+        { onConflict: "user_id,question_id" }
+      );
       setFlaggedIds(prev => new Set(prev).add(qId));
     }
   };
