@@ -141,6 +141,75 @@ export type Database = {
           },
         ]
       }
+      course_resources: {
+        Row: {
+          cohort_id: string | null
+          created_at: string
+          formation_type: Database["public"]["Enums"]["formation_type"]
+          id: string
+          module: string
+          resource_type: string
+          status: string
+          storage_path: string
+          submodule_id: string | null
+          title: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+          visible_from: string | null
+          visible_to: string | null
+        }
+        Insert: {
+          cohort_id?: string | null
+          created_at?: string
+          formation_type: Database["public"]["Enums"]["formation_type"]
+          id?: string
+          module: string
+          resource_type?: string
+          status?: string
+          storage_path: string
+          submodule_id?: string | null
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          visible_from?: string | null
+          visible_to?: string | null
+        }
+        Update: {
+          cohort_id?: string | null
+          created_at?: string
+          formation_type?: Database["public"]["Enums"]["formation_type"]
+          id?: string
+          module?: string
+          resource_type?: string
+          status?: string
+          storage_path?: string
+          submodule_id?: string | null
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          visible_from?: string | null
+          visible_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_resources_cohort_id_fkey"
+            columns: ["cohort_id"]
+            isOneToOne: false
+            referencedRelation: "cohorts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_resources_submodule_id_fkey"
+            columns: ["submodule_id"]
+            isOneToOne: false
+            referencedRelation: "submodules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       courses: {
         Row: {
           created_at: string
@@ -338,41 +407,69 @@ export type Database = {
           back_key_points: string[] | null
           back_tip: string | null
           back_trap: string | null
+          cohort_id: string | null
           created_at: string
           formation_type: Database["public"]["Enums"]["formation_type"]
           front: string
           id: string
           module: string
           sort_order: number
+          status: string
           submodule_id: string | null
+          updated_at: string
+          updated_by: string | null
+          version: number
+          visible_from: string | null
+          visible_to: string | null
         }
         Insert: {
           back_essential: string
           back_key_points?: string[] | null
           back_tip?: string | null
           back_trap?: string | null
+          cohort_id?: string | null
           created_at?: string
           formation_type: Database["public"]["Enums"]["formation_type"]
           front: string
           id?: string
           module: string
           sort_order?: number
+          status?: string
           submodule_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          visible_from?: string | null
+          visible_to?: string | null
         }
         Update: {
           back_essential?: string
           back_key_points?: string[] | null
           back_tip?: string | null
           back_trap?: string | null
+          cohort_id?: string | null
           created_at?: string
           formation_type?: Database["public"]["Enums"]["formation_type"]
           front?: string
           id?: string
           module?: string
           sort_order?: number
+          status?: string
           submodule_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          visible_from?: string | null
+          visible_to?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "flashcards_cohort_id_fkey"
+            columns: ["cohort_id"]
+            isOneToOne: false
+            referencedRelation: "cohorts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "flashcards_submodule_id_fkey"
             columns: ["submodule_id"]
@@ -453,6 +550,120 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      positionnement_attempts: {
+        Row: {
+          answers: Json | null
+          finished_at: string | null
+          id: string
+          score: number | null
+          started_at: string
+          test_id: string
+          user_id: string
+        }
+        Insert: {
+          answers?: Json | null
+          finished_at?: string | null
+          id?: string
+          score?: number | null
+          started_at?: string
+          test_id: string
+          user_id: string
+        }
+        Update: {
+          answers?: Json | null
+          finished_at?: string | null
+          id?: string
+          score?: number | null
+          started_at?: string
+          test_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "positionnement_attempts_test_id_fkey"
+            columns: ["test_id"]
+            isOneToOne: false
+            referencedRelation: "positionnement_tests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      positionnement_questions: {
+        Row: {
+          choices: Json
+          correct_answer: number
+          explanation: string | null
+          id: string
+          question: string
+          sort_order: number
+          test_id: string
+        }
+        Insert: {
+          choices?: Json
+          correct_answer?: number
+          explanation?: string | null
+          id?: string
+          question: string
+          sort_order?: number
+          test_id: string
+        }
+        Update: {
+          choices?: Json
+          correct_answer?: number
+          explanation?: string | null
+          id?: string
+          question?: string
+          sort_order?: number
+          test_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "positionnement_questions_test_id_fkey"
+            columns: ["test_id"]
+            isOneToOne: false
+            referencedRelation: "positionnement_tests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      positionnement_tests: {
+        Row: {
+          cohort_id: string | null
+          created_at: string
+          formation_type: Database["public"]["Enums"]["formation_type"]
+          id: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          cohort_id?: string | null
+          created_at?: string
+          formation_type: Database["public"]["Enums"]["formation_type"]
+          id?: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          cohort_id?: string | null
+          created_at?: string
+          formation_type?: Database["public"]["Enums"]["formation_type"]
+          id?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "positionnement_tests_cohort_id_fkey"
+            columns: ["cohort_id"]
+            isOneToOne: false
+            referencedRelation: "cohorts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -588,36 +799,76 @@ export type Database = {
       }
       qcm_questions: {
         Row: {
+          cohort_id: string | null
           correct_answer: number
+          difficulty: string
           exam_id: string
           explanation: string | null
           id: string
           options: Json
           question: string
+          reference_text: string | null
           sort_order: number
+          status: string
           submodule_id: string | null
+          tags: string[]
+          traps: string | null
+          updated_at: string
+          updated_by: string | null
+          version: number
+          visible_from: string | null
+          visible_to: string | null
         }
         Insert: {
+          cohort_id?: string | null
           correct_answer: number
+          difficulty?: string
           exam_id: string
           explanation?: string | null
           id?: string
           options?: Json
           question: string
+          reference_text?: string | null
           sort_order?: number
+          status?: string
           submodule_id?: string | null
+          tags?: string[]
+          traps?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          visible_from?: string | null
+          visible_to?: string | null
         }
         Update: {
+          cohort_id?: string | null
           correct_answer?: number
+          difficulty?: string
           exam_id?: string
           explanation?: string | null
           id?: string
           options?: Json
           question?: string
+          reference_text?: string | null
           sort_order?: number
+          status?: string
           submodule_id?: string | null
+          tags?: string[]
+          traps?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          visible_from?: string | null
+          visible_to?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "qcm_questions_cohort_id_fkey"
+            columns: ["cohort_id"]
+            isOneToOne: false
+            referencedRelation: "cohorts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "qcm_questions_exam_id_fkey"
             columns: ["exam_id"]
@@ -662,6 +913,90 @@ export type Database = {
             columns: ["question_id"]
             isOneToOne: false
             referencedRelation: "qcm_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      revision_sheets: {
+        Row: {
+          astuces: string | null
+          cohort_id: string | null
+          confusion: string | null
+          created_at: string
+          essentiel: string
+          exemple_terrain: string | null
+          formation_type: Database["public"]["Enums"]["formation_type"]
+          id: string
+          module: string
+          piege_examen: string | null
+          points_cles: string[]
+          references_text: string | null
+          status: string
+          submodule_id: string | null
+          title: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+          visible_from: string | null
+          visible_to: string | null
+        }
+        Insert: {
+          astuces?: string | null
+          cohort_id?: string | null
+          confusion?: string | null
+          created_at?: string
+          essentiel?: string
+          exemple_terrain?: string | null
+          formation_type: Database["public"]["Enums"]["formation_type"]
+          id?: string
+          module: string
+          piege_examen?: string | null
+          points_cles?: string[]
+          references_text?: string | null
+          status?: string
+          submodule_id?: string | null
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          visible_from?: string | null
+          visible_to?: string | null
+        }
+        Update: {
+          astuces?: string | null
+          cohort_id?: string | null
+          confusion?: string | null
+          created_at?: string
+          essentiel?: string
+          exemple_terrain?: string | null
+          formation_type?: Database["public"]["Enums"]["formation_type"]
+          id?: string
+          module?: string
+          piege_examen?: string | null
+          points_cles?: string[]
+          references_text?: string | null
+          status?: string
+          submodule_id?: string | null
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          visible_from?: string | null
+          visible_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "revision_sheets_cohort_id_fkey"
+            columns: ["cohort_id"]
+            isOneToOne: false
+            referencedRelation: "cohorts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "revision_sheets_submodule_id_fkey"
+            columns: ["submodule_id"]
+            isOneToOne: false
+            referencedRelation: "submodules"
             referencedColumns: ["id"]
           },
         ]
