@@ -2185,6 +2185,15 @@ export type Database = {
         Args: { timeout_minutes?: number }
         Returns: number
       }
+      retry_failed_document_jobs: {
+        Args: {
+          p_context_type: string
+          p_prospect_id?: string
+          p_session_id?: string
+          p_user_id?: string
+        }
+        Returns: number
+      }
       set_active_org: { Args: { _org_id: string }; Returns: Json }
     }
     Enums: {
