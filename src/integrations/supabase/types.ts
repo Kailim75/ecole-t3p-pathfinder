@@ -647,6 +647,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "document_generation_logs_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "v_document_generation_jobs"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "document_generation_logs_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
@@ -2153,7 +2160,48 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      v_document_generation_jobs: {
+        Row: {
+          context_type: string | null
+          created_at: string | null
+          error_code: string | null
+          error_message: string | null
+          finished_at: string | null
+          id: string | null
+          last_retry_at: string | null
+          missing_fields: Json | null
+          org_id: string | null
+          output_path: string | null
+          prospect_id: string | null
+          retry_count: number | null
+          session_id: string | null
+          started_at: string | null
+          status: string | null
+          template_category: string | null
+          template_format: string | null
+          template_id: string | null
+          template_key: string | null
+          template_name: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_generation_jobs_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_generation_jobs_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "document_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       accept_org_invite: { Args: { _token_hash: string }; Returns: Json }
