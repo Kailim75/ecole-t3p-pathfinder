@@ -534,18 +534,19 @@ export type Database = {
       }
       document_generation_jobs: {
         Row: {
-          context_ids: Json | null
           context_type: string
           created_at: string
           error_code: string | null
           error_message: string | null
           finished_at: string | null
-          force_generate: boolean | null
           id: string
-          missing_fields: Json | null
+          last_retry_at: string | null
+          missing_fields: Json
           org_id: string
           output_path: string | null
-          payload: Json | null
+          prospect_id: string | null
+          retry_count: number
+          session_id: string | null
           started_at: string | null
           status: string
           template_id: string
@@ -553,18 +554,19 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
-          context_ids?: Json | null
-          context_type?: string
+          context_type: string
           created_at?: string
           error_code?: string | null
           error_message?: string | null
           finished_at?: string | null
-          force_generate?: boolean | null
           id?: string
-          missing_fields?: Json | null
+          last_retry_at?: string | null
+          missing_fields?: Json
           org_id: string
           output_path?: string | null
-          payload?: Json | null
+          prospect_id?: string | null
+          retry_count?: number
+          session_id?: string | null
           started_at?: string | null
           status?: string
           template_id: string
@@ -572,18 +574,19 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
-          context_ids?: Json | null
           context_type?: string
           created_at?: string
           error_code?: string | null
           error_message?: string | null
           finished_at?: string | null
-          force_generate?: boolean | null
           id?: string
-          missing_fields?: Json | null
+          last_retry_at?: string | null
+          missing_fields?: Json
           org_id?: string
           output_path?: string | null
-          payload?: Json | null
+          prospect_id?: string | null
+          retry_count?: number
+          session_id?: string | null
           started_at?: string | null
           status?: string
           template_id?: string
@@ -615,7 +618,7 @@ export type Database = {
           level: string
           message: string
           org_id: string
-          payload: Json | null
+          payload: Json
         }
         Insert: {
           created_at?: string
@@ -624,7 +627,7 @@ export type Database = {
           level?: string
           message: string
           org_id: string
-          payload?: Json | null
+          payload?: Json
         }
         Update: {
           created_at?: string
@@ -633,7 +636,7 @@ export type Database = {
           level?: string
           message?: string
           org_id?: string
-          payload?: Json | null
+          payload?: Json
         }
         Relationships: [
           {
@@ -697,11 +700,15 @@ export type Database = {
           created_by: string | null
           css: string | null
           engine: string
+          format: string
           html_body: string
           id: string
+          is_active: boolean
           key: string
+          name: string
           org_id: string | null
           status: string
+          template_body: string
           title: string
           updated_at: string
           updated_by: string | null
@@ -714,11 +721,15 @@ export type Database = {
           created_by?: string | null
           css?: string | null
           engine?: string
+          format?: string
           html_body?: string
           id?: string
+          is_active?: boolean
           key: string
+          name: string
           org_id?: string | null
           status?: string
+          template_body: string
           title: string
           updated_at?: string
           updated_by?: string | null
@@ -731,11 +742,15 @@ export type Database = {
           created_by?: string | null
           css?: string | null
           engine?: string
+          format?: string
           html_body?: string
           id?: string
+          is_active?: boolean
           key?: string
+          name?: string
           org_id?: string | null
           status?: string
+          template_body?: string
           title?: string
           updated_at?: string
           updated_by?: string | null

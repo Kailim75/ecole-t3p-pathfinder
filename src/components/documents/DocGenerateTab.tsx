@@ -10,12 +10,12 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
 import { FileText, Users, User, Loader2, RefreshCw, RotateCcw } from "lucide-react";
 import {
-  createGenerationJob, autoFailStaleJobs, retryJob, type GenerationJob,
+  createGenerationJob, autoFailStaleJobs, retryJob, tplName,
 } from "@/lib/document-generation";
 import MissingFieldsModal from "./MissingFieldsModal";
 import JobStatusFilters from "./JobStatusFilters";
 
-interface Template { id: string; key: string; title: string; category: string; }
+interface Template { id: string; key: string; name: string; title: string; category: string; }
 interface Cohort { id: string; name: string; formation_type: string; }
 interface Profile { user_id: string; first_name: string; last_name: string; formation_type: string | null; }
 
@@ -47,22 +47,18 @@ export default function DocGenerateTab() {
   const [sendAfter, setSendAfter] = useState(false);
   const [jobFilter, setJobFilter] = useState("all");
 
-  // Missing fields
   const [missingOpen, setMissingOpen] = useState(false);
   const [missingFields, setMissingFields] = useState<string[]>([]);
   const [pendingInput, setPendingInput] = useState<any>(null);
 
   const fetchAll = useCallback(async () => {
     const { data: ctx } = await supabase
-      .from("user_org_context")
-      .select("active_org_id")
-      .eq("user_id", user?.id ?? "")
-      .maybeSingle();
+      .from("user_org_context").select("active_org_id").eq("user_id", user?.id ?? "").maybeSingle();
     const oid = (ctx as any)?.active_org_id ?? "";
     setOrgId(oid);
 
     const [{ data: t }, { data: c }, { data: p }, { data: j }] = await Promise.all([
-      supabase.from("document_templates").select("id, key, title, category").eq("status", "published"),
+      supabase.from("document_templates").select("id, key, name, title, category").eq("is_active", true),
       supabase.from("cohorts").select("id, name, formation_type"),
       supabase.from("profiles").select("user_id, first_name, last_name, formation_type"),
       supabase.from("document_generation_jobs").select("*").order("created_at", { ascending: false }).limit(50),
@@ -73,12 +69,10 @@ export default function DocGenerateTab() {
     setJobs((j as any[]) ?? []);
     setLoading(false);
 
-    // Auto-fail stale
     if (oid) {
       const staleCount = await autoFailStaleJobs(oid);
       if (staleCount > 0) {
         toast({ title: `${staleCount} job(s) expirés marqués en échec` });
-        // Refresh jobs
         const { data: j2 } = await supabase.from("document_generation_jobs").select("*").order("created_at", { ascending: false }).limit(50);
         setJobs((j2 as any[]) ?? []);
       }
@@ -93,11 +87,7 @@ export default function DocGenerateTab() {
     return counts;
   }, [jobs]);
 
-  const filteredJobs = useMemo(() => {
-    if (jobFilter === "all") return jobs;
-    return jobs.filter(j => j.status === jobFilter);
-  }, [jobs, jobFilter]);
-
+  const filteredJobs = useMemo(() => jobFilter === "all" ? jobs : jobs.filter(j => j.status === jobFilter), [jobs, jobFilter]);
   const failedCount = jobCounts["failed"] ?? 0;
 
   const handleGenerate = async () => {
@@ -107,17 +97,10 @@ export default function DocGenerateTab() {
 
     setGenerating(true);
     setProgress(0);
-
     try {
       if (mode === "individual") {
         if (!selectedUser) { toast({ title: "Sélectionnez un apprenant", variant: "destructive" }); setGenerating(false); return; }
-        const input = {
-          templateId: template.id,
-          orgId,
-          userId: selectedUser,
-          contextType: "apprenant" as const,
-          contextIds: { user_id: selectedUser },
-        };
+        const input = { templateId: template.id, orgId, userId: selectedUser, contextType: "apprenant" as const };
         const result = await createGenerationJob(input);
         if (result.missingFields) {
           setMissingFields(result.missingFields);
@@ -128,21 +111,16 @@ export default function DocGenerateTab() {
         } else {
           setProgress(100);
           toast({ title: "Document généré ✓" });
-          if (sendAfter) await sendNotification(selectedUser, template.title);
+          if (sendAfter) await sendNotification(selectedUser, template.name || template.title);
         }
       } else {
         const { data: members } = await supabase.from("cohort_members").select("user_id").eq("cohort_id", selectedCohort).eq("role_in_cohort", "learner");
         const memberIds = (members ?? []).map(m => m.user_id);
-
         for (let i = 0; i < memberIds.length; i++) {
           try {
             await createGenerationJob({
-              templateId: template.id,
-              orgId,
-              userId: memberIds[i],
-              contextType: "apprenant",
-              contextIds: { user_id: memberIds[i], cohort_id: selectedCohort },
-              forceGenerate: true,
+              templateId: template.id, orgId, userId: memberIds[i],
+              contextType: "apprenant", forceGenerate: true,
             });
           } catch (e) { console.error(e); }
           setProgress(Math.round(((i + 1) / memberIds.length) * 100));
@@ -157,23 +135,17 @@ export default function DocGenerateTab() {
     }
   };
 
-  const sendNotification = async (userId: string, templateTitle: string) => {
+  const sendNotification = async (userId: string, templateName: string) => {
     await supabase.from("notifications").insert({
-      user_id: userId,
-      type: "document_ready",
-      title: "Nouveau document disponible",
-      message: `Votre document "${templateTitle}" est prêt.`,
-      action_url: "/apprenant/documents",
-      status: "unread",
-      read: false,
+      user_id: userId, type: "document_ready", title: "Nouveau document disponible",
+      message: `Votre document "${templateName}" est prêt.`,
+      action_url: "/apprenant/documents", status: "unread", read: false,
     });
   };
 
   const handleRetryAll = async () => {
     const failedJobs = jobs.filter(j => j.status === "failed");
-    for (const j of failedJobs) {
-      await retryJob(j.id);
-    }
+    for (const j of failedJobs) { await retryJob(j.id); }
     toast({ title: `${failedJobs.length} job(s) relancé(s)` });
     fetchAll();
   };
@@ -192,22 +164,18 @@ export default function DocGenerateTab() {
 
   return (
     <div className="space-y-6">
-      {/* Generation form */}
       <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Générer des documents</CardTitle>
-        </CardHeader>
+        <CardHeader className="pb-3"><CardTitle className="text-base">Générer des documents</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <div>
             <p className="text-sm font-medium mb-1.5">Template</p>
             <Select value={selectedTemplate} onValueChange={setSelectedTemplate}>
               <SelectTrigger><SelectValue placeholder="Choisir un template..." /></SelectTrigger>
               <SelectContent>
-                {templates.map(t => <SelectItem key={t.id} value={t.id}>{t.title} ({t.key})</SelectItem>)}
+                {templates.map(t => <SelectItem key={t.id} value={t.id}>{t.name || t.title} ({t.key})</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
-
           <div className="flex gap-2">
             <Button variant={mode === "individual" ? "default" : "outline"} size="sm" onClick={() => setMode("individual")}>
               <User className="w-4 h-4 mr-1" />Individuel
@@ -216,7 +184,6 @@ export default function DocGenerateTab() {
               <Users className="w-4 h-4 mr-1" />Par cohorte
             </Button>
           </div>
-
           {mode === "individual" ? (
             <div>
               <p className="text-sm font-medium mb-1.5">Apprenant</p>
@@ -242,19 +209,16 @@ export default function DocGenerateTab() {
               </Select>
             </div>
           )}
-
           <div className="flex items-center gap-2">
             <input type="checkbox" id="send-after" checked={sendAfter} onChange={e => setSendAfter(e.target.checked)} className="rounded" />
             <label htmlFor="send-after" className="text-sm">Envoyer notification après génération</label>
           </div>
-
           {generating && (
             <div className="space-y-2">
               <Progress value={progress} className="h-2" />
-              <p className="text-xs text-muted-foreground">{progress}% — Génération en cours...</p>
+              <p className="text-xs text-muted-foreground">{progress}%</p>
             </div>
           )}
-
           <Button onClick={handleGenerate} disabled={generating || !selectedTemplate}>
             {generating ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <FileText className="w-4 h-4 mr-1" />}
             Générer
@@ -262,7 +226,6 @@ export default function DocGenerateTab() {
         </CardContent>
       </Card>
 
-      {/* Jobs history */}
       <Card>
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
@@ -270,7 +233,7 @@ export default function DocGenerateTab() {
             <div className="flex gap-2">
               {failedCount > 0 && (
                 <Button size="sm" variant="outline" onClick={handleRetryAll}>
-                  <RotateCcw className="w-4 h-4 mr-1" />Relancer les échecs ({failedCount})
+                  <RotateCcw className="w-4 h-4 mr-1" />Relancer ({failedCount})
                 </Button>
               )}
               <Button size="sm" variant="ghost" onClick={fetchAll}><RefreshCw className="w-4 h-4" /></Button>
@@ -287,12 +250,9 @@ export default function DocGenerateTab() {
                 <div key={j.id} className="flex items-center justify-between p-3 border rounded-lg">
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline" className={jobStatusColors[j.status] ?? ""}>
-                        {jobStatusLabels[j.status] ?? j.status}
-                      </Badge>
-                      <span className="text-xs text-muted-foreground">
-                        {new Date(j.created_at).toLocaleString("fr-FR")}
-                      </span>
+                      <Badge variant="outline" className={jobStatusColors[j.status] ?? ""}>{jobStatusLabels[j.status] ?? j.status}</Badge>
+                      <span className="text-xs text-muted-foreground">{new Date(j.created_at).toLocaleString("fr-FR")}</span>
+                      {j.retry_count > 0 && <span className="text-xs text-muted-foreground">({j.retry_count} retry)</span>}
                     </div>
                     {j.error_message && <p className="text-xs text-destructive mt-1">{j.error_message}</p>}
                   </div>
@@ -308,13 +268,7 @@ export default function DocGenerateTab() {
         </CardContent>
       </Card>
 
-      <MissingFieldsModal
-        open={missingOpen}
-        onOpenChange={setMissingOpen}
-        missingFields={missingFields}
-        isAdmin={true}
-        onForceGenerate={handleForceGenerate}
-      />
+      <MissingFieldsModal open={missingOpen} onOpenChange={setMissingOpen} missingFields={missingFields} isAdmin={true} onForceGenerate={handleForceGenerate} />
     </div>
   );
 }

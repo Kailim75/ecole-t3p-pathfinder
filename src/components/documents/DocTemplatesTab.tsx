@@ -13,22 +13,20 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
 import { Plus, Search, Pencil, Eye, EyeOff, Code, FileOutput } from "lucide-react";
 import {
-  DocTemplate, DEFAULT_VARIABLES, TEMPLATE_CATEGORIES, SUGGESTED_KEYS,
-  renderPreview, createGenerationJob,
+  type DocTemplate, DEFAULT_VARIABLES, TEMPLATE_CATEGORIES, SUGGESTED_KEYS,
+  renderPreview, createGenerationJob, tplName, tplBody, tplActive,
 } from "@/lib/document-generation";
 import MissingFieldsModal from "./MissingFieldsModal";
 
-const statusColors: Record<string, string> = {
-  published: "bg-success/10 text-success border-success/20",
-  draft: "bg-warning/10 text-warning border-warning/20",
-  archived: "bg-muted text-muted-foreground",
+const activeColors = {
+  true: "bg-success/10 text-success border-success/20",
+  false: "bg-muted text-muted-foreground",
 };
 
 const DEFAULT_CSS = `
 body { font-family: Arial, sans-serif; font-size: 12pt; color: #333; line-height: 1.6; }
 .header { text-align: center; margin-bottom: 30px; }
 .header h1 { font-size: 18pt; margin: 0; }
-.header p { color: #666; margin: 5px 0; }
 .section { margin-bottom: 20px; }
 .section h2 { font-size: 14pt; border-bottom: 1px solid #ccc; padding-bottom: 5px; }
 .field { margin: 8px 0; }
@@ -37,24 +35,22 @@ body { font-family: Arial, sans-serif; font-size: 12pt; color: #333; line-height
 .signature-box { width: 45%; border-top: 1px solid #333; padding-top: 10px; text-align: center; }
 `;
 
-const DEFAULT_HTML_TEMPLATE = `<div class="header">
+const DEFAULT_HTML = `<div class="header">
   <h1>{{organisme}}</h1>
   <p>Document généré le {{date_generation}}</p>
 </div>
 <div class="section">
-  <h2>Informations de l'apprenant</h2>
+  <h2>Informations</h2>
   <div class="field"><span class="label">Nom :</span> {{nom}}</div>
   <div class="field"><span class="label">Prénom :</span> {{prenom}}</div>
-  <div class="field"><span class="label">Email :</span> {{email}}</div>
 </div>
 <div class="section">
   <h2>Formation</h2>
   <div class="field"><span class="label">Type :</span> {{formation}}</div>
-  <div class="field"><span class="label">Cohorte :</span> {{cohorte}}</div>
   <div class="field"><span class="label">Du :</span> {{date_debut}} <span class="label">au :</span> {{date_fin}}</div>
 </div>
 <div class="signature-block">
-  <div class="signature-box">L'organisme de formation</div>
+  <div class="signature-box">L'organisme</div>
   <div class="signature-box">L'apprenant(e)</div>
 </div>`;
 
@@ -67,11 +63,11 @@ export default function DocTemplatesTab() {
   const [editOpen, setEditOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewHtml, setPreviewHtml] = useState("");
-  const [editItem, setEditItem] = useState<Partial<DocTemplate> | null>(null);
+  const [editItem, setEditItem] = useState<any | null>(null);
   const [generating, setGenerating] = useState<string | null>(null);
   const [missingOpen, setMissingOpen] = useState(false);
   const [missingFields, setMissingFields] = useState<string[]>([]);
-  const [pendingGenId, setPendingGenId] = useState<string>("");
+  const [pendingGenId, setPendingGenId] = useState("");
 
   const fetchAll = useCallback(async () => {
     const { data } = await supabase
@@ -85,34 +81,48 @@ export default function DocTemplatesTab() {
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
   const filtered = useMemo(() => templates.filter(t => {
-    if (filterCat !== "all" && (t as any).category !== filterCat) return false;
+    if (filterCat !== "all" && t.category !== filterCat) return false;
     if (search) {
       const q = search.toLowerCase();
-      return t.title.toLowerCase().includes(q) || t.key.toLowerCase().includes(q);
+      return tplName(t).toLowerCase().includes(q) || t.key.toLowerCase().includes(q);
     }
     return true;
   }), [templates, search, filterCat]);
 
   const openCreate = () => {
     setEditItem({
-      key: "", title: "", status: "draft", html_body: DEFAULT_HTML_TEMPLATE,
-      css: DEFAULT_CSS, variables_schema: DEFAULT_VARIABLES, category: "autre",
+      key: "", name: "", category: "autre", format: "html_pdf",
+      template_body: DEFAULT_HTML, css: DEFAULT_CSS,
+      variables_schema: DEFAULT_VARIABLES, is_active: false,
     });
     setEditOpen(true);
   };
 
   const save = async () => {
-    if (!editItem?.key || !editItem.title) {
-      toast({ title: "Clé et titre requis", variant: "destructive" }); return;
+    if (!editItem?.key || !editItem.name) {
+      toast({ title: "Clé et nom requis", variant: "destructive" }); return;
     }
+
+    // Get org_id
+    const { data: ctx } = await supabase
+      .from("user_org_context")
+      .select("active_org_id")
+      .eq("user_id", user?.id ?? "")
+      .maybeSingle();
+    const orgId = (ctx as any)?.active_org_id;
+
     const payload: any = {
       key: editItem.key,
-      title: editItem.title,
-      status: editItem.status ?? "draft",
-      html_body: editItem.html_body ?? "",
+      name: editItem.name,
+      title: editItem.name, // keep legacy column in sync
+      category: editItem.category ?? "autre",
+      format: editItem.format ?? "html_pdf",
+      template_body: editItem.template_body ?? "",
+      html_body: editItem.template_body ?? "", // legacy
       css: editItem.css || null,
       variables_schema: editItem.variables_schema ?? [],
-      category: (editItem as any).category ?? "autre",
+      is_active: editItem.is_active ?? false,
+      status: editItem.is_active ? "published" : "draft", // legacy
       updated_by: user?.id,
     };
 
@@ -123,6 +133,7 @@ export default function DocTemplatesTab() {
       if (error) { toast({ title: "Erreur", description: error.message, variant: "destructive" }); return; }
       toast({ title: `Template v${(editItem.version ?? 1) + 1} sauvegardé` });
     } else {
+      payload.org_id = orgId;
       payload.created_by = user?.id;
       const { error } = await supabase.from("document_templates").insert(payload);
       if (error) { toast({ title: "Erreur", description: error.message, variant: "destructive" }); return; }
@@ -132,42 +143,35 @@ export default function DocTemplatesTab() {
     fetchAll();
   };
 
-  const togglePublish = async (t: DocTemplate) => {
-    const newStatus = t.status === "published" ? "draft" : "published";
-    await supabase.from("document_templates").update({ status: newStatus, updated_by: user?.id } as any).eq("id", t.id);
-    toast({ title: newStatus === "published" ? "Publié" : "Dépublié" });
+  const toggleActive = async (t: DocTemplate) => {
+    const newActive = !tplActive(t);
+    await supabase.from("document_templates").update({
+      is_active: newActive,
+      status: newActive ? "published" : "draft",
+      updated_by: user?.id,
+    } as any).eq("id", t.id);
+    toast({ title: newActive ? "Activé" : "Désactivé" });
     fetchAll();
   };
 
   const showPreview = (t: DocTemplate) => {
-    const mockVars: Record<string, string> = {};
-    DEFAULT_VARIABLES.forEach(v => { mockVars[v.name] = ""; });
-    const html = renderPreview(t.html_body, t.css, mockVars, t.variables_schema ?? DEFAULT_VARIABLES);
+    const html = renderPreview(tplBody(t), t.css ?? null, {}, t.variables_schema ?? DEFAULT_VARIABLES);
     setPreviewHtml(html);
     setPreviewOpen(true);
   };
 
   const handleGenerate = async (templateId: string, force = false) => {
     setGenerating(templateId);
-    // Get org_id from user context
     const { data: ctx } = await supabase
       .from("user_org_context")
       .select("active_org_id")
       .eq("user_id", user?.id ?? "")
       .maybeSingle();
     const orgId = (ctx as any)?.active_org_id;
-    if (!orgId) {
-      toast({ title: "Aucun centre actif", variant: "destructive" });
-      setGenerating(null);
-      return;
-    }
+    if (!orgId) { toast({ title: "Aucun centre actif", variant: "destructive" }); setGenerating(null); return; }
 
     const result = await createGenerationJob({
-      templateId,
-      orgId,
-      userId: user?.id,
-      contextType: "manual",
-      forceGenerate: force,
+      templateId, orgId, userId: user?.id, contextType: "manual", forceGenerate: force,
     });
 
     if (result.missingFields) {
@@ -175,9 +179,9 @@ export default function DocTemplatesTab() {
       setPendingGenId(templateId);
       setMissingOpen(true);
     } else if (result.error) {
-      toast({ title: "Erreur de génération", description: result.error, variant: "destructive" });
+      toast({ title: "Erreur", description: result.error, variant: "destructive" });
     } else {
-      toast({ title: "Document généré avec succès ✓" });
+      toast({ title: "Document généré ✓" });
     }
     setGenerating(null);
   };
@@ -186,7 +190,6 @@ export default function DocTemplatesTab() {
 
   return (
     <div className="space-y-4">
-      {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -202,31 +205,32 @@ export default function DocTemplatesTab() {
         <Button size="sm" onClick={openCreate}><Plus className="w-4 h-4 mr-1" />Créer</Button>
       </div>
 
-      {/* Table */}
       <div className="border rounded-lg">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Titre</TableHead>
+              <TableHead>Nom</TableHead>
               <TableHead>Clé</TableHead>
               <TableHead>Catégorie</TableHead>
+              <TableHead>Format</TableHead>
               <TableHead>Version</TableHead>
-              <TableHead>Statut</TableHead>
+              <TableHead>Actif</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 ? (
-              <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">Aucun template</TableCell></TableRow>
+              <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">Aucun template</TableCell></TableRow>
             ) : filtered.map(t => (
               <TableRow key={t.id}>
-                <TableCell className="font-medium text-sm">{t.title}</TableCell>
+                <TableCell className="font-medium text-sm">{tplName(t)}</TableCell>
                 <TableCell><code className="text-xs bg-muted px-1.5 py-0.5 rounded">{t.key}</code></TableCell>
-                <TableCell className="text-sm capitalize">{(t as any).category ?? "autre"}</TableCell>
+                <TableCell className="text-sm capitalize">{t.category}</TableCell>
+                <TableCell className="text-xs text-muted-foreground">{t.format ?? "html_pdf"}</TableCell>
                 <TableCell className="text-sm">v{t.version}</TableCell>
                 <TableCell>
-                  <Badge variant="outline" className={statusColors[t.status] ?? ""}>
-                    {t.status === "published" ? "Publié" : t.status === "draft" ? "Brouillon" : "Archivé"}
+                  <Badge variant="outline" className={tplActive(t) ? activeColors.true : activeColors.false}>
+                    {tplActive(t) ? "Actif" : "Inactif"}
                   </Badge>
                 </TableCell>
                 <TableCell className="text-right">
@@ -234,18 +238,16 @@ export default function DocTemplatesTab() {
                     <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => showPreview(t)} title="Aperçu">
                       <Eye className="w-3.5 h-3.5" />
                     </Button>
-                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { setEditItem({ ...t }); setEditOpen(true); }} title="Modifier">
+                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => {
+                      setEditItem({ ...t, name: tplName(t), template_body: tplBody(t), is_active: tplActive(t) });
+                      setEditOpen(true);
+                    }} title="Modifier">
                       <Pencil className="w-3.5 h-3.5" />
                     </Button>
-                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => togglePublish(t)} title={t.status === "published" ? "Dépublier" : "Publier"}>
-                      {t.status === "published" ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => toggleActive(t)} title={tplActive(t) ? "Désactiver" : "Activer"}>
+                      {tplActive(t) ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                     </Button>
-                    <Button
-                      size="icon" variant="ghost" className="h-8 w-8"
-                      onClick={() => handleGenerate(t.id)}
-                      disabled={generating === t.id}
-                      title="Générer"
-                    >
+                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleGenerate(t.id)} disabled={generating === t.id} title="Générer">
                       <FileOutput className="w-3.5 h-3.5" />
                     </Button>
                   </div>
@@ -266,8 +268,8 @@ export default function DocTemplatesTab() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <div>
-                  <Label>Titre *</Label>
-                  <Input value={editItem.title ?? ""} onChange={e => setEditItem({ ...editItem, title: e.target.value })} />
+                  <Label>Nom *</Label>
+                  <Input value={editItem.name ?? ""} onChange={e => setEditItem({ ...editItem, name: e.target.value })} />
                 </div>
                 <div>
                   <Label>Clé unique *</Label>
@@ -280,7 +282,7 @@ export default function DocTemplatesTab() {
                 </div>
                 <div>
                   <Label>Catégorie</Label>
-                  <Select value={(editItem as any).category ?? "autre"} onValueChange={v => setEditItem({ ...editItem, category: v } as any)}>
+                  <Select value={editItem.category ?? "autre"} onValueChange={v => setEditItem({ ...editItem, category: v })}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {TEMPLATE_CATEGORIES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
@@ -288,16 +290,20 @@ export default function DocTemplatesTab() {
                   </Select>
                 </div>
                 <div>
-                  <Label>Statut</Label>
-                  <Select value={editItem.status ?? "draft"} onValueChange={v => setEditItem({ ...editItem, status: v })}>
+                  <Label>Format</Label>
+                  <Select value={editItem.format ?? "html_pdf"} onValueChange={v => setEditItem({ ...editItem, format: v })}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="draft">Brouillon</SelectItem>
-                      <SelectItem value="published">Publié</SelectItem>
-                      <SelectItem value="archived">Archivé</SelectItem>
+                      <SelectItem value="html_pdf">HTML → PDF</SelectItem>
+                      <SelectItem value="docx">DOCX</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <input type="checkbox" id="tpl-active" checked={editItem.is_active ?? false} onChange={e => setEditItem({ ...editItem, is_active: e.target.checked })} className="rounded" />
+                <label htmlFor="tpl-active" className="text-sm font-medium">Actif (visible pour la génération)</label>
               </div>
 
               <div className="p-3 bg-muted rounded-lg">
@@ -305,20 +311,19 @@ export default function DocTemplatesTab() {
                 <div className="flex flex-wrap gap-1">
                   {DEFAULT_VARIABLES.map(v => (
                     <code key={v.name} className="text-xs bg-background px-1.5 py-0.5 rounded cursor-pointer hover:bg-accent" onClick={() => {
-                      const body = (editItem.html_body ?? "") + `{{${v.name}}}`;
-                      setEditItem({ ...editItem, html_body: body });
+                      setEditItem({ ...editItem, template_body: (editItem.template_body ?? "") + `{{${v.name}}}` });
                     }}>{`{{${v.name}}}`}</code>
                   ))}
                 </div>
               </div>
 
               <div>
-                <Label className="flex items-center gap-1"><Code className="w-3.5 h-3.5" />HTML Body</Label>
-                <Textarea value={editItem.html_body ?? ""} onChange={e => setEditItem({ ...editItem, html_body: e.target.value })} rows={12} className="font-mono text-xs" />
+                <Label className="flex items-center gap-1"><Code className="w-3.5 h-3.5" />Template Body (HTML)</Label>
+                <Textarea value={editItem.template_body ?? ""} onChange={e => setEditItem({ ...editItem, template_body: e.target.value })} rows={12} className="font-mono text-xs" />
               </div>
               <div>
                 <Label>CSS (optionnel)</Label>
-                <Textarea value={editItem.css ?? ""} onChange={e => setEditItem({ ...editItem, css: e.target.value })} rows={6} className="font-mono text-xs" />
+                <Textarea value={editItem.css ?? ""} onChange={e => setEditItem({ ...editItem, css: e.target.value })} rows={5} className="font-mono text-xs" />
               </div>
 
               {/* Live preview */}
@@ -327,12 +332,7 @@ export default function DocTemplatesTab() {
                 <div
                   className="border rounded-lg p-4 bg-background overflow-auto max-h-[300px] text-sm"
                   dangerouslySetInnerHTML={{
-                    __html: renderPreview(
-                      editItem.html_body ?? "",
-                      editItem.css ?? null,
-                      {},
-                      editItem.variables_schema ?? DEFAULT_VARIABLES,
-                    ),
+                    __html: renderPreview(editItem.template_body ?? "", editItem.css ?? null, {}, editItem.variables_schema ?? DEFAULT_VARIABLES),
                   }}
                 />
               </div>
@@ -354,7 +354,6 @@ export default function DocTemplatesTab() {
         </DialogContent>
       </Dialog>
 
-      {/* Missing Fields Modal */}
       <MissingFieldsModal
         open={missingOpen}
         onOpenChange={setMissingOpen}

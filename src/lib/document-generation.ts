@@ -5,8 +5,9 @@ export interface GenerationJobInput {
   templateId: string;
   orgId: string;
   userId?: string;
-  contextType?: "manual" | "apprenant" | "prospect" | "session";
-  contextIds?: Record<string, string>;
+  prospectId?: string;
+  sessionId?: string;
+  contextType: "manual" | "apprenant" | "prospect" | "session" | "org";
   forceGenerate?: boolean;
 }
 
@@ -14,16 +15,16 @@ export interface GenerationJob {
   id: string;
   org_id: string;
   user_id: string | null;
+  prospect_id: string | null;
+  session_id: string | null;
   template_id: string;
   context_type: string;
-  context_ids: Record<string, string>;
   status: string;
   error_code: string | null;
   error_message: string | null;
-  missing_fields: string[] | null;
+  missing_fields: string[];
   output_path: string | null;
-  payload: Record<string, string>;
-  force_generate: boolean;
+  retry_count: number;
   created_at: string;
   started_at: string | null;
   finished_at: string | null;
@@ -32,17 +33,23 @@ export interface GenerationJob {
 
 export interface DocTemplate {
   id: string;
+  org_id: string;
   key: string;
-  title: string;
-  status: string;
-  html_body: string;
-  css: string | null;
-  variables_schema: VariableSpec[];
-  version: number;
+  name: string;
   category: string;
-  org_id: string | null;
+  format: string;
+  template_body: string;
+  variables_schema: VariableSpec[];
+  is_active: boolean;
+  version: number;
+  created_by: string | null;
   created_at: string;
   updated_at: string;
+  // Legacy compat
+  title?: string;
+  html_body?: string;
+  css?: string | null;
+  status?: string;
 }
 
 export interface VariableSpec {
@@ -85,65 +92,48 @@ export const SUGGESTED_KEYS = [
   { value: "certificat", label: "Certificat de réalisation" },
 ];
 
+// ── Helpers to get template fields (handles both old and new columns) ──
+export function tplName(t: DocTemplate): string {
+  return t.name || t.title || "";
+}
+export function tplBody(t: DocTemplate): string {
+  return t.template_body || t.html_body || "";
+}
+export function tplActive(t: DocTemplate): boolean {
+  if (typeof t.is_active === "boolean") return t.is_active;
+  return t.status === "published";
+}
+
 // ── Variable resolver ──────────────────────────────────────
 export async function resolveVariables(
   contextType: string,
-  contextIds: Record<string, string>,
+  ids: { userId?: string; prospectId?: string; sessionId?: string },
   orgId: string,
 ): Promise<Record<string, string>> {
   const vars: Record<string, string> = {
     date_generation: new Date().toLocaleDateString("fr-FR"),
   };
 
-  // Get org branding
-  const { data: branding } = await supabase
-    .from("org_branding")
-    .select("*")
-    .eq("org_id", orgId)
-    .maybeSingle();
-  
-  const { data: org } = await supabase
-    .from("organizations")
-    .select("name")
-    .eq("id", orgId)
-    .maybeSingle();
+  // Org name / branding
+  const [{ data: branding }, { data: org }] = await Promise.all([
+    supabase.from("org_branding").select("email_from_name").eq("org_id", orgId).maybeSingle(),
+    supabase.from("organizations").select("name").eq("id", orgId).maybeSingle(),
+  ]);
+  vars.organisme = (branding as any)?.email_from_name || org?.name || "Organisme";
 
-  vars.organisme = branding?.email_from_name || org?.name || "Organisme";
-
-  // Resolve user profile if user_id provided
-  const userId = contextIds.user_id;
-  if (userId) {
+  // Profile
+  if (ids.userId) {
     const { data: profile } = await supabase
       .from("profiles")
       .select("first_name, last_name, formation_type, start_date, end_date")
-      .eq("user_id", userId)
+      .eq("user_id", ids.userId)
       .maybeSingle();
     if (profile) {
       vars.prenom = profile.first_name;
       vars.nom = profile.last_name;
       vars.formation = (profile.formation_type ?? "").toUpperCase();
-      vars.date_debut = profile.start_date
-        ? new Date(profile.start_date).toLocaleDateString("fr-FR")
-        : "";
-      vars.date_fin = profile.end_date
-        ? new Date(profile.end_date).toLocaleDateString("fr-FR")
-        : "";
-    }
-  }
-
-  // Resolve cohort if provided
-  const cohortId = contextIds.cohort_id;
-  if (cohortId) {
-    const { data: cohort } = await supabase
-      .from("cohorts")
-      .select("name, formation_type, start_date, end_date")
-      .eq("id", cohortId)
-      .maybeSingle();
-    if (cohort) {
-      vars.cohorte = cohort.name;
-      if (!vars.formation) vars.formation = cohort.formation_type?.toUpperCase() ?? "";
-      if (!vars.date_debut) vars.date_debut = new Date(cohort.start_date).toLocaleDateString("fr-FR");
-      if (!vars.date_fin) vars.date_fin = new Date(cohort.end_date).toLocaleDateString("fr-FR");
+      vars.date_debut = profile.start_date ? new Date(profile.start_date).toLocaleDateString("fr-FR") : "";
+      vars.date_fin = profile.end_date ? new Date(profile.end_date).toLocaleDateString("fr-FR") : "";
     }
   }
 
@@ -161,12 +151,8 @@ export function checkMissingFields(
 }
 
 // ── Render template ────────────────────────────────────────
-export function renderTemplate(
-  htmlBody: string,
-  css: string | null,
-  vars: Record<string, string>,
-): string {
-  let html = htmlBody;
+export function renderTemplate(body: string, css: string | null, vars: Record<string, string>): string {
+  let html = body;
   Object.entries(vars).forEach(([k, v]) => {
     html = html.replace(new RegExp(`\\{\\{${k}\\}\\}`, "g"), v ?? "");
   });
@@ -174,18 +160,11 @@ export function renderTemplate(
 }
 
 // ── Preview with highlights ────────────────────────────────
-export function renderPreview(
-  htmlBody: string,
-  css: string | null,
-  vars: Record<string, string>,
-  schema: VariableSpec[],
-): string {
-  let html = htmlBody;
+export function renderPreview(body: string, css: string | null, vars: Record<string, string>, schema: VariableSpec[]): string {
+  let html = body;
   schema.forEach((v) => {
     const value = vars[v.name];
-    const display = value
-      ? value
-      : `<span style="background:#fef08a;padding:0 2px;border-radius:2px">[${v.label}]</span>`;
+    const display = value || `<span style="background:#fef08a;padding:0 2px;border-radius:2px">[${v.label}]</span>`;
     html = html.replace(new RegExp(`\\{\\{${v.name}\\}\\}`, "g"), display);
   });
   return `<style>${css ?? ""}</style>${html}`;
@@ -204,17 +183,17 @@ export async function createGenerationJob(
   if (tplErr || !template) return { error: "Template introuvable" };
 
   const tpl = template as any as DocTemplate;
+  const body = tplBody(tpl);
 
   // Resolve variables
-  const resolved = await resolveVariables(
-    input.contextType ?? "manual",
-    input.contextIds ?? {},
-    input.orgId,
-  );
+  const resolved = await resolveVariables(input.contextType, {
+    userId: input.userId,
+    prospectId: input.prospectId,
+    sessionId: input.sessionId,
+  }, input.orgId);
 
   // Check missing
   const missing = checkMissingFields(tpl.variables_schema ?? [], resolved);
-
   if (missing.length > 0 && !input.forceGenerate) {
     return { missingFields: missing };
   }
@@ -225,83 +204,78 @@ export async function createGenerationJob(
     .insert({
       org_id: input.orgId,
       user_id: input.userId ?? null,
+      prospect_id: input.prospectId ?? null,
+      session_id: input.sessionId ?? null,
       template_id: input.templateId,
-      context_type: input.contextType ?? "manual",
-      context_ids: input.contextIds ?? {},
+      context_type: input.contextType,
       status: "processing",
-      payload: resolved,
-      force_generate: input.forceGenerate ?? false,
+      missing_fields: missing,
       started_at: new Date().toISOString(),
     } as any)
     .select("*")
     .single();
 
   if (jobErr) return { error: jobErr.message };
+  const jobRow = job as any;
 
-  // Generate HTML file and upload
+  // Generate HTML and upload
   try {
-    const fullHtml = renderTemplate(tpl.html_body, tpl.css, resolved);
+    const fullHtml = renderTemplate(body, tpl.css ?? null, resolved);
     const blob = new Blob([fullHtml], { type: "text/html" });
     const userId = input.userId ?? "system";
     const fileName = `${tpl.key}_${Date.now()}.html`;
-    const storagePath = `org/${input.orgId}/users/${userId}/generated-docs/${(job as any).id}_${fileName}`;
+    const storagePath = `org/${input.orgId}/users/${userId}/generated-docs/${jobRow.id}_${fileName}`;
 
     const { error: uploadErr } = await supabase.storage
       .from("generated-docs")
       .upload(storagePath, blob, { contentType: "text/html" });
-
     if (uploadErr) throw new Error(uploadErr.message);
 
-    // Update job as generated
-    await supabase
-      .from("document_generation_jobs")
-      .update({
-        status: "generated",
-        output_path: storagePath,
-        finished_at: new Date().toISOString(),
-      } as any)
-      .eq("id", (job as any).id);
-
-    // Also create a document record for backward compat
-    await supabase.from("documents").insert({
-      template_id: input.templateId,
-      user_id: input.userId ?? null,
-      org_id: input.orgId,
+    // Update job → generated
+    await supabase.from("document_generation_jobs").update({
       status: "generated",
-      payload: resolved,
-      storage_path: storagePath,
-      file_name: fileName,
-      mime_type: "text/html",
-      generated_at: new Date().toISOString(),
-    } as any);
+      output_path: storagePath,
+      finished_at: new Date().toISOString(),
+    } as any).eq("id", jobRow.id);
 
-    // Log success
+    // Create legacy document record
+    if (input.userId) {
+      await supabase.from("documents").insert({
+        template_id: input.templateId,
+        user_id: input.userId,
+        org_id: input.orgId,
+        status: "generated",
+        payload: resolved,
+        storage_path: storagePath,
+        file_name: fileName,
+        mime_type: "text/html",
+        generated_at: new Date().toISOString(),
+      } as any);
+    }
+
+    // Log
     await supabase.from("document_generation_logs").insert({
       org_id: input.orgId,
-      job_id: (job as any).id,
+      job_id: jobRow.id,
       level: "info",
-      message: `Document généré: ${tpl.title}`,
+      message: `Document généré: ${tplName(tpl)}`,
       payload: { template_key: tpl.key, file_name: fileName },
     } as any);
 
-    return { job: { ...(job as any), status: "generated", output_path: storagePath } };
+    return { job: { ...jobRow, status: "generated", output_path: storagePath } };
   } catch (e: any) {
-    // Mark job failed
-    await supabase
-      .from("document_generation_jobs")
-      .update({
-        status: "failed",
-        error_code: "GENERATION_ERROR",
-        error_message: e.message,
-        finished_at: new Date().toISOString(),
-      } as any)
-      .eq("id", (job as any).id);
+    await supabase.from("document_generation_jobs").update({
+      status: "failed",
+      error_code: "GENERATION_ERROR",
+      error_message: e.message,
+      finished_at: new Date().toISOString(),
+    } as any).eq("id", jobRow.id);
 
     await supabase.from("document_generation_logs").insert({
       org_id: input.orgId,
-      job_id: (job as any).id,
+      job_id: jobRow.id,
       level: "error",
-      message: `Échec génération: ${e.message}`,
+      message: `Échec: ${e.message}`,
     } as any);
 
     return { error: e.message };
@@ -310,46 +284,49 @@ export async function createGenerationJob(
 
 // ── Auto-fail stale jobs ───────────────────────────────────
 export async function autoFailStaleJobs(orgId: string): Promise<number> {
-  const fifteenMinAgo = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+  const cutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
   const { data: stale } = await supabase
     .from("document_generation_jobs")
     .select("id")
     .eq("org_id", orgId)
     .in("status", ["queued", "processing"])
-    .lt("updated_at", fifteenMinAgo);
+    .lt("updated_at", cutoff);
 
   if (!stale?.length) return 0;
-
-  for (const job of stale) {
-    await supabase
-      .from("document_generation_jobs")
-      .update({
-        status: "failed",
-        error_code: "TIMEOUT",
-        error_message: "Job expiré après 15 minutes sans réponse",
-        finished_at: new Date().toISOString(),
-      } as any)
-      .eq("id", job.id);
+  for (const j of stale) {
+    await supabase.from("document_generation_jobs").update({
+      status: "failed",
+      error_code: "TIMEOUT",
+      error_message: "Job expiré après 15 minutes",
+      finished_at: new Date().toISOString(),
+    } as any).eq("id", j.id);
   }
   return stale.length;
 }
 
 // ── Retry a failed job ─────────────────────────────────────
 export async function retryJob(jobId: string): Promise<{ job?: GenerationJob; error?: string }> {
-  const { data: oldJob } = await supabase
+  const { data: old } = await supabase
     .from("document_generation_jobs")
     .select("*")
     .eq("id", jobId)
     .single();
-  if (!oldJob) return { error: "Job introuvable" };
-  const j = oldJob as any;
+  if (!old) return { error: "Job introuvable" };
+  const j = old as any;
+
+  // Increment retry_count on original
+  await supabase.from("document_generation_jobs").update({
+    retry_count: (j.retry_count ?? 0) + 1,
+    last_retry_at: new Date().toISOString(),
+  } as any).eq("id", jobId);
 
   return createGenerationJob({
     templateId: j.template_id,
     orgId: j.org_id,
-    userId: j.user_id,
+    userId: j.user_id ?? undefined,
+    prospectId: j.prospect_id ?? undefined,
+    sessionId: j.session_id ?? undefined,
     contextType: j.context_type,
-    contextIds: j.context_ids,
-    forceGenerate: j.force_generate,
+    forceGenerate: true,
   });
 }
