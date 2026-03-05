@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +31,7 @@ interface ModuleItem {
 }
 
 export default function ApprenantModules() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [activeEnrollmentId, setActiveEnrollmentId] = useState<string | null>(null);
@@ -320,9 +322,14 @@ export default function ApprenantModules() {
                       </div>
                     )}
                   </div>
-                  {mod.status === "in_progress" && (
-                    <Button size="sm" variant="outline" className="shrink-0">
-                      Continuer
+                  {mod.status !== "locked" && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="shrink-0"
+                      onClick={() => navigate(`/apprenant/modules/${mod.id}`)}
+                    >
+                      {mod.status === "completed" ? "Revoir" : "Continuer"}
                     </Button>
                   )}
                 </div>

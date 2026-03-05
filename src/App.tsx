@@ -13,6 +13,7 @@ import NotFound from "./pages/NotFound";
 import ApprenantDashboard from "./pages/apprenant/Dashboard";
 import ApprenantCours from "./pages/apprenant/Cours";
 import ApprenantModules from "./pages/apprenant/Modules";
+import ApprenantModulePlayer from "./pages/apprenant/ModulePlayer";
 import ApprenantExercices from "./pages/apprenant/Exercices";
 import ApprenantExamens from "./pages/apprenant/Examens";
 import ApprenantProfil from "./pages/apprenant/Profil";
@@ -52,6 +53,7 @@ import AdminEvaluations from "./pages/admin/Evaluations";
 import AdminCentre from "./pages/admin/Centre";
 import AdminProspects from "./pages/admin/Prospects";
 import AdminProspectDetail from "./pages/admin/ProspectDetail";
+import AdminLessons from "./pages/admin/Lessons";
 
 // Platform pages
 import PlatformOrganizations from "./pages/platform/Organizations";
@@ -80,6 +82,7 @@ const App = () => (
               <Route path="/apprenant" element={<ApprenantDashboard />} />
               <Route path="/apprenant/cours" element={<ApprenantCours />} />
               <Route path="/apprenant/modules" element={<ApprenantModules />} />
+              <Route path="/apprenant/modules/:moduleId" element={<ApprenantModulePlayer />} />
               <Route path="/apprenant/exercices" element={<ApprenantExercices />} />
               <Route path="/apprenant/examens" element={<ApprenantExamens />} />
               <Route path="/apprenant/profil" element={<ApprenantProfil />} />
@@ -121,6 +124,7 @@ const App = () => (
               <Route path="/admin/centre" element={<AdminCentre />} />
               <Route path="/admin/prospects" element={<AdminProspects />} />
               <Route path="/admin/prospects/:id" element={<AdminProspectDetail />} />
+              <Route path="/admin/lecons" element={<AdminLessons />} />
             </Route>
 
             {/* Platform super_admin routes */}
