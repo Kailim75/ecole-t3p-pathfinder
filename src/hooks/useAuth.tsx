@@ -20,7 +20,7 @@ interface AuthContextType {
   orgName: string | null;
   orgRole: string | null;
   orgs: OrgInfo[];
-  switchOrg: (orgId: string) => void;
+  switchOrg: (orgId: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signUp: (email: string, password: string, firstName: string, lastName: string) => Promise<{ error: any }>;
   signOut: () => Promise<void>;
@@ -35,6 +35,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [orgs, setOrgs] = useState<OrgInfo[]>([]);
   const [currentOrgId, setCurrentOrgId] = useState<string | null>(null);
+  const [currentOrgName, setCurrentOrgName] = useState<string | null>(null);
+  const [currentOrgRole, setCurrentOrgRole] = useState<string | null>(null);
 
   const fetchRole = async (userId: string) => {
     const { data: roleData, error: roleError } = await supabase.rpc("get_user_role", {
@@ -69,10 +71,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role: m.role,
       }));
       setOrgs(orgList);
-      // Use stored preference or default to first
-      const stored = localStorage.getItem("t3p_current_org");
-      const valid = orgList.find(o => o.id === stored);
-      setCurrentOrgId(valid ? valid.id : orgList[0].id);
+
+      // Try to load server-side active org context
+      const { data: ctx } = await supabase
+        .from("user_org_context")
+        .select("active_org_id")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      const serverOrgId = ctx?.active_org_id;
+      const validServer = orgList.find(o => o.id === serverOrgId);
+
+      if (validServer) {
+        setCurrentOrgId(validServer.id);
+        setCurrentOrgName(validServer.name);
+        setCurrentOrgRole(validServer.role);
+      } else {
+        // Fallback: first org, and set it server-side
+        const first = orgList[0];
+        setCurrentOrgId(first.id);
+        setCurrentOrgName(first.name);
+        setCurrentOrgRole(first.role);
+        // Set server-side context silently
+        supabase.rpc("set_active_org", { _org_id: first.id }).then(() => {});
+      }
     }
   };
 
@@ -93,6 +115,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setRole(null);
         setOrgs([]);
         setCurrentOrgId(null);
+        setCurrentOrgName(null);
+        setCurrentOrgRole(null);
         setLoading(false);
         return;
       }
@@ -121,12 +145,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const switchOrg = (orgId: string) => {
+  const switchOrg = async (orgId: string) => {
     const valid = orgs.find(o => o.id === orgId);
-    if (valid) {
-      setCurrentOrgId(orgId);
-      localStorage.setItem("t3p_current_org", orgId);
+    if (!valid) return;
+
+    // Server-side switch via RPC
+    const { data, error } = await supabase.rpc("set_active_org", { _org_id: orgId });
+
+    if (error) {
+      console.error("Failed to switch org:", error.message);
+      return;
     }
+
+    const result = data as any;
+    setCurrentOrgId(result.active_org_id || orgId);
+    setCurrentOrgName(result.org_name || valid.name);
+    setCurrentOrgRole(result.role || valid.role);
   };
 
   const signIn = async (email: string, password: string) => {
@@ -153,17 +187,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setRole(null);
     setOrgs([]);
     setCurrentOrgId(null);
-    localStorage.removeItem("t3p_current_org");
+    setCurrentOrgName(null);
+    setCurrentOrgRole(null);
   };
-
-  const currentOrg = orgs.find(o => o.id === currentOrgId);
 
   return (
     <AuthContext.Provider value={{
       user, session, role, loading,
       orgId: currentOrgId,
-      orgName: currentOrg?.name || null,
-      orgRole: currentOrg?.role || null,
+      orgName: currentOrgName,
+      orgRole: currentOrgRole,
       orgs,
       switchOrg,
       signIn, signUp, signOut,
