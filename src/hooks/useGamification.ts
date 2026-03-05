@@ -286,140 +286,141 @@ export function useNextActions() {
   return { actions, loading };
 }
 
+interface EvaluateResult {
+  ok: boolean;
+  earned: string[];
+  error_code?: string;
+  error_message?: string;
+}
+
 export function useEvaluateBadges() {
   const { user } = useAuth();
 
-  const evaluate = async () => {
-    if (!user) return;
+  const evaluate = async (): Promise<EvaluateResult> => {
+    if (!user) return { ok: true, earned: [] };
 
-    // Get current earned badges
-    const { data: earned } = await supabase
-      .from("user_badges")
-      .select("badge_key")
-      .eq("user_id", user.id);
-    const earnedKeys = new Set((earned ?? []).map((e: any) => e.badge_key));
+    try {
+      // Get current earned badges
+      const { data: earned, error: earnedErr } = await supabase
+        .from("user_badges")
+        .select("badge_key")
+        .eq("user_id", user.id);
+      if (earnedErr) throw earnedErr;
+      const earnedKeys = new Set((earned ?? []).map((e: any) => e.badge_key));
 
-    // Get stats
-    const [
-      { count: quizCount },
-      { data: streakData },
-      { data: attempts },
-      { count: errorReviewCount },
-    ] = await Promise.all([
-      supabase.from("qcm_attempts").select("*", { count: "exact", head: true }).eq("user_id", user.id).not("completed_at", "is", null),
-      supabase.from("user_streaks").select("current_streak, best_streak").eq("user_id", user.id).maybeSingle(),
-      supabase.from("qcm_attempts").select("score, total_questions, mode").eq("user_id", user.id).not("completed_at", "is", null),
-      supabase.from("qcm_attempts").select("*", { count: "exact", head: true }).eq("user_id", user.id).eq("mode", "errors").not("completed_at", "is", null),
-    ]);
+      // Get all badge keys to validate against
+      const { data: allBadges } = await supabase.from("badges").select("key");
+      const validKeys = new Set((allBadges ?? []).map((b: any) => b.key));
 
-    // Also check flashcard sessions
-    const { count: flashcardSessions } = await supabase
-      .from("flashcard_progress")
-      .select("*", { count: "exact", head: true })
-      .eq("user_id", user.id);
+      // Get stats in parallel
+      const [
+        { count: quizCount },
+        { data: streakData },
+        { data: attempts },
+        { count: errorReviewCount },
+        { count: flashcardSessions },
+      ] = await Promise.all([
+        supabase.from("qcm_attempts").select("*", { count: "exact", head: true }).eq("user_id", user.id).not("completed_at", "is", null),
+        supabase.from("user_streaks").select("current_streak, best_streak").eq("user_id", user.id).maybeSingle(),
+        supabase.from("qcm_attempts").select("score, total_questions, mode, module").eq("user_id", user.id).not("completed_at", "is", null),
+        supabase.from("qcm_attempts").select("*", { count: "exact", head: true }).eq("user_id", user.id).eq("mode", "errors").not("completed_at", "is", null),
+        supabase.from("flashcard_progress").select("*", { count: "exact", head: true }).eq("user_id", user.id),
+      ]);
 
-    const totalActivities = (quizCount ?? 0) + (flashcardSessions ?? 0 > 0 ? 1 : 0);
-    const qc = quizCount ?? 0;
-    const streak = (streakData as any)?.current_streak ?? 0;
-    const bestStreak = (streakData as any)?.best_streak ?? 0;
-    const maxStreak = Math.max(streak, bestStreak);
-    const allAttempts = attempts ?? [];
-    const scoresAbove70 = allAttempts.filter((a: any) => (a.score ?? 0) >= 70).length;
-    const has100 = allAttempts.some((a: any) => (a.score ?? 0) >= 100 && (a.total_questions ?? 0) >= 10);
-    const has90 = allAttempts.some((a: any) => (a.score ?? 0) >= 90);
-    const examPassed = allAttempts.some((a: any) => a.mode === "exam" && (a.score ?? 0) >= 70);
-    const errReviews = errorReviewCount ?? 0;
+      const totalActivities = (quizCount ?? 0) + ((flashcardSessions ?? 0) > 0 ? 1 : 0);
+      const qc = quizCount ?? 0;
+      const streak = (streakData as any)?.current_streak ?? 0;
+      const bestStreak = (streakData as any)?.best_streak ?? 0;
+      const maxStreak = Math.max(streak, bestStreak);
+      const allAttempts = attempts ?? [];
+      const scoresAbove70 = allAttempts.filter((a: any) => (a.score ?? 0) >= 70).length;
+      const has100 = allAttempts.some((a: any) => (a.score ?? 0) >= 100 && (a.total_questions ?? 0) >= 10);
+      const has90 = allAttempts.some((a: any) => (a.score ?? 0) >= 90);
+      const examPassed = allAttempts.some((a: any) => a.mode === "exam" && (a.score ?? 0) >= 70);
+      const errReviews = errorReviewCount ?? 0;
 
-    const badgesToCheck: { key: string; condition: boolean }[] = [
-      { key: "premier_pas", condition: totalActivities >= 1 },
-      { key: "apprenti", condition: qc >= 5 },
-      { key: "etudiant_assidu", condition: qc >= 10 },
-      { key: "expert_herbe", condition: qc >= 25 },
-      { key: "maitre_quiz", condition: qc >= 50 },
-      { key: "sans_faute", condition: has100 },
-      { key: "reussite", condition: scoresAbove70 >= 1 },
-      { key: "bonne_voie", condition: scoresAbove70 >= 10 },
-      { key: "examen_reussi", condition: examPassed },
-      { key: "excellence", condition: has90 },
-      { key: "regulier", condition: maxStreak >= 3 },
-      { key: "semaine_parfaite", condition: maxStreak >= 7 },
-      { key: "determination", condition: maxStreak >= 14 },
-      { key: "inarretable", condition: maxStreak >= 30 },
-      { key: "perseverant", condition: errReviews >= 5 },
-    ];
+      const badgesToCheck: { key: string; condition: boolean }[] = [
+        { key: "premier_pas", condition: totalActivities >= 1 },
+        { key: "apprenti", condition: qc >= 5 },
+        { key: "etudiant_assidu", condition: qc >= 10 },
+        { key: "expert_herbe", condition: qc >= 25 },
+        { key: "maitre_quiz", condition: qc >= 50 },
+        { key: "sans_faute", condition: has100 },
+        { key: "reussite", condition: scoresAbove70 >= 1 },
+        { key: "bonne_voie", condition: scoresAbove70 >= 10 },
+        { key: "examen_reussi", condition: examPassed },
+        { key: "excellence", condition: has90 },
+        { key: "regulier", condition: maxStreak >= 3 },
+        { key: "semaine_parfaite", condition: maxStreak >= 7 },
+        { key: "determination", condition: maxStreak >= 14 },
+        { key: "inarretable", condition: maxStreak >= 30 },
+        { key: "perseverant", condition: errReviews >= 5 },
+      ];
 
-    // Check explorer badge separately (needs module data)
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("formation_type")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    if (profile?.formation_type) {
-      const { data: modules } = await supabase
-        .from("courses")
-        .select("module")
-        .eq("formation_type", profile.formation_type);
-      const uniqueModules = new Set((modules ?? []).map((m: any) => m.module));
-
-      if (uniqueModules.size > 0) {
-        // Check if user has activity in all modules
-        const attemptModules = new Set(allAttempts.map((a: any) => a.module).filter(Boolean));
-        const { data: courseProgress } = await supabase
-          .from("course_progress")
-          .select("course_id")
-          .eq("user_id", user.id);
-        
-        // Get course modules
-        if (courseProgress && courseProgress.length > 0) {
-          const courseIds = courseProgress.map((cp: any) => cp.course_id);
-          const { data: courses } = await supabase
-            .from("courses")
-            .select("module")
-            .in("id", courseIds);
-          (courses ?? []).forEach((c: any) => attemptModules.add(c.module));
+      // Explorer badge
+      const { data: profile } = await supabase
+        .from("profiles").select("formation_type").eq("user_id", user.id).maybeSingle();
+      if (profile?.formation_type) {
+        const { data: modules } = await supabase
+          .from("courses").select("module").eq("formation_type", profile.formation_type);
+        const uniqueModules = new Set((modules ?? []).map((m: any) => m.module));
+        if (uniqueModules.size > 0) {
+          const attemptModules = new Set(allAttempts.map((a: any) => a.module).filter(Boolean));
+          const { data: courseProgress } = await supabase
+            .from("course_progress").select("course_id").eq("user_id", user.id);
+          if (courseProgress && courseProgress.length > 0) {
+            const { data: courses } = await supabase
+              .from("courses").select("module").in("id", courseProgress.map((cp: any) => cp.course_id));
+            (courses ?? []).forEach((c: any) => attemptModules.add(c.module));
+          }
+          badgesToCheck.push({ key: "explorateur", condition: [...uniqueModules].every((m) => attemptModules.has(m)) });
         }
-
-        const allCovered = [...uniqueModules].every((m) => attemptModules.has(m));
-        badgesToCheck.push({ key: "explorateur", condition: allCovered });
       }
-    }
 
-    // Award new badges
-    const newBadges: string[] = [];
-    for (const { key, condition } of badgesToCheck) {
-      if (condition && !earnedKeys.has(key)) {
-        const { error } = await supabase.from("user_badges").insert({
-          user_id: user.id,
-          badge_key: key,
-        });
-        if (!error) {
+      // Award new badges (idempotent via upsert + ON CONFLICT)
+      const newBadges: string[] = [];
+      for (const { key, condition } of badgesToCheck) {
+        if (!validKeys.has(key)) {
+          console.warn(`[Badges] Badge "${key}" not found in badges table, skipping`);
+          continue;
+        }
+        if (condition && !earnedKeys.has(key)) {
+          const { error } = await supabase.from("user_badges").upsert(
+            { user_id: user.id, badge_key: key },
+            { onConflict: "user_id,badge_key" }
+          );
+          if (error) {
+            // Duplicate = already earned, not a real error
+            if (error.code === "23505") continue;
+            console.warn(`[Badges] Failed to award "${key}":`, error.message);
+            continue;
+          }
           newBadges.push(key);
         }
       }
-    }
 
-    // Create notifications for new badges
-    if (newBadges.length > 0) {
-      const { data: badgeDetails } = await supabase
-        .from("badges")
-        .select("key, title, icon")
-        .in("key", newBadges);
-
-      for (const badge of badgeDetails ?? []) {
-        await supabase.from("notifications").insert({
-          user_id: user.id,
-          type: "badge_earned",
-          title: `${badge.icon} Badge débloqué !`,
-          message: `Tu as obtenu le badge "${badge.title}"`,
-          action_url: "/apprenant/badges",
-          status: "unread",
-          read: false,
-        });
+      // Create notifications for new badges
+      if (newBadges.length > 0) {
+        const { data: badgeDetails } = await supabase
+          .from("badges").select("key, title, icon").in("key", newBadges);
+        for (const badge of badgeDetails ?? []) {
+          await supabase.from("notifications").insert({
+            user_id: user.id,
+            type: "badge_earned",
+            title: `${badge.icon} Badge débloqué !`,
+            message: `Tu as obtenu le badge "${badge.title}"`,
+            action_url: "/apprenant/badges",
+            status: "unread",
+            read: false,
+          });
+        }
       }
-    }
 
-    return newBadges;
+      return { ok: true, earned: newBadges };
+    } catch (err: any) {
+      console.error("[Badges] evaluate() failed:", err);
+      return { ok: false, earned: [], error_code: err?.code ?? "UNKNOWN", error_message: err?.message ?? String(err) };
+    }
   };
 
   return { evaluate };

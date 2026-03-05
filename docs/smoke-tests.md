@@ -156,8 +156,12 @@
 - [ ] Page /apprenant/badges : 16 badges affichés en 4 catégories
 - [ ] Badges gagnés en couleur, non gagnés grisés
 - [ ] Badge "Premier pas" débloqué après 1 quiz terminé
-- [ ] Attribution idempotente (pas de doublons)
-- [ ] Notification in-app lors du gain d'un badge
+- [ ] Attribution idempotente : relancer evaluate() 3 fois → aucun doublon
+- [ ] Badge key absent de la table badges → WARN console, pas de crash
+- [ ] Apprenant ne peut pas écrire de badge pour un autre user (RLS)
+- [ ] evaluate() retourne `{ ok: true, earned: [...] }` ou `{ ok: false, error_code, error_message }`
+- [ ] evaluate() ne throw jamais en UI (try/catch interne)
+- [ ] Notification in-app "Badge débloqué" créée sans erreur RLS
 - [ ] Streak affiché (jours consécutifs + record)
 - [ ] Pas de double comptage si activité déjà enregistrée aujourd'hui
 
