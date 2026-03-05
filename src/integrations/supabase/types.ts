@@ -933,6 +933,51 @@ export type Database = {
           },
         ]
       }
+      enrollments: {
+        Row: {
+          created_at: string
+          formation_id: string
+          id: string
+          org_id: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          formation_id: string
+          id?: string
+          org_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          formation_id?: string
+          id?: string
+          org_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enrollments_formation_id_fkey"
+            columns: ["formation_id"]
+            isOneToOne: false
+            referencedRelation: "formations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enrollments_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       evaluation_forms: {
         Row: {
           cohort_id: string | null
@@ -1240,6 +1285,205 @@ export type Database = {
             columns: ["submodule_id"]
             isOneToOne: false
             referencedRelation: "submodules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      formation_modules: {
+        Row: {
+          formation_id: string
+          id: string
+          is_required: boolean
+          module_id: string
+          order_index: number
+          org_id: string | null
+          prereq_module_id: string | null
+        }
+        Insert: {
+          formation_id: string
+          id?: string
+          is_required?: boolean
+          module_id: string
+          order_index?: number
+          org_id?: string | null
+          prereq_module_id?: string | null
+        }
+        Update: {
+          formation_id?: string
+          id?: string
+          is_required?: boolean
+          module_id?: string
+          order_index?: number
+          org_id?: string | null
+          prereq_module_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "formation_modules_formation_id_fkey"
+            columns: ["formation_id"]
+            isOneToOne: false
+            referencedRelation: "formations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "formation_modules_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "modules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "formation_modules_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "formation_modules_prereq_module_id_fkey"
+            columns: ["prereq_module_id"]
+            isOneToOne: false
+            referencedRelation: "modules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      formations: {
+        Row: {
+          code: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          org_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          org_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          org_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "formations_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      module_progress: {
+        Row: {
+          created_at: string
+          enrollment_id: string
+          id: string
+          last_seen_at: string | null
+          module_id: string
+          org_id: string | null
+          progress_percent: number
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          enrollment_id: string
+          id?: string
+          last_seen_at?: string | null
+          module_id: string
+          org_id?: string | null
+          progress_percent?: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          enrollment_id?: string
+          id?: string
+          last_seen_at?: string | null
+          module_id?: string
+          org_id?: string | null
+          progress_percent?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "module_progress_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "module_progress_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "modules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "module_progress_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      modules: {
+        Row: {
+          code: string
+          created_at: string
+          description: string | null
+          id: string
+          is_published: boolean
+          order_index: number
+          org_id: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_published?: boolean
+          order_index?: number
+          org_id?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_published?: boolean
+          order_index?: number
+          org_id?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "modules_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -2241,6 +2485,42 @@ export type Database = {
         }
         Relationships: []
       }
+      user_training_context: {
+        Row: {
+          active_enrollment_id: string | null
+          org_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          active_enrollment_id?: string | null
+          org_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          active_enrollment_id?: string | null
+          org_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_training_context_active_enrollment_id_fkey"
+            columns: ["active_enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_training_context_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       v_document_generation_jobs: {
@@ -2298,6 +2578,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      get_active_enrollment_id: { Args: never; Returns: string }
       get_user_org_id: { Args: { _user_id: string }; Returns: string }
       get_user_role: {
         Args: { _user_id: string }
@@ -2334,6 +2615,11 @@ export type Database = {
           p_user_id?: string
         }
         Returns: number
+      }
+      seed_t3p_formations_for_org: { Args: never; Returns: Json }
+      set_active_enrollment: {
+        Args: { p_enrollment_id: string }
+        Returns: Json
       }
       set_active_org: { Args: { _org_id: string }; Returns: Json }
     }

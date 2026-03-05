@@ -12,6 +12,7 @@ import NotFound from "./pages/NotFound";
 // Apprenant pages
 import ApprenantDashboard from "./pages/apprenant/Dashboard";
 import ApprenantCours from "./pages/apprenant/Cours";
+import ApprenantModules from "./pages/apprenant/Modules";
 import ApprenantExercices from "./pages/apprenant/Exercices";
 import ApprenantExamens from "./pages/apprenant/Examens";
 import ApprenantProfil from "./pages/apprenant/Profil";
@@ -78,6 +79,7 @@ const App = () => (
             <Route element={<ProtectedRoute allowedRoles={["apprenant"]} />}>
               <Route path="/apprenant" element={<ApprenantDashboard />} />
               <Route path="/apprenant/cours" element={<ApprenantCours />} />
+              <Route path="/apprenant/modules" element={<ApprenantModules />} />
               <Route path="/apprenant/exercices" element={<ApprenantExercices />} />
               <Route path="/apprenant/examens" element={<ApprenantExamens />} />
               <Route path="/apprenant/profil" element={<ApprenantProfil />} />
