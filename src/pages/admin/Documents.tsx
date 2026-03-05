@@ -1,6 +1,6 @@
 import AppLayout from "@/components/AppLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { FileText, Wand2, BarChart3 } from "lucide-react";
+import { FileText, Wand2, BarChart3, History } from "lucide-react";
 import DocTemplatesTab from "@/components/documents/DocTemplatesTab";
 import DocGenerateTab from "@/components/documents/DocGenerateTab";
 import DocTrackingTab from "@/components/documents/DocTrackingTab";
@@ -18,7 +18,7 @@ export default function AdminDocuments() {
           <TabsList className="w-full justify-start">
             <TabsTrigger value="templates" className="gap-1.5">
               <FileText className="w-4 h-4" />
-              Templates
+              Template Studio
             </TabsTrigger>
             <TabsTrigger value="generate" className="gap-1.5">
               <Wand2 className="w-4 h-4" />
