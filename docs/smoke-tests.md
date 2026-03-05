@@ -211,3 +211,40 @@
 - [ ] Admin voit résultats par apprenant + export CSV
 - [ ] RLS : apprenant ne voit que ses propres tentatives
 - [ ] Formateur peut consulter les résultats
+
+## Gestion documentaire (Admin)
+- [ ] Page /admin/documents accessible admin/super_admin
+- [ ] Onglet Templates : CRUD templates HTML avec clé unique
+- [ ] Preview template avec variables placeholder
+- [ ] Publier/dépublier template + versioning incrémental
+- [ ] Variables disponibles cliquables (insertion dans le HTML)
+- [ ] Onglet Générer : sélection template + apprenant individuel
+- [ ] Onglet Générer : sélection template + cohorte (batch) avec barre de progression
+- [ ] Document généré → stocké dans bucket privé `generated-docs`
+- [ ] Audit log "DOC_GENERATED" créé automatiquement
+- [ ] Notification in-app créée si option "envoyer après génération" cochée
+- [ ] Onglet Suivi : table documents avec filtres statut/recherche
+- [ ] Actions : ouvrir (signed URL), envoyer notif, archiver
+- [ ] Export audit trail CSV fonctionnel
+- [ ] RLS : admin full, apprenant ses docs uniquement
+
+## Documents apprenant
+- [ ] Page /apprenant/documents : liste des documents générés
+- [ ] Statut affiché : Généré / Envoyé / Consulté / Signé
+- [ ] Bouton "Ouvrir" → signed URL (5-10 min)
+- [ ] Ouverture → statut passe à "viewed" + audit log "DOC_VIEWED"
+- [ ] État vide propre si aucun document
+- [ ] RLS : apprenant ne voit que ses propres documents
+
+## Relances documents (Cron)
+- [ ] Edge function document-relances : relance si "sent" non "viewed" à J+2
+- [ ] Relance signature si "viewed" non "signed" à J+3 (si sign request)
+- [ ] Respect préférences notification (types_disabled)
+- [ ] Pas de relance en double (check notifs récentes)
+- [ ] Audit log "DOC_RELANCE_SENT" créé
+
+## Storage sécurisé
+- [ ] Bucket `generated-docs` privé (pas d'accès public)
+- [ ] Accès uniquement via signed URL courte durée
+- [ ] Admin peut accéder à tous les fichiers
+- [ ] Apprenant ne peut lire que son propre dossier (storage RLS)
