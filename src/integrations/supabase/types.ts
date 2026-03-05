@@ -545,6 +545,9 @@ export type Database = {
           org_id: string
           output_path: string | null
           prospect_id: string | null
+          qa_checked_at: string | null
+          qa_issues: Json
+          qa_score: number | null
           retry_count: number
           session_id: string | null
           started_at: string | null
@@ -565,6 +568,9 @@ export type Database = {
           org_id: string
           output_path?: string | null
           prospect_id?: string | null
+          qa_checked_at?: string | null
+          qa_issues?: Json
+          qa_score?: number | null
           retry_count?: number
           session_id?: string | null
           started_at?: string | null
@@ -585,6 +591,9 @@ export type Database = {
           org_id?: string
           output_path?: string | null
           prospect_id?: string | null
+          qa_checked_at?: string | null
+          qa_issues?: Json
+          qa_score?: number | null
           retry_count?: number
           session_id?: string | null
           started_at?: string | null
@@ -702,6 +711,12 @@ export type Database = {
       }
       document_templates: {
         Row: {
+          ai_draft_body: string | null
+          ai_draft_schema: Json
+          ai_enabled: boolean
+          ai_instructions: string | null
+          ai_last_result: Json
+          ai_last_run_at: string | null
           category: string
           created_at: string
           created_by: string | null
@@ -723,6 +738,12 @@ export type Database = {
           version: number
         }
         Insert: {
+          ai_draft_body?: string | null
+          ai_draft_schema?: Json
+          ai_enabled?: boolean
+          ai_instructions?: string | null
+          ai_last_result?: Json
+          ai_last_run_at?: string | null
           category?: string
           created_at?: string
           created_by?: string | null
@@ -744,6 +765,12 @@ export type Database = {
           version?: number
         }
         Update: {
+          ai_draft_body?: string | null
+          ai_draft_schema?: Json
+          ai_enabled?: boolean
+          ai_instructions?: string | null
+          ai_last_result?: Json
+          ai_last_run_at?: string | null
           category?: string
           created_at?: string
           created_by?: string | null
