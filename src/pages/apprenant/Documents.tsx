@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "@/hooks/use-toast";
 import { FileText, Eye, Download, CheckCircle } from "lucide-react";
+import { DocumentJobsPanel } from "@/components/documents/DocumentJobsPanel";
 
 const statusLabels: Record<string, string> = {
   draft: "Brouillon", generated: "Généré", sent: "Envoyé", viewed: "Consulté", signed: "Signé", archived: "Archivé",
@@ -128,6 +129,14 @@ export default function ApprenantDocuments() {
               );
             })}
           </div>
+        )}
+
+        {user && (
+          <DocumentJobsPanel
+            title="Documents générés par le centre"
+            contextType="apprenant"
+            userId={user.id}
+          />
         )}
       </div>
     </AppLayout>
