@@ -48,6 +48,10 @@ import ApprenantEvaluations from "./pages/apprenant/Evaluations";
 import AdminSessions from "./pages/admin/Sessions";
 import AdminAttendance from "./pages/admin/Attendance";
 import AdminEvaluations from "./pages/admin/Evaluations";
+import AdminCentre from "./pages/admin/Centre";
+
+// Platform pages
+import PlatformOrganizations from "./pages/platform/Organizations";
 
 const queryClient = new QueryClient();
 
@@ -104,6 +108,12 @@ const App = () => (
               <Route path="/admin/sessions" element={<AdminSessions />} />
               <Route path="/admin/emargement" element={<AdminAttendance />} />
               <Route path="/admin/evaluations" element={<AdminEvaluations />} />
+              <Route path="/admin/centre" element={<AdminCentre />} />
+            </Route>
+
+            {/* Platform super_admin routes */}
+            <Route element={<ProtectedRoute allowedRoles={["super_admin"]} />}>
+              <Route path="/platform/orgs" element={<PlatformOrganizations />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

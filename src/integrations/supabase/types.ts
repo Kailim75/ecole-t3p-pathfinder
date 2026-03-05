@@ -175,6 +175,7 @@ export type Database = {
           formation_type: Database["public"]["Enums"]["formation_type"]
           id: string
           name: string
+          org_id: string | null
           start_date: string
         }
         Insert: {
@@ -184,6 +185,7 @@ export type Database = {
           formation_type: Database["public"]["Enums"]["formation_type"]
           id?: string
           name: string
+          org_id?: string | null
           start_date: string
         }
         Update: {
@@ -193,9 +195,18 @@ export type Database = {
           formation_type?: Database["public"]["Enums"]["formation_type"]
           id?: string
           name?: string
+          org_id?: string | null
           start_date?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "cohorts_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       completion_rules: {
         Row: {
@@ -335,6 +346,7 @@ export type Database = {
           formation_type: Database["public"]["Enums"]["formation_type"]
           id: string
           module: string
+          org_id: string | null
           pdf_url: string | null
           sort_order: number
           title: string
@@ -346,6 +358,7 @@ export type Database = {
           formation_type: Database["public"]["Enums"]["formation_type"]
           id?: string
           module: string
+          org_id?: string | null
           pdf_url?: string | null
           sort_order?: number
           title: string
@@ -357,12 +370,21 @@ export type Database = {
           formation_type?: Database["public"]["Enums"]["formation_type"]
           id?: string
           module?: string
+          org_id?: string | null
           pdf_url?: string | null
           sort_order?: number
           title?: string
           video_url?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "courses_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       document_audit_log: {
         Row: {
@@ -445,6 +467,7 @@ export type Database = {
           html_body: string
           id: string
           key: string
+          org_id: string | null
           status: string
           title: string
           updated_at: string
@@ -459,6 +482,7 @@ export type Database = {
           html_body?: string
           id?: string
           key: string
+          org_id?: string | null
           status?: string
           title: string
           updated_at?: string
@@ -473,6 +497,7 @@ export type Database = {
           html_body?: string
           id?: string
           key?: string
+          org_id?: string | null
           status?: string
           title?: string
           updated_at?: string
@@ -480,7 +505,15 @@ export type Database = {
           variables_schema?: Json
           version?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "document_templates_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       documents: {
         Row: {
@@ -493,6 +526,7 @@ export type Database = {
           generated_at: string | null
           id: string
           mime_type: string
+          org_id: string | null
           payload: Json
           sent_at: string | null
           signed_at: string | null
@@ -513,6 +547,7 @@ export type Database = {
           generated_at?: string | null
           id?: string
           mime_type?: string
+          org_id?: string | null
           payload?: Json
           sent_at?: string | null
           signed_at?: string | null
@@ -533,6 +568,7 @@ export type Database = {
           generated_at?: string | null
           id?: string
           mime_type?: string
+          org_id?: string | null
           payload?: Json
           sent_at?: string | null
           signed_at?: string | null
@@ -549,6 +585,13 @@ export type Database = {
             columns: ["cohort_id"]
             isOneToOne: false
             referencedRelation: "cohorts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
           {
@@ -611,6 +654,7 @@ export type Database = {
           created_by: string | null
           id: string
           key: string
+          org_id: string | null
           questions: Json
           status: string
           title: string
@@ -623,6 +667,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           key?: string
+          org_id?: string | null
           questions?: Json
           status?: string
           title: string
@@ -635,6 +680,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           key?: string
+          org_id?: string | null
           questions?: Json
           status?: string
           title?: string
@@ -649,6 +695,13 @@ export type Database = {
             referencedRelation: "cohorts"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "evaluation_forms_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
         ]
       }
       evaluation_responses: {
@@ -657,6 +710,7 @@ export type Database = {
           cohort_id: string | null
           form_id: string
           id: string
+          org_id: string | null
           score_summary: Json | null
           submitted_at: string
           user_id: string
@@ -666,6 +720,7 @@ export type Database = {
           cohort_id?: string | null
           form_id: string
           id?: string
+          org_id?: string | null
           score_summary?: Json | null
           submitted_at?: string
           user_id: string
@@ -675,6 +730,7 @@ export type Database = {
           cohort_id?: string | null
           form_id?: string
           id?: string
+          org_id?: string | null
           score_summary?: Json | null
           submitted_at?: string
           user_id?: string
@@ -692,6 +748,13 @@ export type Database = {
             columns: ["form_id"]
             isOneToOne: false
             referencedRelation: "evaluation_forms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "evaluation_responses_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -747,6 +810,7 @@ export type Database = {
           description: string | null
           due_date: string | null
           id: string
+          org_id: string | null
           title: string
         }
         Insert: {
@@ -755,6 +819,7 @@ export type Database = {
           description?: string | null
           due_date?: string | null
           id?: string
+          org_id?: string | null
           title: string
         }
         Update: {
@@ -763,6 +828,7 @@ export type Database = {
           description?: string | null
           due_date?: string | null
           id?: string
+          org_id?: string | null
           title?: string
         }
         Relationships: [
@@ -771,6 +837,13 @@ export type Database = {
             columns: ["course_id"]
             isOneToOne: false
             referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exercises_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -925,6 +998,7 @@ export type Database = {
           id: string
           message: string
           metadata: Json | null
+          org_id: string | null
           read: boolean
           status: string
           title: string
@@ -937,6 +1011,7 @@ export type Database = {
           id?: string
           message: string
           metadata?: Json | null
+          org_id?: string | null
           read?: boolean
           status?: string
           title: string
@@ -949,11 +1024,132 @@ export type Database = {
           id?: string
           message?: string
           metadata?: Json | null
+          org_id?: string | null
           read?: boolean
           status?: string
           title?: string
           type?: string
           user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      org_branding: {
+        Row: {
+          email_from_address: string | null
+          email_from_name: string | null
+          footer_text: string | null
+          logo_url: string | null
+          org_id: string
+          primary_color: string | null
+          reply_to: string | null
+          updated_at: string
+        }
+        Insert: {
+          email_from_address?: string | null
+          email_from_name?: string | null
+          footer_text?: string | null
+          logo_url?: string | null
+          org_id: string
+          primary_color?: string | null
+          reply_to?: string | null
+          updated_at?: string
+        }
+        Update: {
+          email_from_address?: string | null
+          email_from_name?: string | null
+          footer_text?: string | null
+          logo_url?: string | null
+          org_id?: string
+          primary_color?: string | null
+          reply_to?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_branding_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organization_members: {
+        Row: {
+          created_at: string
+          id: string
+          org_id: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          org_id: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          org_id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_members_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organizations: {
+        Row: {
+          created_at: string
+          id: string
+          max_emails_per_day: number
+          max_learners: number
+          max_storage_gb: number
+          name: string
+          plan_key: string
+          slug: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          max_emails_per_day?: number
+          max_learners?: number
+          max_storage_gb?: number
+          name: string
+          plan_key?: string
+          slug: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          max_emails_per_day?: number
+          max_learners?: number
+          max_storage_gb?: number
+          name?: string
+          plan_key?: string
+          slug?: string
+          status?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -1039,6 +1235,7 @@ export type Database = {
           created_at: string
           formation_type: Database["public"]["Enums"]["formation_type"]
           id: string
+          org_id: string | null
           status: string
           title: string
           updated_at: string
@@ -1048,6 +1245,7 @@ export type Database = {
           created_at?: string
           formation_type: Database["public"]["Enums"]["formation_type"]
           id?: string
+          org_id?: string | null
           status?: string
           title: string
           updated_at?: string
@@ -1057,6 +1255,7 @@ export type Database = {
           created_at?: string
           formation_type?: Database["public"]["Enums"]["formation_type"]
           id?: string
+          org_id?: string | null
           status?: string
           title?: string
           updated_at?: string
@@ -1067,6 +1266,13 @@ export type Database = {
             columns: ["cohort_id"]
             isOneToOne: false
             referencedRelation: "cohorts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "positionnement_tests_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -1081,6 +1287,7 @@ export type Database = {
           id: string
           is_active: boolean
           last_name: string
+          org_id: string | null
           phone: string | null
           start_date: string | null
           updated_at: string
@@ -1095,6 +1302,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           last_name?: string
+          org_id?: string | null
           phone?: string | null
           start_date?: string | null
           updated_at?: string
@@ -1109,12 +1317,21 @@ export type Database = {
           id?: string
           is_active?: boolean
           last_name?: string
+          org_id?: string | null
           phone?: string | null
           start_date?: string | null
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       qcm_attempts: {
         Row: {
@@ -1183,6 +1400,7 @@ export type Database = {
           duration_minutes: number
           formation_type: Database["public"]["Enums"]["formation_type"]
           id: string
+          org_id: string | null
           title: string
         }
         Insert: {
@@ -1191,6 +1409,7 @@ export type Database = {
           duration_minutes?: number
           formation_type: Database["public"]["Enums"]["formation_type"]
           id?: string
+          org_id?: string | null
           title: string
         }
         Update: {
@@ -1199,9 +1418,18 @@ export type Database = {
           duration_minutes?: number
           formation_type?: Database["public"]["Enums"]["formation_type"]
           id?: string
+          org_id?: string | null
           title?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "qcm_exams_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       qcm_questions: {
         Row: {
@@ -1442,6 +1670,7 @@ export type Database = {
           ends_at: string
           id: string
           location: string | null
+          org_id: string | null
           session_code: string | null
           session_code_expires_at: string | null
           starts_at: string
@@ -1458,6 +1687,7 @@ export type Database = {
           ends_at: string
           id?: string
           location?: string | null
+          org_id?: string | null
           session_code?: string | null
           session_code_expires_at?: string | null
           starts_at: string
@@ -1474,6 +1704,7 @@ export type Database = {
           ends_at?: string
           id?: string
           location?: string | null
+          org_id?: string | null
           session_code?: string | null
           session_code_expires_at?: string | null
           starts_at?: string
@@ -1489,6 +1720,13 @@ export type Database = {
             columns: ["cohort_id"]
             isOneToOne: false
             referencedRelation: "cohorts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "training_sessions_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -1596,15 +1834,28 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_user_org_id: { Args: { _user_id: string }; Returns: string }
       get_user_role: {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["app_role"]
+      }
+      has_org_role: {
+        Args: { _org_id: string; _role: string; _user_id: string }
+        Returns: boolean
       }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      is_org_admin: {
+        Args: { _org_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_org_member: {
+        Args: { _org_id: string; _user_id: string }
         Returns: boolean
       }
     }

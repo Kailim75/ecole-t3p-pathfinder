@@ -7,7 +7,7 @@ import {
   Car, LogOut, BookOpen, FileText, Brain, MessageSquare, User,
   LayoutDashboard, Users, BarChart3, Settings, ClipboardCheck, Bell, GraduationCap,
   Layers, AlertTriangle, Shuffle, Shield, ShieldCheck, Award, Palette, ClipboardList, FolderOpen,
-  Calendar, CheckSquare, Star
+  Calendar, CheckSquare, Star, Building2
 } from "lucide-react";
 
 interface NavItem {
@@ -51,10 +51,12 @@ const adminNav: NavItem[] = [
   { label: "Promotions", href: "/admin/promotions", icon: <GraduationCap className="w-5 h-5" /> },
   { label: "Statistiques", href: "/admin/stats", icon: <BarChart3 className="w-5 h-5" /> },
   { label: "Notifications", href: "/admin/notifications", icon: <Bell className="w-5 h-5" /> },
+  { label: "Mon centre", href: "/admin/centre", icon: <Building2 className="w-5 h-5" /> },
 ];
 
 const superAdminNav: NavItem[] = [
   ...adminNav,
+  { label: "Centres", href: "/platform/orgs", icon: <Building2 className="w-5 h-5" /> },
   { label: "Sécurité", href: "/admin/securite", icon: <ShieldCheck className="w-5 h-5" /> },
   { label: "Configuration", href: "/admin/configuration", icon: <Shield className="w-5 h-5" /> },
 ];

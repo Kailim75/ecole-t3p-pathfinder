@@ -4,11 +4,23 @@ import type { User, Session } from "@supabase/supabase-js";
 
 type AppRole = "apprenant" | "formateur" | "admin" | "super_admin";
 
+interface OrgInfo {
+  id: string;
+  name: string;
+  slug: string;
+  role: string;
+}
+
 interface AuthContextType {
   user: User | null;
   session: Session | null;
   role: AppRole | null;
   loading: boolean;
+  orgId: string | null;
+  orgName: string | null;
+  orgRole: string | null;
+  orgs: OrgInfo[];
+  switchOrg: (orgId: string) => void;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signUp: (email: string, password: string, firstName: string, lastName: string) => Promise<{ error: any }>;
   signOut: () => Promise<void>;
@@ -21,6 +33,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
   const [loading, setLoading] = useState(true);
+  const [orgs, setOrgs] = useState<OrgInfo[]>([]);
+  const [currentOrgId, setCurrentOrgId] = useState<string | null>(null);
 
   const fetchRole = async (userId: string) => {
     const { data: roleData, error: roleError } = await supabase.rpc("get_user_role", {
@@ -41,6 +55,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setRole((data?.role as AppRole) ?? null);
   };
 
+  const fetchOrgs = async (userId: string) => {
+    const { data } = await supabase
+      .from("organization_members")
+      .select("org_id, role, organizations(id, name, slug)")
+      .eq("user_id", userId);
+
+    if (data && data.length > 0) {
+      const orgList: OrgInfo[] = data.map((m: any) => ({
+        id: m.org_id,
+        name: m.organizations?.name || "",
+        slug: m.organizations?.slug || "",
+        role: m.role,
+      }));
+      setOrgs(orgList);
+      // Use stored preference or default to first
+      const stored = localStorage.getItem("t3p_current_org");
+      const valid = orgList.find(o => o.id === stored);
+      setCurrentOrgId(valid ? valid.id : orgList[0].id);
+    }
+  };
+
   useEffect(() => {
     let isMounted = true;
 
@@ -56,11 +91,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (!currentSession?.user) {
         setRole(null);
+        setOrgs([]);
+        setCurrentOrgId(null);
         setLoading(false);
         return;
       }
 
-      await fetchRole(currentSession.user.id);
+      await Promise.all([
+        fetchRole(currentSession.user.id),
+        fetchOrgs(currentSession.user.id),
+      ]);
       if (isMounted) setLoading(false);
     };
 
@@ -80,6 +120,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       subscription.unsubscribe();
     };
   }, []);
+
+  const switchOrg = (orgId: string) => {
+    const valid = orgs.find(o => o.id === orgId);
+    if (valid) {
+      setCurrentOrgId(orgId);
+      localStorage.setItem("t3p_current_org", orgId);
+    }
+  };
 
   const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -103,10 +151,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setSession(null);
     setRole(null);
+    setOrgs([]);
+    setCurrentOrgId(null);
+    localStorage.removeItem("t3p_current_org");
   };
 
+  const currentOrg = orgs.find(o => o.id === currentOrgId);
+
   return (
-    <AuthContext.Provider value={{ user, session, role, loading, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{
+      user, session, role, loading,
+      orgId: currentOrgId,
+      orgName: currentOrg?.name || null,
+      orgRole: currentOrg?.role || null,
+      orgs,
+      switchOrg,
+      signIn, signUp, signOut,
+    }}>
       {children}
     </AuthContext.Provider>
   );

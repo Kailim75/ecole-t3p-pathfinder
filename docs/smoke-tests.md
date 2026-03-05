@@ -272,6 +272,23 @@
 - [ ] Export CSV des réponses fonctionnel
 - [ ] RLS : apprenant ne voit que ses propres réponses
 
+## Multi-tenant / Organisations
+- [ ] Table organizations créée avec org T3P par défaut
+- [ ] Tous les utilisateurs existants sont membres de l'org T3P (organization_members)
+- [ ] org_id backfillé sur toutes les tables tenant (cohorts, profiles, sessions, etc.)
+- [ ] Super admin peut créer un nouveau centre via /platform/orgs
+- [ ] Super admin peut suspendre/activer un centre
+- [ ] Admin centre voit /admin/centre avec onglets Membres + Branding
+- [ ] Admin peut ajouter un membre à son org
+- [ ] Admin peut retirer un membre (sauf org_owner)
+- [ ] Branding sauvegardé (couleur, logo, nom expéditeur)
+- [ ] RLS : aucune fuite inter-org (membre org A ne voit pas données org B)
+- [ ] Helper get_user_org_id() retourne le bon org_id
+- [ ] Helper is_org_member() fonctionne correctement
+- [ ] Helper is_org_admin() fonctionne correctement
+- [ ] useAuth expose orgId, orgName, orgRole, orgs, switchOrg
+- [ ] Switch org fonctionne si user multi-org (persisted localStorage)
+
 ## Storage sécurisé
 - [ ] Bucket `generated-docs` privé (pas d'accès public)
 - [ ] Accès uniquement via signed URL courte durée
