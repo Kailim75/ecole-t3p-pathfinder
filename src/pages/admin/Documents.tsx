@@ -4,6 +4,7 @@ import { FileText, Wand2, BarChart3, History } from "lucide-react";
 import DocTemplatesTab from "@/components/documents/DocTemplatesTab";
 import DocGenerateTab from "@/components/documents/DocGenerateTab";
 import DocTrackingTab from "@/components/documents/DocTrackingTab";
+import { DocumentJobsPanel } from "@/components/documents/DocumentJobsPanel";
 
 export default function AdminDocuments() {
   return (
@@ -28,11 +29,21 @@ export default function AdminDocuments() {
               <BarChart3 className="w-4 h-4" />
               Suivi
             </TabsTrigger>
+            <TabsTrigger value="history" className="gap-1.5">
+              <History className="w-4 h-4" />
+              Historique
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="templates"><DocTemplatesTab /></TabsContent>
           <TabsContent value="generate"><DocGenerateTab /></TabsContent>
           <TabsContent value="tracking"><DocTrackingTab /></TabsContent>
+          <TabsContent value="history">
+            <DocumentJobsPanel
+              title="Historique des générations (Template Studio)"
+              contextType="org"
+            />
+          </TabsContent>
         </Tabs>
       </div>
     </AppLayout>
