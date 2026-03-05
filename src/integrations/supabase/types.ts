@@ -1763,6 +1763,32 @@ export type Database = {
           },
         ]
       }
+      user_org_context: {
+        Row: {
+          active_org_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          active_org_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          active_org_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_org_context_active_org_id_fkey"
+            columns: ["active_org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_readiness: {
         Row: {
           readiness_score: number
@@ -1858,6 +1884,7 @@ export type Database = {
         Args: { _org_id: string; _user_id: string }
         Returns: boolean
       }
+      set_active_org: { Args: { _org_id: string }; Returns: Json }
     }
     Enums: {
       app_role: "apprenant" | "formateur" | "admin" | "super_admin"

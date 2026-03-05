@@ -283,11 +283,25 @@
 - [ ] Admin peut retirer un membre (sauf org_owner)
 - [ ] Branding sauvegardé (couleur, logo, nom expéditeur)
 - [ ] RLS : aucune fuite inter-org (membre org A ne voit pas données org B)
-- [ ] Helper get_user_org_id() retourne le bon org_id
+- [ ] Helper get_user_org_id() retourne le bon org_id (priorité user_org_context)
 - [ ] Helper is_org_member() fonctionne correctement
 - [ ] Helper is_org_admin() fonctionne correctement
 - [ ] useAuth expose orgId, orgName, orgRole, orgs, switchOrg
-- [ ] Switch org fonctionne si user multi-org (persisted localStorage)
+- [ ] switchOrg appelle RPC set_active_org côté serveur (pas localStorage seul)
+
+## Multi-tenant Hardening (Sprint 7A.1)
+- [ ] Table user_org_context créée (user_id PK, active_org_id FK)
+- [ ] RPC set_active_org vérifie membership + org active avant upsert
+- [ ] RPC set_active_org refuse si user non membre → exception
+- [ ] RPC set_active_org refuse si org suspendue → exception
+- [ ] get_user_org_id() prend user_org_context en priorité, fallback membership
+- [ ] Switch org en UI → data change immédiat sur toutes les pages
+- [ ] Aucune donnée inter-org visible après switch
+- [ ] Edge functions (email) utilisent user_org_context pour branding
+- [ ] Email envoyé avec From brandé (org_branding.email_from_name/address)
+- [ ] Fallback From global si domaine non vérifié ou branding absent
+- [ ] Footer email contient "Envoyé par {org_name}"
+- [ ] reply_to configuré si renseigné dans org_branding
 
 ## Storage sécurisé
 - [ ] Bucket `generated-docs` privé (pas d'accès public)
