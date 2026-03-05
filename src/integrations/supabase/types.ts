@@ -2157,6 +2157,16 @@ export type Database = {
     }
     Functions: {
       accept_org_invite: { Args: { _token_hash: string }; Returns: Json }
+      finalize_document_job: {
+        Args: {
+          p_error_code?: string
+          p_error_message?: string
+          p_job_id: string
+          p_output_path: string
+          p_status?: string
+        }
+        Returns: undefined
+      }
       get_user_org_id: { Args: { _user_id: string }; Returns: string }
       get_user_role: {
         Args: { _user_id: string }
