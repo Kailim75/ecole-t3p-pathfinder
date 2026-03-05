@@ -144,6 +144,50 @@ export type Database = {
         }
         Relationships: []
       }
+      email_notifications_log: {
+        Row: {
+          created_at: string
+          error: string | null
+          id: string
+          notification_id: string | null
+          provider_message_id: string | null
+          status: string
+          subject: string
+          template_key: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          error?: string | null
+          id?: string
+          notification_id?: string | null
+          provider_message_id?: string | null
+          status?: string
+          subject: string
+          template_key: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          id?: string
+          notification_id?: string | null
+          provider_message_id?: string | null
+          status?: string
+          subject?: string
+          template_key?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_notifications_log_notification_id_fkey"
+            columns: ["notification_id"]
+            isOneToOne: false
+            referencedRelation: "notifications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exercise_submissions: {
         Row: {
           exercise_id: string
@@ -305,29 +349,74 @@ export type Database = {
           },
         ]
       }
-      notifications: {
+      notification_preferences: {
         Row: {
-          created_at: string
-          id: string
-          message: string
-          read: boolean
-          title: string
+          digest_mode: string
+          email_enabled: boolean
+          inapp_enabled: boolean
+          quiet_hours_end: number | null
+          quiet_hours_start: number | null
+          types_disabled: string[]
+          updated_at: string
           user_id: string
         }
         Insert: {
-          created_at?: string
-          id?: string
-          message: string
-          read?: boolean
-          title: string
+          digest_mode?: string
+          email_enabled?: boolean
+          inapp_enabled?: boolean
+          quiet_hours_end?: number | null
+          quiet_hours_start?: number | null
+          types_disabled?: string[]
+          updated_at?: string
           user_id: string
         }
         Update: {
+          digest_mode?: string
+          email_enabled?: boolean
+          inapp_enabled?: boolean
+          quiet_hours_end?: number | null
+          quiet_hours_start?: number | null
+          types_disabled?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          action_url: string | null
+          created_at: string
+          id: string
+          message: string
+          metadata: Json | null
+          read: boolean
+          status: string
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          action_url?: string | null
+          created_at?: string
+          id?: string
+          message: string
+          metadata?: Json | null
+          read?: boolean
+          status?: string
+          title: string
+          type?: string
+          user_id: string
+        }
+        Update: {
+          action_url?: string | null
           created_at?: string
           id?: string
           message?: string
+          metadata?: Json | null
           read?: boolean
+          status?: string
           title?: string
+          type?: string
           user_id?: string
         }
         Relationships: []

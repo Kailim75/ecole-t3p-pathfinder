@@ -18,6 +18,8 @@ import ApprenantProfil from "./pages/apprenant/Profil";
 import ApprenantQuiz from "./pages/apprenant/Quiz";
 import ApprenantErreurs from "./pages/apprenant/Erreurs";
 import ApprenantFlashcards from "./pages/apprenant/Flashcards";
+import ApprenantNotifications from "./pages/apprenant/Notifications";
+import ApprenantNotifPrefs from "./pages/apprenant/NotificationPreferences";
 
 // Formateur pages
 import FormateurDashboard from "./pages/formateur/Dashboard";
@@ -32,6 +34,7 @@ import AdminStats from "./pages/admin/Stats";
 import AdminPromotions from "./pages/admin/Promotions";
 import AdminConfiguration from "./pages/admin/Configuration";
 import AdminSecurite from "./pages/admin/Securite";
+import AdminNotifications from "./pages/admin/Notifications";
 
 const queryClient = new QueryClient();
 
@@ -56,6 +59,8 @@ const App = () => (
               <Route path="/apprenant/quiz" element={<ApprenantQuiz />} />
               <Route path="/apprenant/erreurs" element={<ApprenantErreurs />} />
               <Route path="/apprenant/flashcards" element={<ApprenantFlashcards />} />
+              <Route path="/apprenant/notifications" element={<ApprenantNotifications />} />
+              <Route path="/apprenant/notifications/preferences" element={<ApprenantNotifPrefs />} />
             </Route>
 
             {/* Formateur routes */}
@@ -74,6 +79,7 @@ const App = () => (
               <Route path="/admin/promotions" element={<AdminPromotions />} />
               <Route path="/admin/configuration" element={<AdminConfiguration />} />
               <Route path="/admin/securite" element={<AdminSecurite />} />
+              <Route path="/admin/notifications" element={<AdminNotifications />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

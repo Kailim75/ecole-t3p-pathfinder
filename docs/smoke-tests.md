@@ -137,6 +137,21 @@
 - [ ] Test 8 : page /admin/securite accessible uniquement au super_admin
 - [ ] Test 9 : bouton "Lancer tests" sur /admin/securite → résultats PASS/FAIL/WARN affichés
 
+## Notifications
+- [ ] Bell icon visible dans sidebar + header mobile avec compteur unread
+- [ ] Page /apprenant/notifications : liste paginée, unread en haut
+- [ ] "Marquer comme lu" + "Tout lire" + "Archiver" fonctionnent
+- [ ] Bouton "Ouvrir" redirige vers action_url
+- [ ] Page /apprenant/notifications/preferences : toggles email/in-app, digest, quiet hours, types
+- [ ] Préférences sauvegardées en base (upsert)
+- [ ] Correction postée par formateur → notif in-app créée automatiquement (trigger DB)
+- [ ] Quiz terminé score ≥70% → notif "Bravo" ; score <70% → notif "Plan de rattrapage"
+- [ ] Page /admin/notifications : stats + logs emails
+- [ ] RLS : apprenant ne voit que ses notifs, pas celles des autres
+- [ ] Realtime : nouvelle notif → compteur bell mis à jour sans refresh
+- [ ] Edge function send-notification-email : respecte preferences, anti-spam 3/jour/user, dry-run
+- [ ] Edge function notifications-daily-digest : exercices à rendre + rappels de révision
+
 ## UX
 - [ ] Skeleton loaders sur toutes les pages pendant le chargement
 - [ ] États vides avec messages clairs
