@@ -2,3 +2,6 @@ project_id = "qntulrdabfmhufsmthwg"
 
 [functions.template-assist]
 verify_jwt = false
+
+[functions.document-qa]
+verify_jwt = false
