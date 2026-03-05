@@ -10,3 +10,11 @@ export function getMissingFields(schema: VarSchema[], data: Record<string, any>)
   }
   return missing;
 }
+
+export function extractVariablesFromHtml(html: string): VarSchema[] {
+  const re = /\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g;
+  const set = new Set<string>();
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html))) set.add(m[1]);
+  return [...set].sort().map((key) => ({ key, label: key, required: true }));
+}
