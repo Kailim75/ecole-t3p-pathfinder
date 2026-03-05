@@ -243,6 +243,35 @@
 - [ ] Pas de relance en double (check notifs récentes)
 - [ ] Audit log "DOC_RELANCE_SENT" créé
 
+## Sessions / Planning
+- [ ] Admin crée une session (titre, cohorte, type, dates, lieu)
+- [ ] Session visible par les apprenants de la cohorte
+- [ ] Formateur peut voir/modifier ses sessions
+- [ ] Filtres cohorte + statut fonctionnels
+- [ ] Bouton "Terminer" passe la session en done
+
+## Émargement / Présence
+- [ ] Admin/formateur génère un code 6 chiffres (valide 10 min)
+- [ ] Apprenant saisit le code → signature learner enregistrée
+- [ ] Code expiré → refusé avec message clair
+- [ ] Code invalide → refusé
+- [ ] Formateur valide la session → signed_by_trainer_at renseigné
+- [ ] Après validation formateur, apprenant ne peut plus modifier (RLS)
+- [ ] Admin peut toujours modifier (override)
+- [ ] Audit log créé pour chaque action (CHECKIN, LEARNER_SIGN, TRAINER_VALIDATE, STATUS_CHANGE)
+- [ ] Export CSV émargement fonctionnel
+- [ ] RLS : apprenant ne voit que ses propres enregistrements
+
+## Évaluations (Qualiopi)
+- [ ] Admin crée un formulaire (à chaud / à froid / formateur / cours)
+- [ ] Questions rating 1-5 + texte libre
+- [ ] Publier / dépublier formulaire
+- [ ] Apprenant voit les formulaires publiés sur /apprenant/evaluations
+- [ ] Soumission idempotente (pas de doublon via UNIQUE)
+- [ ] Score moyen calculé et affiché côté admin
+- [ ] Export CSV des réponses fonctionnel
+- [ ] RLS : apprenant ne voit que ses propres réponses
+
 ## Storage sécurisé
 - [ ] Bucket `generated-docs` privé (pas d'accès public)
 - [ ] Accès uniquement via signed URL courte durée

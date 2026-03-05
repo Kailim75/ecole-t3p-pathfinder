@@ -41,6 +41,13 @@ import AdminPositionnement from "./pages/admin/Positionnement";
 import AdminDocuments from "./pages/admin/Documents";
 import ApprenantPositionnement from "./pages/apprenant/Positionnement";
 import ApprenantDocuments from "./pages/apprenant/Documents";
+import ApprenantPlanning from "./pages/apprenant/Planning";
+import ApprenantEvaluations from "./pages/apprenant/Evaluations";
+
+// Admin extra pages
+import AdminSessions from "./pages/admin/Sessions";
+import AdminAttendance from "./pages/admin/Attendance";
+import AdminEvaluations from "./pages/admin/Evaluations";
 
 const queryClient = new QueryClient();
 
@@ -70,6 +77,8 @@ const App = () => (
               <Route path="/apprenant/badges" element={<ApprenantBadges />} />
               <Route path="/apprenant/positionnement" element={<ApprenantPositionnement />} />
               <Route path="/apprenant/documents" element={<ApprenantDocuments />} />
+              <Route path="/apprenant/planning" element={<ApprenantPlanning />} />
+              <Route path="/apprenant/evaluations" element={<ApprenantEvaluations />} />
             </Route>
 
             {/* Formateur routes */}
@@ -92,6 +101,9 @@ const App = () => (
               <Route path="/admin/studio" element={<AdminStudio />} />
               <Route path="/admin/positionnement" element={<AdminPositionnement />} />
               <Route path="/admin/documents" element={<AdminDocuments />} />
+              <Route path="/admin/sessions" element={<AdminSessions />} />
+              <Route path="/admin/emargement" element={<AdminAttendance />} />
+              <Route path="/admin/evaluations" element={<AdminEvaluations />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

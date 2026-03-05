@@ -14,6 +14,94 @@ export type Database = {
   }
   public: {
     Tables: {
+      attendance_audit_log: {
+        Row: {
+          action: string
+          actor_id: string
+          attendance_record_id: string
+          created_at: string
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          attendance_record_id: string
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          attendance_record_id?: string
+          created_at?: string
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_audit_log_attendance_record_id_fkey"
+            columns: ["attendance_record_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attendance_records: {
+        Row: {
+          check_in_at: string | null
+          check_out_at: string | null
+          created_at: string
+          id: string
+          proof: Json | null
+          session_id: string
+          signature_method: string
+          signed_by_learner_at: string | null
+          signed_by_trainer_at: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          check_in_at?: string | null
+          check_out_at?: string | null
+          created_at?: string
+          id?: string
+          proof?: Json | null
+          session_id: string
+          signature_method?: string
+          signed_by_learner_at?: string | null
+          signed_by_trainer_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          check_in_at?: string | null
+          check_out_at?: string | null
+          created_at?: string
+          id?: string
+          proof?: Json | null
+          session_id?: string
+          signature_method?: string
+          signed_by_learner_at?: string | null
+          signed_by_trainer_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_records_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "training_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       badges: {
         Row: {
           category: string
@@ -106,6 +194,36 @@ export type Database = {
           id?: string
           name?: string
           start_date?: string
+        }
+        Relationships: []
+      }
+      completion_rules: {
+        Row: {
+          created_at: string
+          formation_type: string
+          id: string
+          min_attendance_percent: number
+          min_readiness_score: number
+          required_forms_keys: string[]
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          formation_type: string
+          id?: string
+          min_attendance_percent?: number
+          min_readiness_score?: number
+          required_forms_keys?: string[]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          formation_type?: string
+          id?: string
+          min_attendance_percent?: number
+          min_readiness_score?: number
+          required_forms_keys?: string[]
+          updated_at?: string
         }
         Relationships: []
       }
@@ -482,6 +600,98 @@ export type Database = {
             columns: ["notification_id"]
             isOneToOne: false
             referencedRelation: "notifications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      evaluation_forms: {
+        Row: {
+          cohort_id: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          key: string
+          questions: Json
+          status: string
+          title: string
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          cohort_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          key?: string
+          questions?: Json
+          status?: string
+          title: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          cohort_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          key?: string
+          questions?: Json
+          status?: string
+          title?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evaluation_forms_cohort_id_fkey"
+            columns: ["cohort_id"]
+            isOneToOne: false
+            referencedRelation: "cohorts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      evaluation_responses: {
+        Row: {
+          answers: Json
+          cohort_id: string | null
+          form_id: string
+          id: string
+          score_summary: Json | null
+          submitted_at: string
+          user_id: string
+        }
+        Insert: {
+          answers?: Json
+          cohort_id?: string | null
+          form_id: string
+          id?: string
+          score_summary?: Json | null
+          submitted_at?: string
+          user_id: string
+        }
+        Update: {
+          answers?: Json
+          cohort_id?: string | null
+          form_id?: string
+          id?: string
+          score_summary?: Json | null
+          submitted_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evaluation_responses_cohort_id_fkey"
+            columns: ["cohort_id"]
+            isOneToOne: false
+            referencedRelation: "cohorts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "evaluation_responses_form_id_fkey"
+            columns: ["form_id"]
+            isOneToOne: false
+            referencedRelation: "evaluation_forms"
             referencedColumns: ["id"]
           },
         ]
@@ -1223,6 +1433,65 @@ export type Database = {
           sort_order?: number
         }
         Relationships: []
+      }
+      training_sessions: {
+        Row: {
+          cohort_id: string
+          created_at: string
+          created_by: string | null
+          ends_at: string
+          id: string
+          location: string | null
+          session_code: string | null
+          session_code_expires_at: string | null
+          starts_at: string
+          status: string
+          timezone: string
+          title: string
+          trainer_id: string | null
+          type: string
+        }
+        Insert: {
+          cohort_id: string
+          created_at?: string
+          created_by?: string | null
+          ends_at: string
+          id?: string
+          location?: string | null
+          session_code?: string | null
+          session_code_expires_at?: string | null
+          starts_at: string
+          status?: string
+          timezone?: string
+          title: string
+          trainer_id?: string | null
+          type?: string
+        }
+        Update: {
+          cohort_id?: string
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string
+          id?: string
+          location?: string | null
+          session_code?: string | null
+          session_code_expires_at?: string | null
+          starts_at?: string
+          status?: string
+          timezone?: string
+          title?: string
+          trainer_id?: string | null
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "training_sessions_cohort_id_fkey"
+            columns: ["cohort_id"]
+            isOneToOne: false
+            referencedRelation: "cohorts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_badges: {
         Row: {
