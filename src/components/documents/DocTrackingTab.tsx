@@ -4,11 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/hooks/use-toast";
 import { downloadCSV } from "@/lib/exports";
 import { Search, Download, Send, Archive, RefreshCw, Eye } from "lucide-react";
+import JobStatusFilters from "./JobStatusFilters";
 
 interface DocRow {
   id: string;
@@ -39,6 +39,11 @@ const statusColors: Record<string, string> = {
   error: "bg-destructive/10 text-destructive border-destructive/20",
 };
 
+// Map doc statuses to filter keys
+const statusToFilter: Record<string, string> = {
+  draft: "queued", generated: "generated", sent: "generated", viewed: "generated", signed: "generated", archived: "generated", error: "failed",
+};
+
 export default function DocTrackingTab() {
   const [docs, setDocs] = useState<DocRow[]>([]);
   const [profiles, setProfiles] = useState<any[]>([]);
@@ -64,8 +69,20 @@ export default function DocTrackingTab() {
   const profileMap = useMemo(() => new Map(profiles.map(p => [p.user_id, p])), [profiles]);
   const templateMap = useMemo(() => new Map(templates.map(t => [t.id, t])), [templates]);
 
+  const statusCounts = useMemo(() => {
+    const c: Record<string, number> = {};
+    docs.forEach(d => {
+      const fk = statusToFilter[d.status] ?? d.status;
+      c[fk] = (c[fk] ?? 0) + 1;
+    });
+    return c;
+  }, [docs]);
+
   const filtered = useMemo(() => docs.filter(d => {
-    if (filterStatus !== "all" && d.status !== filterStatus) return false;
+    if (filterStatus !== "all") {
+      const fk = statusToFilter[d.status] ?? d.status;
+      if (fk !== filterStatus) return false;
+    }
     if (search) {
       const p = profileMap.get(d.user_id);
       const name = p ? `${p.first_name} ${p.last_name}`.toLowerCase() : "";
@@ -85,18 +102,11 @@ export default function DocTrackingTab() {
 
   const sendNotif = async (d: DocRow) => {
     await supabase.from("notifications").insert({
-      user_id: d.user_id,
-      type: "document_ready",
-      title: "Document disponible",
+      user_id: d.user_id, type: "document_ready", title: "Document disponible",
       message: `Votre document "${templateMap.get(d.template_id)?.title ?? "Document"}" est prêt.`,
-      action_url: "/apprenant/documents",
-      status: "unread",
-      read: false,
+      action_url: "/apprenant/documents", status: "unread", read: false,
     });
     await supabase.from("documents").update({ status: "sent", sent_at: new Date().toISOString() }).eq("id", d.id);
-    await supabase.from("document_audit_log").insert({
-      document_id: d.id, actor_id: d.user_id, action: "DOC_SENT", metadata: {},
-    } as any);
     toast({ title: "Notification envoyée" });
     fetchAll();
   };
@@ -126,20 +136,11 @@ export default function DocTrackingTab() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input placeholder="Rechercher apprenant/template..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
         </div>
-        <Select value={filterStatus} onValueChange={setFilterStatus}>
-          <SelectTrigger className="w-[130px]"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Tous</SelectItem>
-            <SelectItem value="generated">Généré</SelectItem>
-            <SelectItem value="sent">Envoyé</SelectItem>
-            <SelectItem value="viewed">Vu</SelectItem>
-            <SelectItem value="signed">Signé</SelectItem>
-            <SelectItem value="archived">Archivé</SelectItem>
-          </SelectContent>
-        </Select>
         <Button size="sm" variant="outline" onClick={exportAudit}><Download className="w-4 h-4 mr-1" />Audit CSV</Button>
         <Button size="sm" variant="outline" onClick={fetchAll}><RefreshCw className="w-4 h-4 mr-1" />Rafraîchir</Button>
       </div>
+
+      <JobStatusFilters value={filterStatus} onChange={setFilterStatus} counts={statusCounts} />
 
       <p className="text-sm text-muted-foreground">{filtered.length} document(s)</p>
 

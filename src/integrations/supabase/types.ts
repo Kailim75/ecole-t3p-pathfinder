@@ -532,6 +532,126 @@ export type Database = {
           },
         ]
       }
+      document_generation_jobs: {
+        Row: {
+          context_ids: Json | null
+          context_type: string
+          created_at: string
+          error_code: string | null
+          error_message: string | null
+          finished_at: string | null
+          force_generate: boolean | null
+          id: string
+          missing_fields: Json | null
+          org_id: string
+          output_path: string | null
+          payload: Json | null
+          started_at: string | null
+          status: string
+          template_id: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          context_ids?: Json | null
+          context_type?: string
+          created_at?: string
+          error_code?: string | null
+          error_message?: string | null
+          finished_at?: string | null
+          force_generate?: boolean | null
+          id?: string
+          missing_fields?: Json | null
+          org_id: string
+          output_path?: string | null
+          payload?: Json | null
+          started_at?: string | null
+          status?: string
+          template_id: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          context_ids?: Json | null
+          context_type?: string
+          created_at?: string
+          error_code?: string | null
+          error_message?: string | null
+          finished_at?: string | null
+          force_generate?: boolean | null
+          id?: string
+          missing_fields?: Json | null
+          org_id?: string
+          output_path?: string | null
+          payload?: Json | null
+          started_at?: string | null
+          status?: string
+          template_id?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_generation_jobs_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_generation_jobs_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "document_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      document_generation_logs: {
+        Row: {
+          created_at: string
+          id: string
+          job_id: string | null
+          level: string
+          message: string
+          org_id: string
+          payload: Json | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          job_id?: string | null
+          level?: string
+          message: string
+          org_id: string
+          payload?: Json | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          job_id?: string | null
+          level?: string
+          message?: string
+          org_id?: string
+          payload?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_generation_logs_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "document_generation_jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_generation_logs_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       document_sign_requests: {
         Row: {
           created_at: string
@@ -572,7 +692,9 @@ export type Database = {
       }
       document_templates: {
         Row: {
+          category: string
           created_at: string
+          created_by: string | null
           css: string | null
           engine: string
           html_body: string
@@ -587,7 +709,9 @@ export type Database = {
           version: number
         }
         Insert: {
+          category?: string
           created_at?: string
+          created_by?: string | null
           css?: string | null
           engine?: string
           html_body?: string
@@ -602,7 +726,9 @@ export type Database = {
           version?: number
         }
         Update: {
+          category?: string
           created_at?: string
+          created_by?: string | null
           css?: string | null
           engine?: string
           html_body?: string
