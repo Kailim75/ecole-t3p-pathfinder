@@ -1,1 +1,4 @@
 project_id = "qntulrdabfmhufsmthwg"
+
+[functions.template-assist]
+verify_jwt = false
