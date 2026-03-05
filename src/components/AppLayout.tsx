@@ -18,6 +18,7 @@ interface NavItem {
 
 const apprenantNav: NavItem[] = [
   { label: "Tableau de bord", href: "/apprenant", icon: <LayoutDashboard className="w-5 h-5" /> },
+  { label: "Mes modules", href: "/apprenant/modules", icon: <BookOpen className="w-5 h-5" /> },
   { label: "Mes cours", href: "/apprenant/cours", icon: <BookOpen className="w-5 h-5" /> },
   { label: "Mes exercices", href: "/apprenant/exercices", icon: <FileText className="w-5 h-5" /> },
   { label: "Examens blancs", href: "/apprenant/examens", icon: <Brain className="w-5 h-5" /> },
