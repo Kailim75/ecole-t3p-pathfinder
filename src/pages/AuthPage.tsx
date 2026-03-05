@@ -58,6 +58,13 @@ export default function AuthPage() {
   }
 
   if (user && role) {
+    // Check for pending invite token
+    const pendingToken = sessionStorage.getItem("pending_invite_token");
+    if (pendingToken) {
+      sessionStorage.removeItem("pending_invite_token");
+      return <Navigate to={`/invite/accept?token=${pendingToken}`} replace />;
+    }
+
     const routes: Record<string, string> = {
       apprenant: "/apprenant",
       formateur: "/formateur",
