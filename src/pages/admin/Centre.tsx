@@ -12,8 +12,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Building2, Users, Palette, Plus, Trash2 } from "lucide-react";
+import { Building2, Users, Palette, Plus, Trash2, Mail, Package, Activity } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import CentreInvites from "./CentreInvites";
+import CentreOps from "./CentreOps";
+import CentreContent from "./CentreContent";
 
 interface OrgMember {
   id: string;
@@ -84,31 +87,6 @@ export default function AdminCentre() {
     toast({ title: "Branding sauvegardé" });
   };
 
-  const inviteMember = async () => {
-    if (!orgId || !inviteUserId) return;
-    const { error } = await supabase.from("organization_members").insert({
-      org_id: orgId,
-      user_id: inviteUserId,
-      role: inviteRole,
-    });
-    if (error) {
-      if (error.code === "23505") toast({ title: "Cet utilisateur est déjà membre" });
-      else toast({ title: "Erreur", description: error.message, variant: "destructive" });
-      return;
-    }
-    toast({ title: "Membre ajouté" });
-    setShowInvite(false);
-    setInviteUserId("");
-    // Refresh
-    const { data } = await supabase.from("organization_members").select("id, user_id, role").eq("org_id", orgId);
-    if (data) {
-      const userIds = data.map(m => m.user_id);
-      const { data: profiles } = await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", userIds);
-      const profileMap = new Map((profiles || []).map(p => [p.user_id, p]));
-      setMembers(data.map(m => ({ ...m, profile: profileMap.get(m.user_id) })) as OrgMember[]);
-    }
-  };
-
   const removeMember = async (memberId: string) => {
     await supabase.from("organization_members").delete().eq("id", memberId);
     setMembers(m => m.filter(x => x.id !== memberId));
@@ -126,34 +104,15 @@ export default function AdminCentre() {
         </div>
 
         <Tabs defaultValue="members">
-          <TabsList>
+          <TabsList className="flex-wrap">
             <TabsTrigger value="members"><Users className="w-4 h-4 mr-1" />Membres</TabsTrigger>
+            <TabsTrigger value="invites"><Mail className="w-4 h-4 mr-1" />Invitations</TabsTrigger>
+            <TabsTrigger value="content"><Package className="w-4 h-4 mr-1" />Contenu</TabsTrigger>
             <TabsTrigger value="branding"><Palette className="w-4 h-4 mr-1" />Branding</TabsTrigger>
+            <TabsTrigger value="ops"><Activity className="w-4 h-4 mr-1" />Ops</TabsTrigger>
           </TabsList>
 
           <TabsContent value="members" className="space-y-4">
-            <div className="flex justify-end">
-              <Dialog open={showInvite} onOpenChange={setShowInvite}>
-                <DialogTrigger asChild>
-                  <Button size="sm"><Plus className="w-4 h-4 mr-1" />Ajouter membre</Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader><DialogTitle>Ajouter un membre</DialogTitle></DialogHeader>
-                  <div className="space-y-4">
-                    <div><Label>User ID</Label><Input value={inviteUserId} onChange={e => setInviteUserId(e.target.value)} placeholder="UUID de l'utilisateur" /></div>
-                    <div><Label>Rôle</Label>
-                      <Select value={inviteRole} onValueChange={setInviteRole}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          {Object.entries(roleLabels).filter(([k]) => k !== "org_owner").map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <Button onClick={inviteMember} className="w-full">Ajouter</Button>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            </div>
             <Card>
               <Table>
                 <TableHeader>
@@ -180,6 +139,14 @@ export default function AdminCentre() {
             </Card>
           </TabsContent>
 
+          <TabsContent value="invites">
+            <CentreInvites />
+          </TabsContent>
+
+          <TabsContent value="content">
+            <CentreContent />
+          </TabsContent>
+
           <TabsContent value="branding" className="space-y-4">
             <Card>
               <CardHeader><CardTitle className="text-lg flex items-center gap-2"><Palette className="w-5 h-5" />Personnalisation</CardTitle></CardHeader>
@@ -191,6 +158,10 @@ export default function AdminCentre() {
                 <Button onClick={saveBranding}>Sauvegarder</Button>
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="ops">
+            <CentreOps />
           </TabsContent>
         </Tabs>
       </div>

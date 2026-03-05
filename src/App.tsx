@@ -52,6 +52,11 @@ import AdminCentre from "./pages/admin/Centre";
 
 // Platform pages
 import PlatformOrganizations from "./pages/platform/Organizations";
+import PlatformPacks from "./pages/platform/Packs";
+import PlatformOps from "./pages/platform/Ops";
+
+// Public pages
+import AcceptInvite from "./pages/invite/AcceptInvite";
 
 const queryClient = new QueryClient();
 
@@ -65,6 +70,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<AuthPage />} />
+            <Route path="/invite/accept" element={<AcceptInvite />} />
 
             {/* Apprenant routes */}
             <Route element={<ProtectedRoute allowedRoles={["apprenant"]} />}>
@@ -114,6 +120,8 @@ const App = () => (
             {/* Platform super_admin routes */}
             <Route element={<ProtectedRoute allowedRoles={["super_admin"]} />}>
               <Route path="/platform/orgs" element={<PlatformOrganizations />} />
+              <Route path="/platform/packs" element={<PlatformPacks />} />
+              <Route path="/platform/ops" element={<PlatformOps />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

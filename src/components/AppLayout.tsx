@@ -57,6 +57,8 @@ const adminNav: NavItem[] = [
 const superAdminNav: NavItem[] = [
   ...adminNav,
   { label: "Centres", href: "/platform/orgs", icon: <Building2 className="w-5 h-5" /> },
+  { label: "Packs", href: "/platform/packs", icon: <Layers className="w-5 h-5" /> },
+  { label: "Ops global", href: "/platform/ops", icon: <BarChart3 className="w-5 h-5" /> },
   { label: "Sécurité", href: "/admin/securite", icon: <ShieldCheck className="w-5 h-5" /> },
   { label: "Configuration", href: "/admin/configuration", icon: <Shield className="w-5 h-5" /> },
 ];

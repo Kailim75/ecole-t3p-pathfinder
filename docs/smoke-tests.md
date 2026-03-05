@@ -303,6 +303,33 @@
 - [ ] Footer email contient "Envoyé par {org_name}"
 - [ ] reply_to configuré si renseigné dans org_branding
 
+## Invitations / Onboarding (Sprint 7C)
+- [ ] Admin centre → onglet Invitations → envoyer invitation par email
+- [ ] Email reçu avec lien d'invitation brandé (logo/couleur du centre)
+- [ ] Clic lien → si connecté : acceptation directe + membership créé
+- [ ] Clic lien → si non connecté : redirigé vers /auth, puis acceptation post-login
+- [ ] Invitation acceptée → set_active_org appelé automatiquement
+- [ ] Invitation expirée → message clair "Invitation invalide ou expirée"
+- [ ] Renvoyer / annuler invitation depuis l'onglet admin
+- [ ] RLS : org_admin ne voit pas les invitations d'un autre centre
+- [ ] Doublon email → message "invitation déjà en cours"
+
+## Packs de contenus (Sprint 7C)
+- [ ] Super admin → /platform/packs : créer pack "T3P Base"
+- [ ] Admin centre → onglet Contenu → voir packs disponibles
+- [ ] Appliquer pack → contenus copiés avec org_id du centre courant
+- [ ] Export JSON → fichier téléchargé avec QCM/fiches/flashcards/templates
+- [ ] Import JSON → contenus importés avec org_id courant
+- [ ] RLS : pas d'accès aux contenus d'un autre org
+- [ ] Idempotence : appliquer 2x le même pack crée de nouvelles copies (pas de déduplication)
+
+## Ops & Monitoring (Sprint 7C)
+- [ ] Admin centre → onglet Ops → événements récents filtrables (info/warn/error)
+- [ ] Health checks : email/PDF/storage avec statut OK/warn/error
+- [ ] Super admin → /platform/ops : vue globale des événements
+- [ ] Events créés automatiquement : invite_sent, pack_forked, pack_imported
+- [ ] RLS : org isolation stricte sur app_events
+
 ## Storage sécurisé
 - [ ] Bucket `generated-docs` privé (pas d'accès public)
 - [ ] Accès uniquement via signed URL courte durée
