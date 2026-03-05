@@ -3,11 +3,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BookOpen, FileText, Brain, TrendingUp, Clock, CheckCircle } from "lucide-react";
+import { BookOpen, FileText, Brain, TrendingUp, Clock, CheckCircle, Flame, Target, ArrowRight } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
+import { useStreak, useReadiness, useNextActions, useEvaluateBadges } from "@/hooks/useGamification";
 
 export default function ApprenantDashboard() {
   const { user } = useAuth();
@@ -20,104 +21,72 @@ export default function ApprenantDashboard() {
   const [daysLeft, setDaysLeft] = useState<number | null>(null);
   const [lastScore, setLastScore] = useState<number | null>(null);
   const [pendingExercises, setPendingExercises] = useState<any[]>([]);
-  const [niveauExamen, setNiveauExamen] = useState<"vert" | "orange" | "rouge">("rouge");
+  const [earnedBadgeCount, setEarnedBadgeCount] = useState(0);
+
+  const { streak } = useStreak();
+  const { readiness } = useReadiness();
+  const { actions: nextActions, loading: actionsLoading } = useNextActions();
 
   useEffect(() => {
     if (!user) return;
-    const fetch = async () => {
-      // Profile
+    const fetchData = async () => {
       const { data: prof } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("user_id", user.id)
-        .single();
+        .from("profiles").select("*").eq("user_id", user.id).single();
       setProfile(prof);
 
-      // Days left
       if (prof?.end_date) {
         const diff = Math.ceil((new Date(prof.end_date).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
         setDaysLeft(Math.max(0, diff));
       }
 
-      // Courses for user's formation
       const { data: courses } = await supabase
-        .from("courses")
-        .select("id")
-        .eq("formation_type", prof?.formation_type ?? "vtc");
+        .from("courses").select("id").eq("formation_type", prof?.formation_type ?? "vtc");
       setTotalCourses(courses?.length ?? 0);
 
-      // Progress
       const { data: progress } = await supabase
-        .from("course_progress")
-        .select("course_id, completed")
-        .eq("user_id", user.id);
+        .from("course_progress").select("course_id, completed").eq("user_id", user.id);
       const completed = (progress ?? []).filter((p) => p.completed).length;
       setCompletedCourses(completed);
-      const total = courses?.length ?? 1;
-      const pct = Math.round((completed / total) * 100);
-      setProgressGlobal(pct);
+      setProgressGlobal(Math.round((completed / (courses?.length ?? 1)) * 100));
 
-      // Last QCM score
       const { data: attempts } = await supabase
-        .from("qcm_attempts")
-        .select("score")
-        .eq("user_id", user.id)
-        .not("completed_at", "is", null)
-        .order("completed_at", { ascending: false })
-        .limit(1);
-      if (attempts && attempts.length > 0) {
-        setLastScore(attempts[0].score);
-      }
+        .from("qcm_attempts").select("score").eq("user_id", user.id)
+        .not("completed_at", "is", null).order("completed_at", { ascending: false }).limit(1);
+      if (attempts?.length) setLastScore(attempts[0].score);
 
-      // Determine exam readiness
-      const { data: allAttempts } = await supabase
-        .from("qcm_attempts")
-        .select("score")
-        .eq("user_id", user.id)
-        .not("completed_at", "is", null);
-      if (allAttempts && allAttempts.length > 0) {
-        const avg = allAttempts.reduce((s, a) => s + (a.score ?? 0), 0) / allAttempts.length;
-        setNiveauExamen(avg >= 70 ? "vert" : avg >= 50 ? "orange" : "rouge");
-      }
+      // Earned badges count
+      const { count } = await supabase
+        .from("user_badges").select("*", { count: "exact", head: true }).eq("user_id", user.id);
+      setEarnedBadgeCount(count ?? 0);
 
-      // Pending exercises (submitted, awaiting grade)
-      const { data: subs } = await supabase
-        .from("exercise_submissions")
-        .select("id, exercise_id, status, submitted_at")
-        .eq("user_id", user.id)
-        .eq("status", "en_attente");
+      // Pending exercises
+      const { data: allSubs } = await supabase
+        .from("exercise_submissions").select("exercise_id").eq("user_id", user.id);
+      const submittedIds = new Set((allSubs ?? []).map((s) => s.exercise_id));
       const { data: exercises } = await supabase.from("exercises").select("id, title, due_date");
-      const exMap = new Map((exercises ?? []).map((e) => [e.id, e]));
-
-      // Also find exercises not yet submitted
-      const submittedExIds = new Set((subs ?? []).map((s) => s.exercise_id));
-      const { data: allSubs } = await supabase.from("exercise_submissions").select("exercise_id").eq("user_id", user.id);
-      const allSubmittedIds = new Set((allSubs ?? []).map((s) => s.exercise_id));
-
-      const pending: any[] = [];
-      (exercises ?? []).forEach((ex) => {
-        if (!allSubmittedIds.has(ex.id)) {
+      const pending = (exercises ?? [])
+        .filter((ex) => !submittedIds.has(ex.id))
+        .map((ex) => {
           const dueDate = ex.due_date ? new Date(ex.due_date) : null;
-          const daysUntilDue = dueDate ? Math.ceil((dueDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : null;
-          pending.push({
+          const daysUntilDue = dueDate ? Math.ceil((dueDate.getTime() - Date.now()) / 86400000) : null;
+          return {
             title: ex.title,
             deadline: daysUntilDue !== null ? (daysUntilDue <= 1 ? "Demain" : `${daysUntilDue} jours`) : "Pas de date",
             status: daysUntilDue !== null && daysUntilDue <= 2 ? "urgent" : "normal",
-          });
-        }
-      });
-      setPendingExercises(pending.slice(0, 5));
+          };
+        }).slice(0, 5);
+      setPendingExercises(pending);
       setLoading(false);
     };
-    fetch();
+    fetchData();
   }, [user]);
 
-  const niveauConfig = {
-    vert: { label: "Prêt", className: "bg-success text-success-foreground" },
-    orange: { label: "En cours", className: "bg-warning text-warning-foreground" },
-    rouge: { label: "À renforcer", className: "bg-destructive text-destructive-foreground" },
+  const readinessColors: Record<string, string> = {
+    "Très prêt": "bg-success text-success-foreground",
+    "Prêt": "bg-success text-success-foreground",
+    "Presque": "bg-warning text-warning-foreground",
+    "À renforcer": "bg-destructive text-destructive-foreground",
   };
-  const niveau = niveauConfig[niveauExamen];
 
   if (loading) {
     return (
@@ -143,6 +112,7 @@ export default function ApprenantDashboard() {
           </p>
         </div>
 
+        {/* Stats row */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <Card>
             <CardContent className="pt-5 pb-4">
@@ -162,11 +132,27 @@ export default function ApprenantDashboard() {
             <CardContent className="pt-5 pb-4">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg bg-secondary/10 flex items-center justify-center">
-                  <Brain className="w-5 h-5 text-secondary" />
+                  <Target className="w-5 h-5 text-secondary" />
                 </div>
                 <div>
-                  <Badge className={niveau.className}>{niveau.label}</Badge>
+                  <Badge className={readinessColors[readiness.status] ?? "bg-muted text-muted-foreground"}>
+                    {readiness.status}
+                  </Badge>
                   <p className="text-xs text-muted-foreground mt-1">Niveau examen</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="pt-5 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-secondary/10 flex items-center justify-center">
+                  <Flame className="w-5 h-5 text-secondary" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold">{streak.current_streak}j</p>
+                  <p className="text-xs text-muted-foreground">Streak 🔥</p>
                 </div>
               </div>
             </CardContent>
@@ -185,32 +171,80 @@ export default function ApprenantDashboard() {
               </div>
             </CardContent>
           </Card>
+        </div>
+
+        {/* Readiness + Progress */}
+        <div className="grid md:grid-cols-2 gap-4">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Objectif examen : 70%</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Progress value={readiness.readiness_score} className="h-3" />
+              <p className="text-sm text-muted-foreground mt-2">
+                Score actuel : {readiness.readiness_score}% — {readiness.status}
+              </p>
+              {readiness.weak_areas.length > 0 && (
+                <div className="mt-3 space-y-1">
+                  <p className="text-xs font-medium text-muted-foreground">Points faibles :</p>
+                  {readiness.weak_areas.map((w, i) => (
+                    <div key={i} className="flex justify-between text-xs">
+                      <span>{w.module}</span>
+                      <span className="text-destructive">{w.error_rate}% d'erreurs</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
           <Card>
-            <CardContent className="pt-5 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-success/10 flex items-center justify-center">
-                  <CheckCircle className="w-5 h-5 text-success" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold">{completedCourses}/{totalCourses}</p>
-                  <p className="text-xs text-muted-foreground">Cours terminés</p>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Progression cours</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Progress value={progressGlobal} className="h-3" />
+              <p className="text-sm text-muted-foreground mt-2">
+                {completedCourses} cours complétés sur {totalCourses}
+              </p>
+              <div className="mt-3 flex items-center justify-between">
+                <div
+                  className="flex items-center gap-2 text-sm text-primary cursor-pointer hover:underline"
+                  onClick={() => navigate("/apprenant/badges")}
+                >
+                  <span>🏅 {earnedBadgeCount} badges</span>
+                  <ArrowRight className="w-3 h-3" />
                 </div>
               </div>
             </CardContent>
           </Card>
         </div>
 
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Progression globale</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Progress value={progressGlobal} className="h-3" />
-            <p className="text-sm text-muted-foreground mt-2">{completedCourses} cours complétés sur {totalCourses}</p>
-          </CardContent>
-        </Card>
+        {/* Next Actions */}
+        {!actionsLoading && nextActions.length > 0 && (
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">🎯 À faire maintenant</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid sm:grid-cols-3 gap-3">
+                {nextActions.map((action, i) => (
+                  <div
+                    key={i}
+                    className="p-3 rounded-lg bg-muted hover:bg-accent cursor-pointer transition-colors"
+                    onClick={() => navigate(action.action_url)}
+                  >
+                    <div className="text-2xl mb-1">{action.icon}</div>
+                    <p className="font-medium text-sm">{action.title}</p>
+                    <p className="text-xs text-muted-foreground mt-1">{action.description}</p>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
+        {/* Quick actions */}
         <div className="grid grid-cols-2 gap-4">
           <Card className="cursor-pointer hover:border-primary transition-colors" onClick={() => navigate("/apprenant/cours")}>
             <CardContent className="pt-5 pb-4 flex flex-col items-center text-center gap-2">
@@ -220,7 +254,6 @@ export default function ApprenantDashboard() {
               <p className="font-medium text-sm">Continuer le cours</p>
             </CardContent>
           </Card>
-
           <Card className="cursor-pointer hover:border-secondary transition-colors" onClick={() => navigate("/apprenant/examens")}>
             <CardContent className="pt-5 pb-4 flex flex-col items-center text-center gap-2">
               <div className="w-12 h-12 rounded-xl bg-secondary/10 flex items-center justify-center">
@@ -234,6 +267,7 @@ export default function ApprenantDashboard() {
           </Card>
         </div>
 
+        {/* Pending exercises */}
         {pendingExercises.length > 0 && (
           <Card>
             <CardHeader className="pb-3">

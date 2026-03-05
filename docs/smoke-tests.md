@@ -152,6 +152,27 @@
 - [ ] Edge function send-notification-email : respecte preferences, anti-spam 3/jour/user, dry-run
 - [ ] Edge function notifications-daily-digest : exercices à rendre + rappels de révision
 
+## Badges & Gamification
+- [ ] Page /apprenant/badges : 16 badges affichés en 4 catégories
+- [ ] Badges gagnés en couleur, non gagnés grisés
+- [ ] Badge "Premier pas" débloqué après 1 quiz terminé
+- [ ] Attribution idempotente (pas de doublons)
+- [ ] Notification in-app lors du gain d'un badge
+- [ ] Streak affiché (jours consécutifs + record)
+- [ ] Pas de double comptage si activité déjà enregistrée aujourd'hui
+
+## Readiness / Niveau examen
+- [ ] Score readiness calculé sur les 10 derniers quiz (pondéré)
+- [ ] Status correct : Très prêt (≥80), Prêt (70-79), Presque (55-69), À renforcer (<55)
+- [ ] Points faibles (weak_areas) affichés sur le dashboard
+- [ ] Objectif 70% avec barre de progression
+
+## Recommandations (Next Best Action)
+- [ ] Bloc "À faire maintenant" sur dashboard apprenant
+- [ ] 3 cartes max : erreurs / flashcards / quiz ciblé
+- [ ] Chaque carte redirige vers la bonne page
+- [ ] Fallback si aucune action spécifique
+
 ## UX
 - [ ] Skeleton loaders sur toutes les pages pendant le chargement
 - [ ] États vides avec messages clairs

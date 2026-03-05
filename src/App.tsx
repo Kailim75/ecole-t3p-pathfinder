@@ -20,6 +20,7 @@ import ApprenantErreurs from "./pages/apprenant/Erreurs";
 import ApprenantFlashcards from "./pages/apprenant/Flashcards";
 import ApprenantNotifications from "./pages/apprenant/Notifications";
 import ApprenantNotifPrefs from "./pages/apprenant/NotificationPreferences";
+import ApprenantBadges from "./pages/apprenant/Badges";
 
 // Formateur pages
 import FormateurDashboard from "./pages/formateur/Dashboard";
@@ -61,6 +62,7 @@ const App = () => (
               <Route path="/apprenant/flashcards" element={<ApprenantFlashcards />} />
               <Route path="/apprenant/notifications" element={<ApprenantNotifications />} />
               <Route path="/apprenant/notifications/preferences" element={<ApprenantNotifPrefs />} />
+              <Route path="/apprenant/badges" element={<ApprenantBadges />} />
             </Route>
 
             {/* Formateur routes */}

@@ -6,7 +6,7 @@ import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
 import {
   Car, LogOut, BookOpen, FileText, Brain, MessageSquare, User,
   LayoutDashboard, Users, BarChart3, Settings, ClipboardCheck, Bell, GraduationCap,
-  Layers, AlertTriangle, Shuffle, Shield, ShieldCheck
+  Layers, AlertTriangle, Shuffle, Shield, ShieldCheck, Award
 } from "lucide-react";
 
 interface NavItem {
@@ -23,6 +23,7 @@ const apprenantNav: NavItem[] = [
   { label: "Quiz", href: "/apprenant/quiz", icon: <Shuffle className="w-5 h-5" /> },
   { label: "Erreurs", href: "/apprenant/erreurs", icon: <AlertTriangle className="w-5 h-5" /> },
   { label: "Flashcards", href: "/apprenant/flashcards", icon: <Layers className="w-5 h-5" /> },
+  { label: "Badges", href: "/apprenant/badges", icon: <Award className="w-5 h-5" /> },
   { label: "Mon profil", href: "/apprenant/profil", icon: <User className="w-5 h-5" /> },
 ];
 
