@@ -282,26 +282,14 @@ export async function createGenerationJob(
   }
 }
 
-// ── Auto-fail stale jobs ───────────────────────────────────
-export async function autoFailStaleJobs(orgId: string): Promise<number> {
-  const cutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-  const { data: stale } = await supabase
-    .from("document_generation_jobs")
-    .select("id")
-    .eq("org_id", orgId)
-    .in("status", ["queued", "processing"])
-    .lt("updated_at", cutoff);
-
-  if (!stale?.length) return 0;
-  for (const j of stale) {
-    await supabase.from("document_generation_jobs").update({
-      status: "failed",
-      error_code: "TIMEOUT",
-      error_message: "Job expiré après 15 minutes",
-      finished_at: new Date().toISOString(),
-    } as any).eq("id", j.id);
+// ── Auto-fail stale jobs (via DB function) ─────────────────
+export async function autoFailStaleJobs(_orgId?: string): Promise<number> {
+  const { data, error } = await supabase.rpc("mark_stale_document_jobs", { timeout_minutes: 15 });
+  if (error) {
+    console.error("mark_stale_document_jobs error:", error.message);
+    return 0;
   }
-  return stale.length;
+  return (data as number) ?? 0;
 }
 
 // ── Retry a failed job ─────────────────────────────────────
