@@ -6,7 +6,7 @@ import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
 import {
   Car, LogOut, BookOpen, FileText, Brain, MessageSquare, User,
   LayoutDashboard, Users, BarChart3, Settings, ClipboardCheck, Bell, GraduationCap,
-  Layers, AlertTriangle, Shuffle, Shield, ShieldCheck, Award, Palette, ClipboardList
+  Layers, AlertTriangle, Shuffle, Shield, ShieldCheck, Award, Palette, ClipboardList, FolderOpen
 } from "lucide-react";
 
 interface NavItem {
@@ -25,6 +25,7 @@ const apprenantNav: NavItem[] = [
   { label: "Flashcards", href: "/apprenant/flashcards", icon: <Layers className="w-5 h-5" /> },
   { label: "Badges", href: "/apprenant/badges", icon: <Award className="w-5 h-5" /> },
   { label: "Positionnement", href: "/apprenant/positionnement", icon: <ClipboardList className="w-5 h-5" /> },
+  { label: "Documents", href: "/apprenant/documents", icon: <FolderOpen className="w-5 h-5" /> },
   { label: "Mon profil", href: "/apprenant/profil", icon: <User className="w-5 h-5" /> },
 ];
 
@@ -38,6 +39,7 @@ const adminNav: NavItem[] = [
   { label: "Tableau de bord", href: "/admin", icon: <LayoutDashboard className="w-5 h-5" /> },
   { label: "Studio", href: "/admin/studio", icon: <Palette className="w-5 h-5" /> },
   { label: "Positionnement", href: "/admin/positionnement", icon: <ClipboardList className="w-5 h-5" /> },
+  { label: "Documents", href: "/admin/documents", icon: <FolderOpen className="w-5 h-5" /> },
   { label: "Utilisateurs", href: "/admin/utilisateurs", icon: <Users className="w-5 h-5" /> },
   { label: "Cours", href: "/admin/cours", icon: <BookOpen className="w-5 h-5" /> },
   { label: "Promotions", href: "/admin/promotions", icon: <GraduationCap className="w-5 h-5" /> },

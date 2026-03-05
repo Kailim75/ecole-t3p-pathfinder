@@ -246,6 +246,202 @@ export type Database = {
         }
         Relationships: []
       }
+      document_audit_log: {
+        Row: {
+          action: string
+          actor_id: string
+          created_at: string
+          document_id: string
+          id: string
+          metadata: Json | null
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          created_at?: string
+          document_id: string
+          id?: string
+          metadata?: Json | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          created_at?: string
+          document_id?: string
+          id?: string
+          metadata?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_audit_log_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      document_sign_requests: {
+        Row: {
+          created_at: string
+          document_id: string
+          expires_at: string | null
+          id: string
+          signed_proof_storage_path: string | null
+          signer_user_id: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          document_id: string
+          expires_at?: string | null
+          id?: string
+          signed_proof_storage_path?: string | null
+          signer_user_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          document_id?: string
+          expires_at?: string | null
+          id?: string
+          signed_proof_storage_path?: string | null
+          signer_user_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_sign_requests_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      document_templates: {
+        Row: {
+          created_at: string
+          css: string | null
+          engine: string
+          html_body: string
+          id: string
+          key: string
+          status: string
+          title: string
+          updated_at: string
+          updated_by: string | null
+          variables_schema: Json
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          css?: string | null
+          engine?: string
+          html_body?: string
+          id?: string
+          key: string
+          status?: string
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+          variables_schema?: Json
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          css?: string | null
+          engine?: string
+          html_body?: string
+          id?: string
+          key?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+          variables_schema?: Json
+          version?: number
+        }
+        Relationships: []
+      }
+      documents: {
+        Row: {
+          cohort_id: string | null
+          created_at: string
+          created_by: string | null
+          error_message: string | null
+          file_name: string | null
+          formation_type: Database["public"]["Enums"]["formation_type"] | null
+          generated_at: string | null
+          id: string
+          mime_type: string
+          payload: Json
+          sent_at: string | null
+          signed_at: string | null
+          status: string
+          storage_path: string | null
+          template_id: string
+          updated_at: string
+          user_id: string
+          viewed_at: string | null
+        }
+        Insert: {
+          cohort_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          error_message?: string | null
+          file_name?: string | null
+          formation_type?: Database["public"]["Enums"]["formation_type"] | null
+          generated_at?: string | null
+          id?: string
+          mime_type?: string
+          payload?: Json
+          sent_at?: string | null
+          signed_at?: string | null
+          status?: string
+          storage_path?: string | null
+          template_id: string
+          updated_at?: string
+          user_id: string
+          viewed_at?: string | null
+        }
+        Update: {
+          cohort_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          error_message?: string | null
+          file_name?: string | null
+          formation_type?: Database["public"]["Enums"]["formation_type"] | null
+          generated_at?: string | null
+          id?: string
+          mime_type?: string
+          payload?: Json
+          sent_at?: string | null
+          signed_at?: string | null
+          status?: string
+          storage_path?: string | null
+          template_id?: string
+          updated_at?: string
+          user_id?: string
+          viewed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "documents_cohort_id_fkey"
+            columns: ["cohort_id"]
+            isOneToOne: false
+            referencedRelation: "cohorts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "document_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_notifications_log: {
         Row: {
           created_at: string
