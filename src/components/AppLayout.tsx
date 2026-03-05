@@ -51,6 +51,7 @@ const adminNav: NavItem[] = [
   { label: "Promotions", href: "/admin/promotions", icon: <GraduationCap className="w-5 h-5" /> },
   { label: "Statistiques", href: "/admin/stats", icon: <BarChart3 className="w-5 h-5" /> },
   { label: "Notifications", href: "/admin/notifications", icon: <Bell className="w-5 h-5" /> },
+  { label: "Prospects", href: "/admin/prospects", icon: <Users className="w-5 h-5" /> },
   { label: "Mon centre", href: "/admin/centre", icon: <Building2 className="w-5 h-5" /> },
 ];
 
