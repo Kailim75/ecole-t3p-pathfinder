@@ -2181,6 +2181,10 @@ export type Database = {
         Args: { _org_id: string; _user_id: string }
         Returns: boolean
       }
+      mark_stale_document_jobs: {
+        Args: { timeout_minutes?: number }
+        Returns: number
+      }
       set_active_org: { Args: { _org_id: string }; Returns: Json }
     }
     Enums: {
