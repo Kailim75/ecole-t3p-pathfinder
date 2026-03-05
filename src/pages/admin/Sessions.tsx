@@ -12,10 +12,11 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/hooks/use-toast";
-import { Plus, Calendar, MapPin, Clock, Users, RefreshCw } from "lucide-react";
+import { Plus, Calendar, MapPin, Clock, Users, RefreshCw, Eye } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DocumentJobsPanel } from "@/components/documents/DocumentJobsPanel";
 
 interface Session {
   id: string;
@@ -49,6 +50,7 @@ export default function AdminSessions() {
   const [filterCohort, setFilterCohort] = useState("all");
   const [filterStatus, setFilterStatus] = useState("all");
   const [showCreate, setShowCreate] = useState(false);
+  const [selectedSession, setSelectedSession] = useState<Session | null>(null);
   const [form, setForm] = useState({ title: "", cohort_id: "", type: "theory", starts_at: "", ends_at: "", location: "" });
 
   const fetchData = async () => {
@@ -191,7 +193,7 @@ export default function AdminSessions() {
               </TableHeader>
               <TableBody>
                 {filtered.map(s => (
-                  <TableRow key={s.id}>
+                  <TableRow key={s.id} className="cursor-pointer hover:bg-muted/50" onClick={() => setSelectedSession(s)}>
                     <TableCell className="font-medium">{s.title}</TableCell>
                     <TableCell>{getCohortName(s.cohort_id)}</TableCell>
                     <TableCell>{typeLabels[s.type] || s.type}</TableCell>
@@ -207,13 +209,16 @@ export default function AdminSessions() {
                       ) : "—"}
                     </TableCell>
                     <TableCell>
-                      <div className="flex gap-1">
+                      <div className="flex gap-1" onClick={e => e.stopPropagation()}>
                         {s.status === "scheduled" && (
                           <>
                             <Button size="sm" variant="outline" onClick={() => generateCode(s.id)} title="Générer code présence"><RefreshCw className="w-3 h-3" /></Button>
                             <Button size="sm" variant="outline" onClick={() => markDone(s.id)}>Terminer</Button>
                           </>
                         )}
+                        <Button size="sm" variant="ghost" onClick={() => setSelectedSession(s)} title="Détails">
+                          <Eye className="w-3 h-3" />
+                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -222,6 +227,42 @@ export default function AdminSessions() {
             </Table>
           </Card>
         )}
+
+        {/* Session detail dialog */}
+        <Dialog open={!!selectedSession} onOpenChange={(open) => !open && setSelectedSession(null)}>
+          <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>{selectedSession?.title ?? "Session"}</DialogTitle>
+            </DialogHeader>
+            {selectedSession && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <span className="text-muted-foreground">Cohorte :</span>{" "}
+                    {getCohortName(selectedSession.cohort_id)}
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Type :</span>{" "}
+                    {typeLabels[selectedSession.type] || selectedSession.type}
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Date :</span>{" "}
+                    {format(new Date(selectedSession.starts_at), "dd MMM yyyy HH:mm", { locale: fr })} — {format(new Date(selectedSession.ends_at), "HH:mm")}
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Lieu :</span>{" "}
+                    {selectedSession.location || "—"}
+                  </div>
+                </div>
+                <DocumentJobsPanel
+                  title="Documents générés"
+                  contextType="session"
+                  sessionId={selectedSession.id}
+                />
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </AppLayout>
   );
