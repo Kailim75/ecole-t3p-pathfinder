@@ -36,6 +36,9 @@ import AdminPromotions from "./pages/admin/Promotions";
 import AdminConfiguration from "./pages/admin/Configuration";
 import AdminSecurite from "./pages/admin/Securite";
 import AdminNotifications from "./pages/admin/Notifications";
+import AdminStudio from "./pages/admin/Studio";
+import AdminPositionnement from "./pages/admin/Positionnement";
+import ApprenantPositionnement from "./pages/apprenant/Positionnement";
 
 const queryClient = new QueryClient();
 
@@ -63,6 +66,7 @@ const App = () => (
               <Route path="/apprenant/notifications" element={<ApprenantNotifications />} />
               <Route path="/apprenant/notifications/preferences" element={<ApprenantNotifPrefs />} />
               <Route path="/apprenant/badges" element={<ApprenantBadges />} />
+              <Route path="/apprenant/positionnement" element={<ApprenantPositionnement />} />
             </Route>
 
             {/* Formateur routes */}
@@ -82,6 +86,8 @@ const App = () => (
               <Route path="/admin/configuration" element={<AdminConfiguration />} />
               <Route path="/admin/securite" element={<AdminSecurite />} />
               <Route path="/admin/notifications" element={<AdminNotifications />} />
+              <Route path="/admin/studio" element={<AdminStudio />} />
+              <Route path="/admin/positionnement" element={<AdminPositionnement />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

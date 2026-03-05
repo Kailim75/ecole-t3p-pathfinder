@@ -182,3 +182,32 @@
 - [ ] États vides avec messages clairs
 - [ ] Aucune donnée mockée restante
 - [ ] Dark mode : pas de couleurs hardcodées cassées
+
+## Studio Pédagogique (Admin)
+- [ ] Page /admin/studio accessible uniquement admin/super_admin
+- [ ] Onglet QCM : liste filtrable par formation/statut/difficulté
+- [ ] Créer question QCM (question + 4 choix + bonne réponse + explication)
+- [ ] Éditer + dupliquer + archiver question existante
+- [ ] Publier/dépublier question
+- [ ] Import CSV questions : upload + preview + validation + import batch
+- [ ] Export CSV questions filtré
+- [ ] Onglet Fiches : CRUD fiches de révision (7 sections)
+- [ ] Publier/dépublier fiche
+- [ ] Onglet Flashcards : CRUD + import/export CSV
+- [ ] Publier/dépublier flashcard
+- [ ] Onglet Ressources : upload fichier + métadonnées
+- [ ] Téléchargement via signed URL
+- [ ] Statut draft/published/archived respecté partout
+- [ ] RLS : admin full, apprenant read published uniquement
+
+## Positionnement (Qualiopi)
+- [ ] Admin crée un test de positionnement (titre + formation + statut)
+- [ ] Admin ajoute des questions au test
+- [ ] Admin publie le test
+- [ ] Apprenant voit tests publiés de sa formation
+- [ ] Apprenant passe le test (navigation question par question)
+- [ ] Score enregistré dans positionnement_attempts
+- [ ] Badge "Terminé" affiché si test déjà passé
+- [ ] Admin voit résultats par apprenant + export CSV
+- [ ] RLS : apprenant ne voit que ses propres tentatives
+- [ ] Formateur peut consulter les résultats
