@@ -497,6 +497,7 @@ export default function AdminUtilisateurs() {
             ))}
           </div>
         )}
+      </div>
 
       {/* Suspend Member Dialog */}
       <Dialog open={!!suspendDialog} onOpenChange={(open) => !open && setSuspendDialog(null)}>
