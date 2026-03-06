@@ -115,7 +115,7 @@ export default function ApprenantExamens() {
 
     if (orgId) {
       const { data: att } = await supabase.from("exam_attempts" as any).insert({ org_id: orgId, exam_id: exam.id, user_id: user!.id, enrollment_id: enrollment?.active_enrollment_id, status: "in_progress" }).select("id").single();
-      setAttemptId(att?.id ?? null);
+      setAttemptId((att as any)?.id ?? null);
     }
 
     setState("playing");

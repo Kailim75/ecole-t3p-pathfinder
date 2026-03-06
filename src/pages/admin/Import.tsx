@@ -202,12 +202,12 @@ export default function AdminImport() {
       let quizId: string;
       const quizTitle = `QCM du module ${mod.code}`;
       const { data: existing } = await supabase.from("qcm_quizzes" as any).select("id").eq("org_id", orgId).eq("module_id", qcmModuleId).eq("title", quizTitle).maybeSingle();
-      if (existing?.id) {
-        quizId = existing.id;
+      if ((existing as any)?.id) {
+        quizId = (existing as any).id;
       } else {
         const { data: newQuiz, error: qErr } = await supabase.from("qcm_quizzes" as any).insert({ org_id: orgId, module_id: qcmModuleId, title: quizTitle, is_published: qcmPublish }).select("id").single();
         if (qErr) throw qErr;
-        quizId = newQuiz.id;
+        quizId = (newQuiz as any).id;
       }
 
       // Lookup a legacy exam for backward compat (use first qcm_exams or create one)
@@ -307,7 +307,7 @@ export default function AdminImport() {
 
       // Create exam_question_sets
       const sets = selected.map((q, i) => ({
-        org_id: orgId, exam_id: exam.id, question_id: q.id, order_index: i,
+        org_id: orgId, exam_id: (exam as any).id, question_id: q.id, order_index: i,
       }));
       const { error: setErr } = await supabase.from("exam_question_sets" as any).insert(sets);
       if (setErr) throw setErr;
