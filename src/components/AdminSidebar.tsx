@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-interface SidebarItem {
+export interface SidebarItem {
   label: string;
   href: string;
   icon: ReactNode;
@@ -20,7 +20,7 @@ interface SidebarItem {
   children?: SidebarItem[];
 }
 
-interface SidebarSection {
+export interface SidebarSection {
   title: string;
   defaultOpen: boolean;
   items: SidebarItem[];
@@ -28,7 +28,7 @@ interface SidebarSection {
 
 const COMPACT_KEY = "sidebar_compact";
 
-function useSidebarSections(): SidebarSection[] {
+export function useSidebarSections(): SidebarSection[] {
   const unreadCount = useUnreadNotifications();
   const failedDocs = useFailedDocJobsCount();
 
