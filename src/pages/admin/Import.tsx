@@ -244,8 +244,8 @@ export default function AdminImport() {
   const errorFiles = files.filter((f) => f.status === "error");
 
   const confidenceBadge = (c: number) => {
-    if (c >= 0.9) return <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-200">Confiance haute</Badge>;
-    if (c >= 0.6) return <Badge className="bg-amber-500/10 text-amber-600 border-amber-200">À vérifier</Badge>;
+    if (c >= 0.9) return <Badge className="bg-primary/10 text-primary border-primary/20">Confiance haute</Badge>;
+    if (c >= 0.6) return <Badge className="bg-secondary/10 text-secondary-foreground border-secondary/20">À vérifier</Badge>;
     return <Badge variant="destructive">Manuel requis</Badge>;
   };
 
