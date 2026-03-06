@@ -1454,6 +1454,63 @@ export type Database = {
           },
         ]
       }
+      module_assets: {
+        Row: {
+          asset_type: string
+          created_at: string
+          created_by: string | null
+          id: string
+          is_primary: boolean
+          module_id: string
+          org_id: string
+          status: string
+          storage_path: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          asset_type?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_primary?: boolean
+          module_id: string
+          org_id: string
+          status?: string
+          storage_path: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          asset_type?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_primary?: boolean
+          module_id?: string
+          org_id?: string
+          status?: string
+          storage_path?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "module_assets_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "modules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "module_assets_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       module_lessons: {
         Row: {
           content_markdown: string
