@@ -140,6 +140,61 @@ export type Database = {
           },
         ]
       }
+      audit_content_access: {
+        Row: {
+          action: string
+          asset_id: string | null
+          created_at: string
+          id: string
+          ip_address: string | null
+          module_id: string | null
+          org_id: string
+          user_id: string
+        }
+        Insert: {
+          action?: string
+          asset_id?: string | null
+          created_at?: string
+          id?: string
+          ip_address?: string | null
+          module_id?: string | null
+          org_id: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          asset_id?: string | null
+          created_at?: string
+          id?: string
+          ip_address?: string | null
+          module_id?: string | null
+          org_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_content_access_asset_id_fkey"
+            columns: ["asset_id"]
+            isOneToOne: false
+            referencedRelation: "module_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audit_content_access_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "modules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audit_content_access_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       badges: {
         Row: {
           category: string
@@ -2093,6 +2148,7 @@ export type Database = {
           created_at: string
           grace_period_end: string | null
           id: string
+          lms_strict_mode: boolean
           max_emails_per_day: number
           max_learners: number
           max_storage_gb: number
@@ -2110,6 +2166,7 @@ export type Database = {
           created_at?: string
           grace_period_end?: string | null
           id?: string
+          lms_strict_mode?: boolean
           max_emails_per_day?: number
           max_learners?: number
           max_storage_gb?: number
@@ -2127,6 +2184,7 @@ export type Database = {
           created_at?: string
           grace_period_end?: string | null
           id?: string
+          lms_strict_mode?: boolean
           max_emails_per_day?: number
           max_learners?: number
           max_storage_gb?: number
@@ -3208,6 +3266,8 @@ export type Database = {
         Returns: Json
       }
       set_active_org: { Args: { _org_id: string }; Returns: Json }
+      start_exam_attempt: { Args: { p_exam_id: string }; Returns: string }
+      start_qcm_attempt: { Args: { p_quiz_id: string }; Returns: string }
       suspend_member: {
         Args: {
           p_note?: string
