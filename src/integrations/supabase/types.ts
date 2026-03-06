@@ -2826,6 +2826,10 @@ export type Database = {
         Args: { p_note?: string; p_org_id: string }
         Returns: Json
       }
+      remove_org_member: {
+        Args: { p_note?: string; p_org_id: string; p_user_id: string }
+        Returns: Json
+      }
       retry_failed_document_jobs: {
         Args: {
           p_context_type: string
