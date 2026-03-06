@@ -278,6 +278,7 @@ export default function AdminUtilisateurs() {
     setProfileLoading(false);
   };
 
+  const handleDeleteUser = async () => {
     if (!orgId || !deleteDialog || !session?.access_token) return;
     setActing(true);
     try {
