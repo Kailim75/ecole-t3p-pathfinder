@@ -2761,6 +2761,14 @@ export type Database = {
     }
     Functions: {
       accept_org_invite: { Args: { _token_hash: string }; Returns: Json }
+      create_enrollment_and_set_active: {
+        Args: { p_formation_id: string }
+        Returns: string
+      }
+      create_enrollment_for_user: {
+        Args: { p_formation_id: string; p_user_id: string }
+        Returns: string
+      }
       finalize_document_job: {
         Args: {
           p_error_code?: string
