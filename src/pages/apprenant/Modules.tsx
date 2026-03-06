@@ -7,7 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Lock, PlayCircle, CheckCircle2, GraduationCap } from "lucide-react";
+import { BookOpen, Lock, PlayCircle, CheckCircle2, GraduationCap, FileText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -25,9 +25,10 @@ interface ModuleItem {
   title: string;
   description: string | null;
   order_index: number;
-  status: string; // locked | in_progress | completed
+  status: string;
   progress_percent: number;
   progress_id: string | null;
+  has_pdf: boolean;
 }
 
 export default function ApprenantModules() {
@@ -102,6 +103,17 @@ export default function ApprenantModules() {
       (progressData ?? []).map((p) => [p.module_id, p])
     );
 
+    // Check which modules have PDF assets
+    const moduleIds = (fmData ?? []).map((fm: any) => fm.modules?.id).filter(Boolean);
+    const { data: assets } = moduleIds.length ? await supabase
+      .from("module_assets")
+      .select("module_id")
+      .in("module_id", moduleIds)
+      .eq("asset_type", "course_pdf")
+      .eq("is_primary", true)
+      .eq("status", "published") : { data: [] };
+    const pdfSet = new Set((assets ?? []).map((a) => a.module_id));
+
     const moduleList: ModuleItem[] = (fmData ?? []).map((fm: any) => {
       const mod = fm.modules;
       const prog = progressMap.get(mod.id);
@@ -114,6 +126,7 @@ export default function ApprenantModules() {
         status: prog?.status ?? "locked",
         progress_percent: prog?.progress_percent ?? 0,
         progress_id: prog?.id ?? null,
+        has_pdf: pdfSet.has(mod.id),
       };
     });
 
@@ -323,14 +336,25 @@ export default function ApprenantModules() {
                     )}
                   </div>
                   {mod.status !== "locked" && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="shrink-0"
-                      onClick={() => navigate(`/apprenant/modules/${mod.id}`)}
-                    >
-                      {mod.status === "completed" ? "Revoir" : "Continuer"}
-                    </Button>
+                    <div className="flex gap-2 shrink-0">
+                      {mod.has_pdf && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="text-primary"
+                          onClick={() => navigate(`/apprenant/modules/${mod.id}?tab=pdf`)}
+                        >
+                          <FileText className="w-4 h-4 mr-1" /> PDF
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => navigate(`/apprenant/modules/${mod.id}`)}
+                      >
+                        {mod.status === "completed" ? "Revoir" : "Continuer"}
+                      </Button>
+                    </div>
                   )}
                 </div>
               </CardContent>
