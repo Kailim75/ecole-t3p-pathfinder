@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Search, Download, ShieldX, ShieldCheck } from "lucide-react";
+import { Search, Download, ShieldX, ShieldCheck, GraduationCap } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { downloadCSV } from "@/lib/exports";
@@ -38,6 +38,12 @@ interface UserRow {
   suspended_reason: string | null;
 }
 
+interface FormationItem {
+  id: string;
+  name: string;
+  code: string;
+}
+
 export default function AdminUtilisateurs() {
   const { orgId } = useAuth();
   const [users, setUsers] = useState<UserRow[]>([]);
@@ -49,6 +55,11 @@ export default function AdminUtilisateurs() {
   const [suspendNote, setSuspendNote] = useState("");
   const [suspendUntil, setSuspendUntil] = useState("");
   const [acting, setActing] = useState(false);
+
+  // Formation assignment
+  const [formations, setFormations] = useState<FormationItem[]>([]);
+  const [enrollDialog, setEnrollDialog] = useState<{ userId: string; name: string } | null>(null);
+  const [selectedFormationId, setSelectedFormationId] = useState("");
 
   const fetchUsers = async () => {
     if (!orgId) { setLoading(false); return; }
@@ -88,7 +99,20 @@ export default function AdminUtilisateurs() {
     setLoading(false);
   };
 
-  useEffect(() => { fetchUsers(); }, [orgId]);
+  const fetchFormations = async () => {
+    if (!orgId) return;
+    const { data } = await supabase
+      .from("formations")
+      .select("id, name, code")
+      .eq("is_active", true)
+      .order("code");
+    setFormations(data ?? []);
+  };
+
+  useEffect(() => {
+    fetchUsers();
+    fetchFormations();
+  }, [orgId]);
 
   const roleColors: Record<string, string> = {
     org_learner: "bg-primary text-primary-foreground",
@@ -154,6 +178,23 @@ export default function AdminUtilisateurs() {
     } else {
       toast({ title: "Membre réactivé" });
       await fetchUsers();
+    }
+    setActing(false);
+  };
+
+  const handleAssignFormation = async () => {
+    if (!orgId || !enrollDialog || !selectedFormationId) return;
+    setActing(true);
+    const { error } = await supabase.rpc("create_enrollment_for_user", {
+      p_user_id: enrollDialog.userId,
+      p_formation_id: selectedFormationId,
+    });
+    if (error) {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Formation assignée avec succès" });
+      setEnrollDialog(null);
+      setSelectedFormationId("");
     }
     setActing(false);
   };
@@ -237,6 +278,16 @@ export default function AdminUtilisateurs() {
                     <div className="flex items-center gap-2">
                       <Badge className={roleColors[u.role] || "bg-muted text-muted-foreground"}>{u.role}</Badge>
                       {u.endDate && <span className="text-xs text-muted-foreground hidden sm:inline">→ {u.endDate}</span>}
+                      {/* Assign formation button for learners */}
+                      {(u.role === "org_learner") && formations.length > 0 && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setEnrollDialog({ userId: u.user_id, name: u.name })}
+                        >
+                          <GraduationCap className="w-3.5 h-3.5 mr-1" />Formation
+                        </Button>
+                      )}
                       {u.access_status === "suspended" ? (
                         <Button
                           size="sm"
@@ -288,6 +339,38 @@ export default function AdminUtilisateurs() {
               <Button variant="outline" onClick={() => setSuspendDialog(null)}>Annuler</Button>
               <Button variant="destructive" disabled={acting} onClick={handleSuspendMember}>
                 Confirmer la suspension
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Assign Formation Dialog */}
+      <Dialog open={!!enrollDialog} onOpenChange={(open) => !open && setEnrollDialog(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Assigner une formation à {enrollDialog?.name}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>Formation</Label>
+              <Select value={selectedFormationId} onValueChange={setSelectedFormationId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Choisir une formation" />
+                </SelectTrigger>
+                <SelectContent>
+                  {formations.map((f) => (
+                    <SelectItem key={f.id} value={f.id}>
+                      {f.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setEnrollDialog(null)}>Annuler</Button>
+              <Button disabled={!selectedFormationId || acting} onClick={handleAssignFormation}>
+                Assigner la formation
               </Button>
             </div>
           </div>
