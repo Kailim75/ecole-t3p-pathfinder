@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-interface SidebarItem {
+export interface SidebarItem {
   label: string;
   href: string;
   icon: ReactNode;
@@ -20,7 +20,7 @@ interface SidebarItem {
   children?: SidebarItem[];
 }
 
-interface SidebarSection {
+export interface SidebarSection {
   title: string;
   defaultOpen: boolean;
   items: SidebarItem[];
