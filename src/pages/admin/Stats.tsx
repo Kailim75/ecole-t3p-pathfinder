@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Award, TrendingUp, Users, Download } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { downloadCSV } from "@/lib/exports";
+import { useOrgId } from "@/hooks/useOrgId";
 
 interface FormationStat {
   name: string;
@@ -17,13 +18,32 @@ interface FormationStat {
 }
 
 export default function AdminStats() {
+  const { orgId, loading: orgLoading } = useOrgId();
   const [loading, setLoading] = useState(true);
   const [formationStats, setFormationStats] = useState<FormationStat[]>([]);
   const [totalStudents, setTotalStudents] = useState(0);
 
   useEffect(() => {
-    const fetch = async () => {
-      const { data: roles } = await supabase.from("user_roles").select("user_id").eq("role", "apprenant");
+    if (orgLoading || !orgId) return;
+
+    const fetchStats = async () => {
+      // Get org members
+      const { data: orgMembers } = await supabase
+        .from("organization_members")
+        .select("user_id")
+        .eq("org_id", orgId);
+      const memberIds = (orgMembers ?? []).map((m) => m.user_id);
+
+      if (memberIds.length === 0) {
+        setLoading(false);
+        return;
+      }
+
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("user_id")
+        .eq("role", "apprenant")
+        .in("user_id", memberIds);
       const apprenantIds = (roles ?? []).map((r) => r.user_id);
 
       const { data: profiles } = await supabase
@@ -31,13 +51,12 @@ export default function AdminStats() {
         .select("user_id, formation_type, is_active")
         .in("user_id", apprenantIds.length > 0 ? apprenantIds : ["none"]);
 
-      const { data: courses } = await supabase.from("courses").select("id, formation_type");
-      const { data: progressData } = await supabase.from("course_progress").select("user_id, course_id, completed");
-      const { data: attempts } = await supabase.from("qcm_attempts").select("user_id, score, completed_at, exam_id").not("completed_at", "is", null);
+      const { data: courses } = await supabase.from("courses").select("id, formation_type").eq("org_id", orgId);
+      const { data: progressData } = await supabase.from("course_progress").select("user_id, course_id, completed").in("user_id", memberIds);
+      const { data: attempts } = await supabase.from("qcm_attempts").select("user_id, score, completed_at, exam_id").not("completed_at", "is", null).in("user_id", memberIds);
       const { data: exams } = await supabase.from("qcm_exams").select("id, formation_type");
 
       const examFormation = new Map((exams ?? []).map((e) => [e.id, e.formation_type]));
-      const courseFormation = new Map((courses ?? []).map((c) => [c.id, c.formation_type]));
 
       const formations = ["vtc", "taxi", "vmdtr"];
       const labels: Record<string, string> = { vtc: "VTC", taxi: "Taxi", vmdtr: "VMDTR" };
@@ -49,7 +68,6 @@ export default function AdminStats() {
         const totalCourses = ftCourses.length || 1;
         const ftCourseIds = new Set(ftCourses.map((c) => c.id));
 
-        // Avg progress
         let totalProgress = 0;
         studentIds.forEach((sid) => {
           const completed = (progressData ?? []).filter((p) => p.user_id === sid && p.completed && ftCourseIds.has(p.course_id)).length;
@@ -57,7 +75,6 @@ export default function AdminStats() {
         });
         const avgProgress = studentIds.size > 0 ? Math.round(totalProgress / studentIds.size) : 0;
 
-        // Success rate from QCM
         const ftAttempts = (attempts ?? []).filter((a) => examFormation.get(a.exam_id) === ft);
         const successRate = ftAttempts.length > 0
           ? Math.round((ftAttempts.filter((a) => (a.score ?? 0) >= 70).length / ftAttempts.length) * 100)
@@ -70,14 +87,22 @@ export default function AdminStats() {
       setTotalStudents(apprenantIds.length);
       setLoading(false);
     };
-    fetch();
-  }, []);
+    fetchStats();
+  }, [orgId, orgLoading]);
 
   const handleExportResults = async () => {
+    if (!orgId) return;
+    const { data: orgMembers } = await supabase
+      .from("organization_members")
+      .select("user_id")
+      .eq("org_id", orgId);
+    const memberIds = (orgMembers ?? []).map((m) => m.user_id);
+
     const { data: attempts } = await supabase
       .from("qcm_attempts")
       .select("user_id, exam_id, score, correct_answers, total_questions, completed_at")
-      .not("completed_at", "is", null);
+      .not("completed_at", "is", null)
+      .in("user_id", memberIds.length > 0 ? memberIds : ["none"]);
     const { data: exams } = await supabase.from("qcm_exams").select("id, title");
     const examMap = new Map((exams ?? []).map((e) => [e.id, e.title]));
 
@@ -93,7 +118,7 @@ export default function AdminStats() {
     );
   };
 
-  if (loading) {
+  if (loading || orgLoading) {
     return (
       <AppLayout>
         <div className="space-y-6">

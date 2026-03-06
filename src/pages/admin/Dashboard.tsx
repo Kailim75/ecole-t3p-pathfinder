@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Users, TrendingUp, Award, BarChart3, ClipboardCheck } from "lucide-react";
+import { Users, TrendingUp, Award, ClipboardCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useOrgId } from "@/hooks/useOrgId";
 
 interface CohortSummary {
   name: string;
@@ -16,6 +16,7 @@ interface CohortSummary {
 }
 
 export default function AdminDashboard() {
+  const { orgId, loading: orgLoading } = useOrgId();
   const [loading, setLoading] = useState(true);
   const [activeStudents, setActiveStudents] = useState(0);
   const [successRate, setSuccessRate] = useState<number | null>(null);
@@ -25,38 +26,82 @@ export default function AdminDashboard() {
   const [trainers, setTrainers] = useState<any[]>([]);
 
   useEffect(() => {
+    if (orgLoading || !orgId) return;
+
     const fetchAll = async () => {
-      // Get apprenant user_ids
-      const { data: roles } = await supabase.from("user_roles").select("user_id").eq("role", "apprenant");
+      // Get org members with their app roles
+      const { data: orgMembers } = await supabase
+        .from("organization_members")
+        .select("user_id, role")
+        .eq("org_id", orgId);
+
+      const memberIds = (orgMembers ?? []).map((m) => m.user_id);
+      if (memberIds.length === 0) {
+        setLoading(false);
+        return;
+      }
+
+      // Get learner role user_ids scoped to org members
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("user_id")
+        .eq("role", "apprenant")
+        .in("user_id", memberIds);
       const apprenantIds = (roles ?? []).map((r) => r.user_id);
 
-      // Active students
-      const { data: profiles } = await supabase.from("profiles").select("user_id, is_active, first_name, last_name, formation_type, updated_at").in("user_id", apprenantIds.length > 0 ? apprenantIds : ["none"]);
+      // Active students (profiles already org-scoped via RLS)
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("user_id, is_active, first_name, last_name, formation_type, updated_at")
+        .in("user_id", apprenantIds.length > 0 ? apprenantIds : ["none"]);
       const activeProfiles = (profiles ?? []).filter((p) => p.is_active);
       setActiveStudents(activeProfiles.length);
 
-      // Engagement: active in last 7 days / total active
+      // Engagement: active in last 7 days
       const sevenDaysAgo = new Date();
       sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
       const recentlyActive = activeProfiles.filter((p) => new Date(p.updated_at) > sevenDaysAgo);
       setEngagementRate(activeProfiles.length > 0 ? Math.round((recentlyActive.length / activeProfiles.length) * 100) : null);
 
-      // QCM success rate
-      const { data: attempts } = await supabase.from("qcm_attempts").select("score, completed_at").not("completed_at", "is", null);
+      // QCM success rate - scoped to org members
+      const { data: attempts } = await supabase
+        .from("qcm_attempts")
+        .select("score, completed_at")
+        .not("completed_at", "is", null)
+        .in("user_id", memberIds);
       if (attempts && attempts.length > 0) {
         const passed = attempts.filter((a) => (a.score ?? 0) >= 70).length;
         setSuccessRate(Math.round((passed / attempts.length) * 100));
       }
 
-      // Pending corrections
-      const { count } = await supabase.from("exercise_submissions").select("id", { count: "exact", head: true }).eq("status", "en_attente");
-      setPendingCorrections(count ?? 0);
+      // Pending corrections - scoped to org exercises
+      const { data: orgExercises } = await supabase
+        .from("exercises")
+        .select("id")
+        .eq("org_id", orgId);
+      const exerciseIds = (orgExercises ?? []).map((e) => e.id);
 
-      // Cohorts
-      const { data: cohortsData } = await supabase.from("cohorts").select("id, name, formation_type, start_date, end_date");
-      const { data: members } = await supabase.from("cohort_members").select("cohort_id, user_id, role_in_cohort").eq("role_in_cohort", "learner");
-      const { data: progressData } = await supabase.from("course_progress").select("user_id, completed");
-      const { data: courses } = await supabase.from("courses").select("id");
+      if (exerciseIds.length > 0) {
+        const { count } = await supabase
+          .from("exercise_submissions")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "en_attente")
+          .in("exercise_id", exerciseIds);
+        setPendingCorrections(count ?? 0);
+      }
+
+      // Cohorts - scoped to org
+      const { data: cohortsData } = await supabase
+        .from("cohorts")
+        .select("id, name, formation_type, start_date, end_date")
+        .eq("org_id", orgId);
+      const cohortIds = (cohortsData ?? []).map((c) => c.id);
+
+      const { data: members } = cohortIds.length > 0
+        ? await supabase.from("cohort_members").select("cohort_id, user_id, role_in_cohort").eq("role_in_cohort", "learner").in("cohort_id", cohortIds)
+        : { data: [] };
+      const { data: progressData } = await supabase.from("course_progress").select("user_id, completed").in("user_id", memberIds);
+      const { data: courses } = await supabase.from("courses").select("id").eq("org_id", orgId);
       const totalCourses = courses?.length ?? 1;
 
       const progressMap = new Map<string, number>();
@@ -74,15 +119,30 @@ export default function AdminDashboard() {
       });
       setCohorts(cohortSummaries);
 
-      // Trainer performance
-      const { data: trainerRoles } = await supabase.from("user_roles").select("user_id").eq("role", "formateur");
-      const trainerIds = (trainerRoles ?? []).map((r) => r.user_id);
-      const { data: trainerProfiles } = await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", trainerIds.length > 0 ? trainerIds : ["none"]);
+      // Trainer performance - scoped to org
+      const trainerIds = (orgMembers ?? [])
+        .filter((m) => m.role === 'org_trainer' || m.role === 'org_admin' || m.role === 'org_owner')
+        .map((m) => m.user_id);
 
-      const { data: graded } = await supabase.from("exercise_submissions").select("grade, user_id").not("grade", "is", null);
+      const { data: trainerRoles } = await supabase
+        .from("user_roles")
+        .select("user_id")
+        .eq("role", "formateur")
+        .in("user_id", trainerIds.length > 0 ? trainerIds : ["none"]);
+      const formateurIds = (trainerRoles ?? []).map((r) => r.user_id);
+
+      const { data: trainerProfiles } = await supabase
+        .from("profiles")
+        .select("user_id, first_name, last_name")
+        .in("user_id", formateurIds.length > 0 ? formateurIds : ["none"]);
+
+      const { data: graded } = await supabase
+        .from("exercise_submissions")
+        .select("grade, user_id")
+        .not("grade", "is", null)
+        .in("user_id", memberIds);
 
       const trainerList = (trainerProfiles ?? []).map((tp) => {
-        // For now, count all graded submissions as trainer metrics (simplified)
         const grades = (graded ?? []).map((g) => g.grade ?? 0);
         const avgGrade = grades.length > 0 ? Math.round((grades.reduce((a, b) => a + b, 0) / grades.length) * 10) / 10 : null;
         return {
@@ -96,9 +156,9 @@ export default function AdminDashboard() {
     };
 
     fetchAll();
-  }, []);
+  }, [orgId, orgLoading]);
 
-  if (loading) {
+  if (loading || orgLoading) {
     return (
       <AppLayout>
         <div className="space-y-6">
@@ -178,7 +238,6 @@ export default function AdminDashboard() {
           </Card>
         </div>
 
-        {/* Cohorts/Promotions */}
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base">Promotions actives</CardTitle>
@@ -208,7 +267,6 @@ export default function AdminDashboard() {
           </CardContent>
         </Card>
 
-        {/* Performance formateurs */}
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base">Formateurs</CardTitle>
