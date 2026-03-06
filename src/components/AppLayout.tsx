@@ -3,6 +3,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useLocation, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
+import AdminSidebar from "@/components/AdminSidebar";
 import {
   Car, LogOut, BookOpen, FileText, Brain, MessageSquare, User,
   LayoutDashboard, Users, BarChart3, Settings, ClipboardCheck, Bell, GraduationCap,
@@ -39,27 +40,17 @@ const formateurNav: NavItem[] = [
   { label: "Corrections", href: "/formateur/corrections", icon: <ClipboardCheck className="w-5 h-5" /> },
 ];
 
-const adminNav: NavItem[] = [
+// Admin nav is now handled by AdminSidebar component
+// Keep a flat list for mobile bottom nav only
+const adminNavMobile: NavItem[] = [
   { label: "Tableau de bord", href: "/admin", icon: <LayoutDashboard className="w-5 h-5" /> },
-  { label: "Studio", href: "/admin/studio", icon: <Palette className="w-5 h-5" /> },
-  { label: "Positionnement", href: "/admin/positionnement", icon: <ClipboardList className="w-5 h-5" /> },
-  { label: "Documents", href: "/admin/documents", icon: <FolderOpen className="w-5 h-5" /> },
   { label: "Sessions", href: "/admin/sessions", icon: <Calendar className="w-5 h-5" /> },
-  { label: "Émargement", href: "/admin/emargement", icon: <CheckSquare className="w-5 h-5" /> },
-  { label: "Évaluations", href: "/admin/evaluations", icon: <Star className="w-5 h-5" /> },
-  { label: "Utilisateurs", href: "/admin/utilisateurs", icon: <Users className="w-5 h-5" /> },
-  { label: "Cours", href: "/admin/cours", icon: <BookOpen className="w-5 h-5" /> },
-  { label: "Modules", href: "/admin/modules", icon: <BookOpen className="w-5 h-5" /> },
-  { label: "Leçons", href: "/admin/lecons", icon: <FileText className="w-5 h-5" /> },
-  { label: "Promotions", href: "/admin/promotions", icon: <GraduationCap className="w-5 h-5" /> },
+  { label: "Documents", href: "/admin/documents", icon: <FolderOpen className="w-5 h-5" /> },
   { label: "Statistiques", href: "/admin/stats", icon: <BarChart3 className="w-5 h-5" /> },
   { label: "Notifications", href: "/admin/notifications", icon: <Bell className="w-5 h-5" /> },
-  { label: "Prospects", href: "/admin/prospects", icon: <Users className="w-5 h-5" /> },
-  { label: "Mon centre", href: "/admin/centre", icon: <Building2 className="w-5 h-5" /> },
 ];
 
-const superAdminNav: NavItem[] = [
-  ...adminNav,
+const superAdminExtraNav = [
   { label: "Centres", href: "/platform/orgs", icon: <Building2 className="w-5 h-5" /> },
   { label: "Packs", href: "/platform/packs", icon: <Layers className="w-5 h-5" /> },
   { label: "Ops global", href: "/platform/ops", icon: <BarChart3 className="w-5 h-5" /> },
@@ -72,67 +63,75 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const location = useLocation();
   const unreadCount = useUnreadNotifications();
 
-  const navItems = role === "super_admin" ? superAdminNav : (role === "admin") ? adminNav : role === "formateur" ? formateurNav : apprenantNav;
+  const isAdmin = role === "admin" || role === "super_admin";
+  const navItems = isAdmin ? adminNavMobile : role === "formateur" ? formateurNav : apprenantNav;
   const roleName = role === "super_admin" ? "Super Admin" : role === "admin" ? "Direction" : role === "formateur" ? "Formateur" : "Apprenant";
 
-  const notifRoute = role === "admin" || role === "super_admin" ? "/admin/notifications" : "/apprenant/notifications";
+  const notifRoute = isAdmin ? "/admin/notifications" : "/apprenant/notifications";
 
   return (
     <div className="flex min-h-screen bg-background">
-      {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-64 bg-sidebar text-sidebar-foreground border-r border-sidebar-border">
-        <div className="p-5 border-b border-sidebar-border">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-sidebar-primary flex items-center justify-center">
-              <Car className="w-5 h-5 text-sidebar-primary-foreground" />
-            </div>
-            <div className="flex-1">
-              <h2 className="font-bold text-sm">Ecole T3P</h2>
-              <p className="text-xs text-sidebar-foreground/60">{roleName}</p>
-            </div>
-            {/* Bell icon desktop sidebar */}
-            <Link to={notifRoute} className="relative">
-              <Button variant="ghost" size="icon" className="h-8 w-8 text-sidebar-foreground/70 hover:text-sidebar-foreground">
-                <Bell className="w-4 h-4" />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-destructive text-destructive-foreground text-[10px] flex items-center justify-center font-bold">
-                    {unreadCount > 9 ? "9+" : unreadCount}
-                  </span>
-                )}
-              </Button>
-            </Link>
-          </div>
-        </div>
-        <nav className="flex-1 p-3 space-y-1">
-          {navItems.map((item) => {
-            const isActive = location.pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                to={item.href}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                  isActive
-                    ? "bg-sidebar-accent text-sidebar-primary"
-                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                }`}
-              >
-                {item.icon}
-                {item.label}
+      {/* Desktop Sidebar - Admin uses new structured sidebar */}
+      {isAdmin ? (
+        <AdminSidebar
+          signOut={signOut}
+          roleName={roleName}
+          extraNav={role === "super_admin" ? superAdminExtraNav : undefined}
+        />
+      ) : (
+        <aside className="hidden md:flex flex-col w-64 bg-sidebar text-sidebar-foreground border-r border-sidebar-border">
+          <div className="p-5 border-b border-sidebar-border">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-lg bg-sidebar-primary flex items-center justify-center">
+                <Car className="w-5 h-5 text-sidebar-primary-foreground" />
+              </div>
+              <div className="flex-1">
+                <h2 className="font-bold text-sm">Ecole T3P</h2>
+                <p className="text-xs text-sidebar-foreground/60">{roleName}</p>
+              </div>
+              <Link to={notifRoute} className="relative">
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-sidebar-foreground/70 hover:text-sidebar-foreground">
+                  <Bell className="w-4 h-4" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-destructive text-destructive-foreground text-[10px] flex items-center justify-center font-bold">
+                      {unreadCount > 9 ? "9+" : unreadCount}
+                    </span>
+                  )}
+                </Button>
               </Link>
-            );
-          })}
-        </nav>
-        <div className="p-3 border-t border-sidebar-border">
-          <Button
-            variant="ghost"
-            className="w-full justify-start text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent"
-            onClick={signOut}
-          >
-            <LogOut className="w-4 h-4 mr-2" />
-            Déconnexion
-          </Button>
-        </div>
-      </aside>
+            </div>
+          </div>
+          <nav className="flex-1 p-3 space-y-1">
+            {navItems.map((item) => {
+              const active = location.pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  to={item.href}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                    active
+                      ? "bg-sidebar-accent text-sidebar-primary"
+                      : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                  }`}
+                >
+                  {item.icon}
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="p-3 border-t border-sidebar-border">
+            <Button
+              variant="ghost"
+              className="w-full justify-start text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent"
+              onClick={signOut}
+            >
+              <LogOut className="w-4 h-4 mr-2" />
+              Déconnexion
+            </Button>
+          </div>
+        </aside>
+      )}
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-h-screen">
