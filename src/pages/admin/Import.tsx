@@ -356,7 +356,7 @@ export default function AdminImport() {
                     key={f.file_temp_id}
                     className={`transition-all ${
                       f.status === "done"
-                        ? "border-emerald-200 bg-emerald-50/50 dark:bg-emerald-950/20"
+                        ? "border-primary/30 bg-primary/5"
                         : f.status === "error"
                         ? "border-destructive/30 bg-destructive/5"
                         : ""
