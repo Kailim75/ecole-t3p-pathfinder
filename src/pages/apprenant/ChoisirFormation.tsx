@@ -5,7 +5,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { GraduationCap, BookOpen, ArrowRight } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { GraduationCap, BookOpen, ArrowRight, ArrowLeft, ShieldAlert } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -25,10 +27,25 @@ export default function ChoisirFormation() {
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [showPasserelles, setShowPasserelles] = useState(false);
+  const [hasExistingEnrollment, setHasExistingEnrollment] = useState(false);
 
   useEffect(() => {
     if (!user) return;
     const load = async () => {
+      // Check if user already has any enrollment (active or not)
+      const { data: existingEnrollments } = await supabase
+        .from("enrollments")
+        .select("id")
+        .eq("user_id", user.id)
+        .limit(1);
+
+      if (existingEnrollments && existingEnrollments.length > 0) {
+        setHasExistingEnrollment(true);
+        setLoading(false);
+        return;
+      }
+
       // Fetch formations for current org
       const { data: formationsData } = await supabase
         .from("formations")
@@ -64,7 +81,6 @@ export default function ChoisirFormation() {
         };
       });
 
-      // Sort: initiales first, passerelles second
       options.sort((a, b) => {
         if (a.isPasserelle !== b.isPasserelle) return a.isPasserelle ? 1 : -1;
         return a.code.localeCompare(b.code);
@@ -91,12 +107,8 @@ export default function ChoisirFormation() {
     navigate("/apprenant/modules", { replace: true });
   };
 
-  const getLabel = (f: FormationOption) => {
-    if (f.isPasserelle) {
-      return `${f.name} — ${f.moduleCount} module${f.moduleCount > 1 ? "s" : ""} spécifique${f.moduleCount > 1 ? "s" : ""}`;
-    }
-    return `${f.name} — ${f.moduleCount} module${f.moduleCount > 1 ? "s" : ""}`;
-  };
+  const initialeFormations = formations.filter((f) => !f.isPasserelle);
+  const passerelleFormations = formations.filter((f) => f.isPasserelle);
 
   if (loading) {
     return (
@@ -107,6 +119,29 @@ export default function ChoisirFormation() {
           {[...Array(4)].map((_, i) => (
             <Skeleton key={i} className="h-24" />
           ))}
+        </div>
+      </AppLayout>
+    );
+  }
+
+  // Block re-selection if user already has an enrollment
+  if (hasExistingEnrollment) {
+    return (
+      <AppLayout>
+        <div className="flex flex-col items-center justify-center min-h-[60vh] max-w-md mx-auto text-center space-y-6">
+          <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center">
+            <ShieldAlert className="w-8 h-8 text-muted-foreground" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-2xl font-bold">Changement non autorisé</h1>
+            <p className="text-muted-foreground">
+              Vous avez déjà une inscription. Contactez votre centre de formation pour changer de parcours.
+            </p>
+          </div>
+          <Button variant="outline" onClick={() => navigate(-1)}>
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Retour
+          </Button>
         </div>
       </AppLayout>
     );
@@ -136,74 +171,58 @@ export default function ChoisirFormation() {
         ) : (
           <div className="space-y-3">
             {/* Initiales */}
-            {formations.some((f) => !f.isPasserelle) && (
+            {initialeFormations.length > 0 && (
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1">
                 Formations initiales
               </p>
             )}
-            {formations
-              .filter((f) => !f.isPasserelle)
-              .map((f) => (
-                <Card
-                  key={f.id}
-                  className={`cursor-pointer transition-all border-2 ${
-                    selectedId === f.id
-                      ? "border-primary bg-primary/5 shadow-md"
-                      : "border-transparent hover:border-muted-foreground/20 hover:shadow-sm"
-                  }`}
-                  onClick={() => setSelectedId(f.id)}
-                >
-                  <CardContent className="p-4 flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                      <BookOpen className="w-5 h-5 text-primary" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-sm">{f.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {f.moduleCount} module{f.moduleCount > 1 ? "s" : ""}
-                      </p>
-                    </div>
-                    <Badge variant={selectedId === f.id ? "default" : "outline"}>
-                      Initiale
-                    </Badge>
-                  </CardContent>
-                </Card>
-              ))}
+            {initialeFormations.map((f) => (
+              <FormationCard
+                key={f.id}
+                formation={f}
+                selected={selectedId === f.id}
+                onSelect={() => setSelectedId(f.id)}
+              />
+            ))}
 
-            {/* Passerelles */}
-            {formations.some((f) => f.isPasserelle) && (
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1 mt-6">
-                Passerelles
-              </p>
+            {/* Passerelle toggle */}
+            {passerelleFormations.length > 0 && (
+              <div className="flex items-center gap-3 pt-4 px-1">
+                <Switch
+                  id="passerelle-toggle"
+                  checked={showPasserelles}
+                  onCheckedChange={(checked) => {
+                    setShowPasserelles(checked);
+                    // Deselect if a passerelle was selected and toggle is turned off
+                    if (!checked && selectedId) {
+                      const sel = formations.find((f) => f.id === selectedId);
+                      if (sel?.isPasserelle) setSelectedId(null);
+                    }
+                  }}
+                />
+                <Label htmlFor="passerelle-toggle" className="text-sm cursor-pointer">
+                  Je suis en passerelle (j'ai déjà une équivalence)
+                </Label>
+              </div>
             )}
-            {formations
-              .filter((f) => f.isPasserelle)
-              .map((f) => (
-                <Card
-                  key={f.id}
-                  className={`cursor-pointer transition-all border-2 ${
-                    selectedId === f.id
-                      ? "border-primary bg-primary/5 shadow-md"
-                      : "border-transparent hover:border-muted-foreground/20 hover:shadow-sm"
-                  }`}
-                  onClick={() => setSelectedId(f.id)}
-                >
-                  <CardContent className="p-4 flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-lg bg-secondary/50 flex items-center justify-center shrink-0">
-                      <BookOpen className="w-5 h-5 text-secondary-foreground" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-sm">{f.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {f.moduleCount} module{f.moduleCount > 1 ? "s" : ""} spécifique{f.moduleCount > 1 ? "s" : ""}
-                      </p>
-                    </div>
-                    <Badge variant={selectedId === f.id ? "default" : "secondary"}>
-                      Passerelle
-                    </Badge>
-                  </CardContent>
-                </Card>
-              ))}
+
+            {/* Passerelles (conditionally shown) */}
+            {showPasserelles && passerelleFormations.length > 0 && (
+              <>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1 mt-4">
+                  Passerelles
+                </p>
+                {passerelleFormations.map((f) => (
+                  <FormationCard
+                    key={f.id}
+                    formation={f}
+                    selected={selectedId === f.id}
+                    onSelect={() => setSelectedId(f.id)}
+                    variant="passerelle"
+                  />
+                ))}
+              </>
+            )}
           </div>
         )}
 
@@ -222,5 +241,53 @@ export default function ChoisirFormation() {
         )}
       </div>
     </AppLayout>
+  );
+}
+
+function FormationCard({
+  formation,
+  selected,
+  onSelect,
+  variant = "initiale",
+}: {
+  formation: FormationOption;
+  selected: boolean;
+  onSelect: () => void;
+  variant?: "initiale" | "passerelle";
+}) {
+  const isPasserelle = variant === "passerelle";
+  return (
+    <Card
+      className={`cursor-pointer transition-all border-2 ${
+        selected
+          ? "border-primary bg-primary/5 shadow-md"
+          : "border-transparent hover:border-muted-foreground/20 hover:shadow-sm"
+      }`}
+      onClick={onSelect}
+    >
+      <CardContent className="p-4 flex items-center gap-4">
+        <div
+          className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
+            isPasserelle ? "bg-secondary/50" : "bg-primary/10"
+          }`}
+        >
+          <BookOpen
+            className={`w-5 h-5 ${isPasserelle ? "text-secondary-foreground" : "text-primary"}`}
+          />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="font-semibold text-sm">{formation.name}</p>
+          <p className="text-xs text-muted-foreground">
+            {formation.moduleCount} module{formation.moduleCount > 1 ? "s" : ""}
+            {isPasserelle
+              ? ` spécifique${formation.moduleCount > 1 ? "s" : ""}`
+              : ""}
+          </p>
+        </div>
+        <Badge variant={selected ? "default" : isPasserelle ? "secondary" : "outline"}>
+          {isPasserelle ? "Passerelle" : "Initiale"}
+        </Badge>
+      </CardContent>
+    </Card>
   );
 }
