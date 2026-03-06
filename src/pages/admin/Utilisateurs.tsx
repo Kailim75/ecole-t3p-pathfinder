@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
-import { Search, Download, ShieldX, ShieldCheck, GraduationCap, UserMinus, Trash2, Eye, Phone, CalendarDays, Mail } from "lucide-react";
+import { Search, Download, ShieldX, ShieldCheck, GraduationCap, UserMinus, Trash2, Eye, Phone, CalendarDays, Mail, UserPlus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { downloadCSV } from "@/lib/exports";
@@ -91,6 +91,10 @@ export default function AdminUtilisateurs() {
   const [removeDialog, setRemoveDialog] = useState<{ userId: string; name: string } | null>(null);
   const [deleteDialog, setDeleteDialog] = useState<{ userId: string; name: string } | null>(null);
 
+  // Orphan users (not in any org)
+  interface OrphanUser { user_id: string; first_name: string; last_name: string; phone: string | null; created_at: string; }
+  const [orphans, setOrphans] = useState<OrphanUser[]>([]);
+
   // Profile detail
   const [profileUser, setProfileUser] = useState<UserRow | null>(null);
   const [profileEnrollments, setProfileEnrollments] = useState<UserEnrollment[]>([]);
@@ -150,9 +154,15 @@ export default function AdminUtilisateurs() {
     setFormations(data ?? []);
   };
 
+  const fetchOrphans = async () => {
+    const { data } = await supabase.rpc("list_orphan_profiles");
+    setOrphans((data as OrphanUser[]) ?? []);
+  };
+
   useEffect(() => {
     fetchUsers();
     fetchFormations();
+    fetchOrphans();
   }, [orgId]);
 
   const roleColors: Record<string, string> = {
@@ -300,6 +310,21 @@ export default function AdminUtilisateurs() {
     setActing(false);
   };
 
+  const handleAttachOrphan = async (orphanUserId: string) => {
+    setActing(true);
+    const { data, error } = await supabase.rpc("attach_user_to_org", {
+      p_user_id: orphanUserId,
+      p_role: "org_learner",
+    });
+    if (error) {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Utilisateur rattaché à l'organisation" });
+      await Promise.all([fetchUsers(), fetchOrphans()]);
+    }
+    setActing(false);
+  };
+
   if (loading) {
     return (
       <AppLayout>
@@ -432,6 +457,40 @@ export default function AdminUtilisateurs() {
                         </>
                       )}
                     </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+
+        {/* Orphan users section */}
+        {orphans.length > 0 && (
+          <div className="space-y-3 mt-6">
+            <div>
+              <h2 className="text-lg font-semibold">Inscrits non rattachés ({orphans.length})</h2>
+              <p className="text-xs text-muted-foreground">Ces utilisateurs se sont inscrits mais ne sont pas encore rattachés à votre organisation.</p>
+            </div>
+            {orphans.map((o) => (
+              <Card key={o.user_id} className="border-dashed">
+                <CardContent className="pt-4 pb-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center text-sm font-bold text-muted-foreground">
+                        {`${o.first_name} ${o.last_name}`.trim().split(" ").map((n) => n[0]).join("").slice(0, 2) || "?"}
+                      </div>
+                      <div>
+                        <p className="font-medium text-sm">{`${o.first_name} ${o.last_name}`.trim() || "Sans nom"}</p>
+                        <p className="text-xs text-muted-foreground">Inscrit le {new Date(o.created_at).toLocaleDateString("fr-FR")}</p>
+                      </div>
+                    </div>
+                    <Button
+                      size="sm"
+                      disabled={acting}
+                      onClick={() => handleAttachOrphan(o.user_id)}
+                    >
+                      <UserPlus className="w-3.5 h-3.5 mr-1" />Rattacher
+                    </Button>
                   </div>
                 </CardContent>
               </Card>

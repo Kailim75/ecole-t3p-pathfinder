@@ -2761,6 +2761,10 @@ export type Database = {
     }
     Functions: {
       accept_org_invite: { Args: { _token_hash: string }; Returns: Json }
+      attach_user_to_org: {
+        Args: { p_role?: string; p_user_id: string }
+        Returns: Json
+      }
       create_enrollment_and_set_active: {
         Args: { p_formation_id: string }
         Returns: string
@@ -2813,6 +2817,16 @@ export type Database = {
       is_org_member: {
         Args: { _org_id: string; _user_id: string }
         Returns: boolean
+      }
+      list_orphan_profiles: {
+        Args: never
+        Returns: {
+          created_at: string
+          first_name: string
+          last_name: string
+          phone: string
+          user_id: string
+        }[]
       }
       mark_stale_document_jobs: {
         Args: { timeout_minutes?: number }
