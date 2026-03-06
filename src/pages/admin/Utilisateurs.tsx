@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Search, Download, ShieldX, ShieldCheck, GraduationCap } from "lucide-react";
+import { Search, Download, ShieldX, ShieldCheck, GraduationCap, UserMinus, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { downloadCSV } from "@/lib/exports";
@@ -22,7 +22,18 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
 
 interface UserRow {
@@ -45,7 +56,7 @@ interface FormationItem {
 }
 
 export default function AdminUtilisateurs() {
-  const { orgId } = useAuth();
+  const { orgId, session } = useAuth();
   const [users, setUsers] = useState<UserRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -60,6 +71,10 @@ export default function AdminUtilisateurs() {
   const [formations, setFormations] = useState<FormationItem[]>([]);
   const [enrollDialog, setEnrollDialog] = useState<{ userId: string; name: string } | null>(null);
   const [selectedFormationId, setSelectedFormationId] = useState("");
+
+  // Remove / Delete
+  const [removeDialog, setRemoveDialog] = useState<{ userId: string; name: string } | null>(null);
+  const [deleteDialog, setDeleteDialog] = useState<{ userId: string; name: string } | null>(null);
 
   const fetchUsers = async () => {
     if (!orgId) { setLoading(false); return; }
@@ -199,6 +214,46 @@ export default function AdminUtilisateurs() {
     setActing(false);
   };
 
+  const handleRemoveMember = async () => {
+    if (!orgId || !removeDialog) return;
+    setActing(true);
+    const { error } = await supabase.rpc("remove_org_member", {
+      p_org_id: orgId,
+      p_user_id: removeDialog.userId,
+      p_note: null,
+    });
+    if (error) {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Membre retiré de l'organisation" });
+      setRemoveDialog(null);
+      await fetchUsers();
+    }
+    setActing(false);
+  };
+
+  const handleDeleteUser = async () => {
+    if (!orgId || !deleteDialog || !session?.access_token) return;
+    setActing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("delete-user", {
+        body: { user_id: deleteDialog.userId, org_id: orgId },
+      });
+      if (error) {
+        toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      } else if (data?.error) {
+        toast({ title: "Erreur", description: data.error, variant: "destructive" });
+      } else {
+        toast({ title: data?.full_delete ? "Compte supprimé définitivement" : "Membre retiré (compte conservé dans d'autres organisations)" });
+        setDeleteDialog(null);
+        await fetchUsers();
+      }
+    } catch (err: any) {
+      toast({ title: "Erreur", description: err.message, variant: "destructive" });
+    }
+    setActing(false);
+  };
+
   if (loading) {
     return (
       <AppLayout>
@@ -275,10 +330,9 @@ export default function AdminUtilisateurs() {
                         )}
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap justify-end">
                       <Badge className={roleColors[u.role] || "bg-muted text-muted-foreground"}>{u.role}</Badge>
                       {u.endDate && <span className="text-xs text-muted-foreground hidden sm:inline">→ {u.endDate}</span>}
-                      {/* Assign formation button for learners */}
                       {(u.role === "org_learner") && formations.length > 0 && (
                         <Button
                           size="sm"
@@ -306,6 +360,26 @@ export default function AdminUtilisateurs() {
                         >
                           <ShieldX className="w-3.5 h-3.5 mr-1" />Suspendre
                         </Button>
+                      )}
+                      {u.role !== "org_owner" && (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-muted-foreground hover:text-foreground"
+                            onClick={() => setRemoveDialog({ userId: u.user_id, name: u.name })}
+                          >
+                            <UserMinus className="w-3.5 h-3.5 mr-1" />Retirer
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-destructive hover:text-destructive"
+                            onClick={() => setDeleteDialog({ userId: u.user_id, name: u.name })}
+                          >
+                            <Trash2 className="w-3.5 h-3.5 mr-1" />Supprimer
+                          </Button>
+                        </>
                       )}
                     </div>
                   </div>
@@ -376,6 +450,50 @@ export default function AdminUtilisateurs() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Remove Member Confirmation */}
+      <AlertDialog open={!!removeDialog} onOpenChange={(open) => !open && setRemoveDialog(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Retirer {removeDialog?.name} de l'organisation ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              L'utilisateur sera retiré de cette organisation. Son compte restera actif et pourra être ré-invité ultérieurement. Ses inscriptions dans cette organisation seront supprimées.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={acting}>Annuler</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={acting}
+              onClick={handleRemoveMember}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Retirer
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Delete User Permanently Confirmation */}
+      <AlertDialog open={!!deleteDialog} onOpenChange={(open) => !open && setDeleteDialog(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Supprimer définitivement le compte de {deleteDialog?.name} ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Cette action est irréversible. Le compte sera supprimé définitivement de la plateforme, ainsi que toutes ses données (inscriptions, progression, documents). Si l'utilisateur est membre d'autres organisations, seule son appartenance à cette organisation sera retirée.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={acting}>Annuler</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={acting}
+              onClick={handleDeleteUser}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Supprimer définitivement
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppLayout>
   );
 }
