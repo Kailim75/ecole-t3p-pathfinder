@@ -391,7 +391,7 @@ export default function AdminImport() {
 
                           {/* Warnings */}
                           {f.warnings.length > 0 && (
-                            <div className="text-xs text-amber-600 flex items-start gap-1">
+                            <div className="text-xs text-destructive flex items-start gap-1">
                               <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" />
                               {f.warnings.join(", ")}
                             </div>
@@ -461,7 +461,7 @@ export default function AdminImport() {
                 {/* Clear all done */}
                 {doneFiles.length > 0 && doneFiles.length === files.length && (
                   <div className="text-center py-4">
-                    <CheckCircle2 className="w-8 h-8 mx-auto text-emerald-600 mb-2" />
+                    <CheckCircle2 className="w-8 h-8 mx-auto text-primary mb-2" />
                     <p className="font-medium">Tous les fichiers ont été importés !</p>
                     <Button
                       variant="outline"
