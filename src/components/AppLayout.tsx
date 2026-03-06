@@ -1,15 +1,17 @@
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocation, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
-import AdminSidebar from "@/components/AdminSidebar";
+import AdminSidebar, { useSidebarSections } from "@/components/AdminSidebar";
 import {
   Car, LogOut, BookOpen, FileText, Brain, MessageSquare, User,
   LayoutDashboard, Users, BarChart3, Settings, ClipboardCheck, Bell, GraduationCap,
   Layers, AlertTriangle, Shuffle, Shield, ShieldCheck, Award, Palette, ClipboardList, FolderOpen,
-  Calendar, CheckSquare, Star, Building2
+  Calendar, CheckSquare, Star, Building2, Menu, X
 } from "lucide-react";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
 
 interface NavItem {
   label: string;
@@ -40,14 +42,12 @@ const formateurNav: NavItem[] = [
   { label: "Corrections", href: "/formateur/corrections", icon: <ClipboardCheck className="w-5 h-5" /> },
 ];
 
-// Admin nav is now handled by AdminSidebar component
-// Keep a flat list for mobile bottom nav only
-const adminNavMobile: NavItem[] = [
-  { label: "Tableau de bord", href: "/admin", icon: <LayoutDashboard className="w-5 h-5" /> },
+// 4 quick-access shortcuts + Menu button for admin mobile
+const adminMobileShortcuts: NavItem[] = [
+  { label: "Accueil", href: "/admin", icon: <LayoutDashboard className="w-5 h-5" /> },
   { label: "Sessions", href: "/admin/sessions", icon: <Calendar className="w-5 h-5" /> },
-  { label: "Documents", href: "/admin/documents", icon: <FolderOpen className="w-5 h-5" /> },
-  { label: "Statistiques", href: "/admin/stats", icon: <BarChart3 className="w-5 h-5" /> },
-  { label: "Notifications", href: "/admin/notifications", icon: <Bell className="w-5 h-5" /> },
+  { label: "Stats", href: "/admin/stats", icon: <BarChart3 className="w-5 h-5" /> },
+  { label: "Notifs", href: "/admin/notifications", icon: <Bell className="w-5 h-5" /> },
 ];
 
 const superAdminExtraNav = [
@@ -58,13 +58,112 @@ const superAdminExtraNav = [
   { label: "Configuration", href: "/admin/configuration", icon: <Shield className="w-5 h-5" /> },
 ];
 
+function MobileAdminDrawer({ onNavigate }: { onNavigate: () => void }) {
+  const location = useLocation();
+  const sections = useSidebarSections();
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
+    const init: Record<string, boolean> = {};
+    for (const s of sections) init[s.title] = true;
+    return init;
+  });
+  const [openParents, setOpenParents] = useState<Record<string, boolean>>({});
+
+  const isActive = (href: string) => location.pathname === href;
+
+  return (
+    <nav className="flex-1 overflow-y-auto py-2 space-y-2">
+      {sections.map((section) => {
+        const isOpen = openSections[section.title] ?? true;
+        return (
+          <div key={section.title}>
+            <button
+              onClick={() => setOpenSections((prev) => ({ ...prev, [section.title]: !prev[section.title] }))}
+              className="flex items-center gap-2 w-full px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
+            >
+              {isOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+              {section.title}
+            </button>
+            {isOpen && (
+              <div className="px-2 space-y-0.5">
+                {section.items.map((item) => {
+                  if (item.children) {
+                    const parentOpen = openParents[item.label] ?? false;
+                    const hasActiveChild = item.children.some((c) => isActive(c.href));
+                    return (
+                      <div key={item.label}>
+                        <button
+                          onClick={() => setOpenParents((prev) => ({ ...prev, [item.label]: !prev[item.label] }))}
+                          className={cn(
+                            "flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                            hasActiveChild ? "text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                          )}
+                        >
+                          {item.icon}
+                          <span className="flex-1 text-left">{item.label}</span>
+                          {parentOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                        </button>
+                        {parentOpen && (
+                          <div className="ml-4 pl-3 border-l border-border space-y-0.5 mt-0.5">
+                            {item.children.map((child) => (
+                              <Link
+                                key={child.href}
+                                to={child.href}
+                                onClick={onNavigate}
+                                className={cn(
+                                  "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                                  isActive(child.href) ? "bg-accent text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                                )}
+                              >
+                                {child.icon}
+                                <span>{child.label}</span>
+                              </Link>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <Link
+                      key={item.href}
+                      to={item.href}
+                      onClick={onNavigate}
+                      className={cn(
+                        "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                        isActive(item.href) ? "bg-accent text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                      )}
+                    >
+                      {item.icon}
+                      <span className="flex-1">{item.label}</span>
+                      {item.badge && item.badge > 0 && (
+                        <span className="ml-auto inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold">
+                          {item.badge > 99 ? "99+" : item.badge}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
+// We need ChevronDown/ChevronRight for the drawer
+import { ChevronDown, ChevronRight } from "lucide-react";
+
 export default function AppLayout({ children }: { children: ReactNode }) {
   const { role, signOut, user } = useAuth();
   const location = useLocation();
   const unreadCount = useUnreadNotifications();
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const isAdmin = role === "admin" || role === "super_admin";
-  const navItems = isAdmin ? adminNavMobile : role === "formateur" ? formateurNav : apprenantNav;
+  const navItems = isAdmin ? adminMobileShortcuts : role === "formateur" ? formateurNav : apprenantNav;
   const roleName = role === "super_admin" ? "Super Admin" : role === "admin" ? "Direction" : role === "formateur" ? "Formateur" : "Apprenant";
 
   const notifRoute = isAdmin ? "/admin/notifications" : "/apprenant/notifications";
@@ -102,7 +201,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             </div>
           </div>
           <nav className="flex-1 p-3 space-y-1">
-            {navItems.map((item) => {
+            {(role === "formateur" ? formateurNav : apprenantNav).map((item) => {
               const active = location.pathname === item.href;
               return (
                 <Link
@@ -160,13 +259,13 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 p-4 md:p-6 lg:p-8 animate-fade-in">
+        <main className="flex-1 p-4 md:p-6 lg:p-8 pb-20 md:pb-8 animate-fade-in">
           {children}
         </main>
 
         {/* Mobile Bottom Nav */}
         <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-card border-t flex justify-around py-2 z-50">
-          {navItems.slice(0, 5).map((item) => {
+          {navItems.slice(0, isAdmin ? 4 : 5).map((item) => {
             const isActive = location.pathname === item.href;
             return (
               <Link
@@ -177,10 +276,68 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 }`}
               >
                 {item.icon}
-                <span className="truncate max-w-[60px]">{item.label.split(" ").pop()}</span>
+                <span className="truncate max-w-[60px]">{item.label}</span>
               </Link>
             );
           })}
+
+          {/* Admin "Menu" button that opens drawer with ALL pages */}
+          {isAdmin && (
+            <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+              <SheetTrigger asChild>
+                <button
+                  className="flex flex-col items-center gap-0.5 px-2 py-1 text-xs text-muted-foreground"
+                >
+                  <Menu className="w-5 h-5" />
+                  <span>Menu</span>
+                </button>
+              </SheetTrigger>
+              <SheetContent side="bottom" className="h-[80vh] rounded-t-2xl p-0">
+                <div className="flex flex-col h-full">
+                  <div className="flex items-center justify-between p-4 border-b">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+                        <Car className="w-4 h-4 text-primary-foreground" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-sm">Ecole T3P</h3>
+                        <p className="text-xs text-muted-foreground">{roleName}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <MobileAdminDrawer onNavigate={() => setDrawerOpen(false)} />
+                  <div className="p-4 border-t">
+                    <Button
+                      variant="ghost"
+                      className="w-full justify-start text-muted-foreground"
+                      onClick={() => { setDrawerOpen(false); signOut(); }}
+                    >
+                      <LogOut className="w-4 h-4 mr-2" />
+                      Déconnexion
+                    </Button>
+                  </div>
+                </div>
+              </SheetContent>
+            </Sheet>
+          )}
+
+          {/* Non-admin: show 5th item normally */}
+          {!isAdmin && navItems.length > 5 && (() => {
+            const item = navItems[4];
+            const isActive = location.pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                to={item.href}
+                className={`flex flex-col items-center gap-0.5 px-2 py-1 text-xs ${
+                  isActive ? "text-primary" : "text-muted-foreground"
+                }`}
+              >
+                {item.icon}
+                <span className="truncate max-w-[60px]">{item.label}</span>
+              </Link>
+            );
+          })()}
         </nav>
       </div>
     </div>
