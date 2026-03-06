@@ -5,7 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Search, Download, ShieldX, ShieldCheck, GraduationCap, UserMinus, Trash2 } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
+import { Search, Download, ShieldX, ShieldCheck, GraduationCap, UserMinus, Trash2, Eye, Phone, CalendarDays, Mail } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { downloadCSV } from "@/lib/exports";
@@ -39,14 +40,28 @@ import { Label } from "@/components/ui/label";
 interface UserRow {
   user_id: string;
   name: string;
+  firstName: string;
+  lastName: string;
   email: string;
+  phone: string | null;
   role: string;
   formation: string | null;
   active: boolean;
+  startDate: string | null;
   endDate: string | null;
+  avatarUrl: string | null;
   access_status: string;
   suspended_until: string | null;
   suspended_reason: string | null;
+  createdAt: string;
+}
+
+interface UserEnrollment {
+  id: string;
+  status: string;
+  created_at: string;
+  formation_name: string;
+  formation_code: string;
 }
 
 interface FormationItem {
@@ -76,6 +91,11 @@ export default function AdminUtilisateurs() {
   const [removeDialog, setRemoveDialog] = useState<{ userId: string; name: string } | null>(null);
   const [deleteDialog, setDeleteDialog] = useState<{ userId: string; name: string } | null>(null);
 
+  // Profile detail
+  const [profileUser, setProfileUser] = useState<UserRow | null>(null);
+  const [profileEnrollments, setProfileEnrollments] = useState<UserEnrollment[]>([]);
+  const [profileLoading, setProfileLoading] = useState(false);
+
   const fetchUsers = async () => {
     if (!orgId) { setLoading(false); return; }
 
@@ -91,7 +111,7 @@ export default function AdminUtilisateurs() {
 
     const { data: profiles } = await supabase
       .from("profiles")
-      .select("user_id, first_name, last_name, formation_type, is_active, end_date")
+      .select("user_id, first_name, last_name, phone, formation_type, is_active, start_date, end_date, avatar_url, created_at")
       .in("user_id", userIds);
 
     const list: UserRow[] = (profiles ?? []).map((p) => {
@@ -99,14 +119,20 @@ export default function AdminUtilisateurs() {
       return {
         user_id: p.user_id,
         name: `${p.first_name} ${p.last_name}`.trim() || "Sans nom",
+        firstName: p.first_name,
+        lastName: p.last_name,
         email: "",
+        phone: p.phone ?? null,
         role: member?.role ?? "org_learner",
         formation: p.formation_type ? p.formation_type.toUpperCase() : null,
         active: p.is_active,
+        startDate: p.start_date,
         endDate: p.end_date,
+        avatarUrl: p.avatar_url ?? null,
         access_status: member?.access_status ?? "active",
         suspended_until: member?.suspended_until ?? null,
         suspended_reason: member?.suspended_reason ?? null,
+        createdAt: p.created_at,
       };
     });
 
@@ -232,6 +258,26 @@ export default function AdminUtilisateurs() {
     setActing(false);
   };
 
+  const openProfile = async (u: UserRow) => {
+    setProfileUser(u);
+    setProfileEnrollments([]);
+    setProfileLoading(true);
+    const { data } = await supabase
+      .from("enrollments")
+      .select("id, status, created_at, formations(name, code)")
+      .eq("user_id", u.user_id)
+      .order("created_at", { ascending: false });
+    const enrollments: UserEnrollment[] = (data ?? []).map((e: any) => ({
+      id: e.id,
+      status: e.status,
+      created_at: e.created_at,
+      formation_name: e.formations?.name ?? "",
+      formation_code: e.formations?.code ?? "",
+    }));
+    setProfileEnrollments(enrollments);
+    setProfileLoading(false);
+  };
+
   const handleDeleteUser = async () => {
     if (!orgId || !deleteDialog || !session?.access_token) return;
     setActing(true);
@@ -308,13 +354,17 @@ export default function AdminUtilisateurs() {
               <Card key={u.user_id}>
                 <CardContent className="pt-4 pb-4">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 cursor-pointer" onClick={() => openProfile(u)}>
                       <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary">
-                        {u.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
+                        {u.avatarUrl ? (
+                          <img src={u.avatarUrl} alt="" className="w-10 h-10 rounded-full object-cover" />
+                        ) : (
+                          u.name.split(" ").map((n) => n[0]).join("").slice(0, 2)
+                        )}
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <p className="font-medium text-sm">{u.name}</p>
+                          <p className="font-medium text-sm hover:underline">{u.name}</p>
                           {u.access_status === "suspended" && (
                             <Badge variant="destructive" className="text-xs">
                               <ShieldX className="w-3 h-3 mr-1" />Suspendu
@@ -494,6 +544,92 @@ export default function AdminUtilisateurs() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Profile Detail Dialog */}
+      <Dialog open={!!profileUser} onOpenChange={(open) => !open && setProfileUser(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Profil de {profileUser?.name}</DialogTitle>
+            <DialogDescription>Détails complets du compte</DialogDescription>
+          </DialogHeader>
+          {profileUser && (
+            <div className="space-y-4">
+              <div className="flex items-center gap-4">
+                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-lg font-bold text-primary shrink-0">
+                  {profileUser.avatarUrl ? (
+                    <img src={profileUser.avatarUrl} alt="" className="w-16 h-16 rounded-full object-cover" />
+                  ) : (
+                    profileUser.name.split(" ").map((n) => n[0]).join("").slice(0, 2)
+                  )}
+                </div>
+                <div className="space-y-1">
+                  <p className="font-semibold text-lg">{profileUser.firstName} {profileUser.lastName}</p>
+                  <Badge className={roleColors[profileUser.role] || "bg-muted text-muted-foreground"}>{profileUser.role}</Badge>
+                  {profileUser.access_status === "suspended" && (
+                    <Badge variant="destructive" className="ml-1 text-xs">Suspendu</Badge>
+                  )}
+                </div>
+              </div>
+
+              <Separator />
+
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <Phone className="w-4 h-4" />
+                  <span>{profileUser.phone || "Non renseigné"}</span>
+                </div>
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <GraduationCap className="w-4 h-4" />
+                  <span>{profileUser.formation || "Aucune"}</span>
+                </div>
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <CalendarDays className="w-4 h-4" />
+                  <span>Début : {profileUser.startDate || "—"}</span>
+                </div>
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <CalendarDays className="w-4 h-4" />
+                  <span>Fin : {profileUser.endDate || "—"}</span>
+                </div>
+                <div className="col-span-2 flex items-center gap-2 text-muted-foreground">
+                  <Mail className="w-4 h-4" />
+                  <span>Inscrit le {new Date(profileUser.createdAt).toLocaleDateString("fr-FR")}</span>
+                </div>
+              </div>
+
+              {profileUser.access_status === "suspended" && (
+                <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive space-y-1">
+                  <p className="font-medium">Compte suspendu</p>
+                  {profileUser.suspended_reason && <p>Raison : {profileUser.suspended_reason}</p>}
+                  {profileUser.suspended_until && <p>Jusqu'au : {new Date(profileUser.suspended_until).toLocaleDateString("fr-FR")}</p>}
+                </div>
+              )}
+
+              <Separator />
+
+              <div>
+                <p className="font-medium text-sm mb-2">Inscriptions ({profileEnrollments.length})</p>
+                {profileLoading ? (
+                  <Skeleton className="h-10 w-full" />
+                ) : profileEnrollments.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">Aucune inscription</p>
+                ) : (
+                  <div className="space-y-2 max-h-40 overflow-y-auto">
+                    {profileEnrollments.map((e) => (
+                      <div key={e.id} className="flex items-center justify-between bg-muted/50 rounded-md px-3 py-2 text-sm">
+                        <div>
+                          <p className="font-medium">{e.formation_name}</p>
+                          <p className="text-xs text-muted-foreground">{e.formation_code.toUpperCase()} — {new Date(e.created_at).toLocaleDateString("fr-FR")}</p>
+                        </div>
+                        <Badge variant={e.status === "active" ? "default" : "outline"}>{e.status}</Badge>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </AppLayout>
   );
 }
