@@ -1696,6 +1696,44 @@ export type Database = {
           },
         ]
       }
+      org_audit_log: {
+        Row: {
+          action: string
+          actor_user_id: string
+          created_at: string
+          id: string
+          org_id: string
+          payload: Json
+          target_user_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_user_id: string
+          created_at?: string
+          id?: string
+          org_id: string
+          payload?: Json
+          target_user_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_user_id?: string
+          created_at?: string
+          id?: string
+          org_id?: string
+          payload?: Json
+          target_user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_audit_log_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_branding: {
         Row: {
           email_from_address: string | null
@@ -1783,24 +1821,39 @@ export type Database = {
       }
       organization_members: {
         Row: {
+          access_status: string
           created_at: string
           id: string
           org_id: string
           role: string
+          suspended_note: string | null
+          suspended_reason: string | null
+          suspended_until: string | null
+          updated_at: string
           user_id: string
         }
         Insert: {
+          access_status?: string
           created_at?: string
           id?: string
           org_id: string
           role?: string
+          suspended_note?: string | null
+          suspended_reason?: string | null
+          suspended_until?: string | null
+          updated_at?: string
           user_id: string
         }
         Update: {
+          access_status?: string
           created_at?: string
           id?: string
           org_id?: string
           role?: string
+          suspended_note?: string | null
+          suspended_reason?: string | null
+          suspended_until?: string | null
+          updated_at?: string
           user_id?: string
         }
         Relationships: [
@@ -1815,7 +1868,9 @@ export type Database = {
       }
       organizations: {
         Row: {
+          billing_status: string
           created_at: string
+          grace_period_end: string | null
           id: string
           max_emails_per_day: number
           max_learners: number
@@ -1824,10 +1879,15 @@ export type Database = {
           plan_key: string
           slug: string
           status: string
+          suspended_at: string | null
+          suspension_note: string | null
+          suspension_reason: string | null
           updated_at: string
         }
         Insert: {
+          billing_status?: string
           created_at?: string
+          grace_period_end?: string | null
           id?: string
           max_emails_per_day?: number
           max_learners?: number
@@ -1836,10 +1896,15 @@ export type Database = {
           plan_key?: string
           slug: string
           status?: string
+          suspended_at?: string | null
+          suspension_note?: string | null
+          suspension_reason?: string | null
           updated_at?: string
         }
         Update: {
+          billing_status?: string
           created_at?: string
+          grace_period_end?: string | null
           id?: string
           max_emails_per_day?: number
           max_learners?: number
@@ -1848,6 +1913,9 @@ export type Database = {
           plan_key?: string
           slug?: string
           status?: string
+          suspended_at?: string | null
+          suspension_note?: string | null
+          suspension_reason?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -2703,6 +2771,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      get_access_status: { Args: never; Returns: Json }
       get_active_enrollment_id: { Args: never; Returns: string }
       get_user_org_id: { Args: { _user_id: string }; Returns: string }
       get_user_role: {
@@ -2720,10 +2789,19 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_access_allowed: {
+        Args: { _org_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_member_access_active: {
+        Args: { _org_id: string; _user_id: string }
+        Returns: boolean
+      }
       is_org_admin: {
         Args: { _org_id: string; _user_id: string }
         Returns: boolean
       }
+      is_org_billing_active: { Args: { _org_id: string }; Returns: boolean }
       is_org_member: {
         Args: { _org_id: string; _user_id: string }
         Returns: boolean
@@ -2731,6 +2809,14 @@ export type Database = {
       mark_stale_document_jobs: {
         Args: { timeout_minutes?: number }
         Returns: number
+      }
+      reactivate_member: {
+        Args: { p_note?: string; p_org_id: string; p_user_id: string }
+        Returns: Json
+      }
+      reactivate_organization: {
+        Args: { p_note?: string; p_org_id: string }
+        Returns: Json
       }
       retry_failed_document_jobs: {
         Args: {
@@ -2747,6 +2833,25 @@ export type Database = {
         Returns: Json
       }
       set_active_org: { Args: { _org_id: string }; Returns: Json }
+      suspend_member: {
+        Args: {
+          p_note?: string
+          p_org_id: string
+          p_reason?: string
+          p_until?: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      suspend_organization: {
+        Args: {
+          p_grace_days?: number
+          p_note?: string
+          p_org_id: string
+          p_reason?: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "apprenant" | "formateur" | "admin" | "super_admin"

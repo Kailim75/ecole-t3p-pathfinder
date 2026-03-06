@@ -12,11 +12,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Building2, Users, Palette, Plus, Trash2, Mail, Package, Activity } from "lucide-react";
+import { Building2, Users, Palette, Plus, Trash2, Mail, Package, Activity, CreditCard } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import CentreInvites from "./CentreInvites";
 import CentreOps from "./CentreOps";
 import CentreContent from "./CentreContent";
+import CentreBilling from "@/components/centre/CentreBilling";
 
 interface OrgMember {
   id: string;
@@ -109,6 +110,7 @@ export default function AdminCentre() {
             <TabsTrigger value="invites"><Mail className="w-4 h-4 mr-1" />Invitations</TabsTrigger>
             <TabsTrigger value="content"><Package className="w-4 h-4 mr-1" />Contenu</TabsTrigger>
             <TabsTrigger value="branding"><Palette className="w-4 h-4 mr-1" />Branding</TabsTrigger>
+            <TabsTrigger value="billing"><CreditCard className="w-4 h-4 mr-1" />Accès</TabsTrigger>
             <TabsTrigger value="ops"><Activity className="w-4 h-4 mr-1" />Ops</TabsTrigger>
           </TabsList>
 
@@ -158,6 +160,10 @@ export default function AdminCentre() {
                 <Button onClick={saveBranding}>Sauvegarder</Button>
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="billing">
+            <CentreBilling />
           </TabsContent>
 
           <TabsContent value="ops">
