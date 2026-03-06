@@ -1090,6 +1090,170 @@ export type Database = {
           },
         ]
       }
+      exam_attempts: {
+        Row: {
+          answers: Json
+          enrollment_id: string | null
+          exam_id: string
+          finished_at: string | null
+          id: string
+          org_id: string
+          score: number | null
+          started_at: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          answers?: Json
+          enrollment_id?: string | null
+          exam_id: string
+          finished_at?: string | null
+          id?: string
+          org_id: string
+          score?: number | null
+          started_at?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          answers?: Json
+          enrollment_id?: string | null
+          exam_id?: string
+          finished_at?: string | null
+          id?: string
+          org_id?: string
+          score?: number | null
+          started_at?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exam_attempts_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exam_attempts_exam_id_fkey"
+            columns: ["exam_id"]
+            isOneToOne: false
+            referencedRelation: "exams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exam_attempts_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exam_question_sets: {
+        Row: {
+          exam_id: string
+          id: string
+          order_index: number
+          org_id: string
+          question_id: string
+        }
+        Insert: {
+          exam_id: string
+          id?: string
+          order_index?: number
+          org_id: string
+          question_id: string
+        }
+        Update: {
+          exam_id?: string
+          id?: string
+          order_index?: number
+          org_id?: string
+          question_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exam_question_sets_exam_id_fkey"
+            columns: ["exam_id"]
+            isOneToOne: false
+            referencedRelation: "exams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exam_question_sets_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exam_question_sets_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "qcm_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exams: {
+        Row: {
+          created_at: string
+          duration_min: number
+          formation_id: string
+          id: string
+          is_published: boolean
+          max_attempts: number
+          org_id: string
+          pass_score: number
+          question_count: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          duration_min?: number
+          formation_id: string
+          id?: string
+          is_published?: boolean
+          max_attempts?: number
+          org_id: string
+          pass_score?: number
+          question_count?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          duration_min?: number
+          formation_id?: string
+          id?: string
+          is_published?: boolean
+          max_attempts?: number
+          org_id?: string
+          pass_score?: number
+          question_count?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exams_formation_id_fkey"
+            columns: ["formation_id"]
+            isOneToOne: false
+            referencedRelation: "formations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exams_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exercise_submissions: {
         Row: {
           exercise_id: string
@@ -2273,6 +2437,48 @@ export type Database = {
           },
         ]
       }
+      qcm_choices: {
+        Row: {
+          id: string
+          is_correct: boolean
+          label: string
+          order_index: number
+          org_id: string
+          question_id: string
+        }
+        Insert: {
+          id?: string
+          is_correct?: boolean
+          label: string
+          order_index?: number
+          org_id: string
+          question_id: string
+        }
+        Update: {
+          id?: string
+          is_correct?: boolean
+          label?: string
+          order_index?: number
+          org_id?: string
+          question_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qcm_choices_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qcm_choices_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "qcm_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       qcm_exams: {
         Row: {
           created_at: string
@@ -2319,8 +2525,12 @@ export type Database = {
           exam_id: string
           explanation: string | null
           id: string
+          module_id: string | null
           options: Json
+          org_id: string | null
+          prompt: string | null
           question: string
+          quiz_id: string | null
           reference_text: string | null
           sort_order: number
           status: string
@@ -2340,8 +2550,12 @@ export type Database = {
           exam_id: string
           explanation?: string | null
           id?: string
+          module_id?: string | null
           options?: Json
+          org_id?: string | null
+          prompt?: string | null
           question: string
+          quiz_id?: string | null
           reference_text?: string | null
           sort_order?: number
           status?: string
@@ -2361,8 +2575,12 @@ export type Database = {
           exam_id?: string
           explanation?: string | null
           id?: string
+          module_id?: string | null
           options?: Json
+          org_id?: string | null
+          prompt?: string | null
           question?: string
+          quiz_id?: string | null
           reference_text?: string | null
           sort_order?: number
           status?: string
@@ -2391,10 +2609,82 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "qcm_questions_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "modules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qcm_questions_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qcm_questions_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "qcm_quizzes"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "qcm_questions_submodule_id_fkey"
             columns: ["submodule_id"]
             isOneToOne: false
             referencedRelation: "submodules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      qcm_quizzes: {
+        Row: {
+          created_at: string
+          id: string
+          is_published: boolean
+          max_attempts: number
+          module_id: string
+          org_id: string
+          pass_score: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          max_attempts?: number
+          module_id: string
+          org_id: string
+          pass_score?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          max_attempts?: number
+          module_id?: string
+          org_id?: string
+          pass_score?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qcm_quizzes_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "modules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qcm_quizzes_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -2848,6 +3138,7 @@ export type Database = {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["app_role"]
       }
+      grade_qcm_attempt: { Args: { p_attempt_id: string }; Returns: Json }
       has_org_role: {
         Args: { _org_id: string; _role: string; _user_id: string }
         Returns: boolean
