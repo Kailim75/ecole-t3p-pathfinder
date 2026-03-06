@@ -258,7 +258,26 @@ export default function AdminUtilisateurs() {
     setActing(false);
   };
 
-  const handleDeleteUser = async () => {
+  const openProfile = async (u: UserRow) => {
+    setProfileUser(u);
+    setProfileEnrollments([]);
+    setProfileLoading(true);
+    const { data } = await supabase
+      .from("enrollments")
+      .select("id, status, created_at, formations(name, code)")
+      .eq("user_id", u.user_id)
+      .order("created_at", { ascending: false });
+    const enrollments: UserEnrollment[] = (data ?? []).map((e: any) => ({
+      id: e.id,
+      status: e.status,
+      created_at: e.created_at,
+      formation_name: e.formations?.name ?? "",
+      formation_code: e.formations?.code ?? "",
+    }));
+    setProfileEnrollments(enrollments);
+    setProfileLoading(false);
+  };
+
     if (!orgId || !deleteDialog || !session?.access_token) return;
     setActing(true);
     try {
@@ -334,13 +353,17 @@ export default function AdminUtilisateurs() {
               <Card key={u.user_id}>
                 <CardContent className="pt-4 pb-4">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 cursor-pointer" onClick={() => openProfile(u)}>
                       <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary">
-                        {u.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
+                        {u.avatarUrl ? (
+                          <img src={u.avatarUrl} alt="" className="w-10 h-10 rounded-full object-cover" />
+                        ) : (
+                          u.name.split(" ").map((n) => n[0]).join("").slice(0, 2)
+                        )}
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <p className="font-medium text-sm">{u.name}</p>
+                          <p className="font-medium text-sm hover:underline">{u.name}</p>
                           {u.access_status === "suspended" && (
                             <Badge variant="destructive" className="text-xs">
                               <ShieldX className="w-3 h-3 mr-1" />Suspendu
