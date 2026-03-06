@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
-import { Search, Download, ShieldX, ShieldCheck, GraduationCap, UserMinus, Trash2, Eye, Phone, CalendarDays, Mail } from "lucide-react";
+import { Search, Download, ShieldX, ShieldCheck, GraduationCap, UserMinus, Trash2, Eye, Phone, CalendarDays, Mail, UserPlus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { downloadCSV } from "@/lib/exports";
@@ -91,6 +91,10 @@ export default function AdminUtilisateurs() {
   const [removeDialog, setRemoveDialog] = useState<{ userId: string; name: string } | null>(null);
   const [deleteDialog, setDeleteDialog] = useState<{ userId: string; name: string } | null>(null);
 
+  // Orphan users (not in any org)
+  interface OrphanUser { user_id: string; first_name: string; last_name: string; phone: string | null; created_at: string; }
+  const [orphans, setOrphans] = useState<OrphanUser[]>([]);
+
   // Profile detail
   const [profileUser, setProfileUser] = useState<UserRow | null>(null);
   const [profileEnrollments, setProfileEnrollments] = useState<UserEnrollment[]>([]);
@@ -150,9 +154,15 @@ export default function AdminUtilisateurs() {
     setFormations(data ?? []);
   };
 
+  const fetchOrphans = async () => {
+    const { data } = await supabase.rpc("list_orphan_profiles");
+    setOrphans((data as OrphanUser[]) ?? []);
+  };
+
   useEffect(() => {
     fetchUsers();
     fetchFormations();
+    fetchOrphans();
   }, [orgId]);
 
   const roleColors: Record<string, string> = {
