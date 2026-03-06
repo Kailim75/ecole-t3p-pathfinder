@@ -5,7 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Search, Download, ShieldX, ShieldCheck, GraduationCap, UserMinus, Trash2 } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
+import { Search, Download, ShieldX, ShieldCheck, GraduationCap, UserMinus, Trash2, Eye, Phone, CalendarDays, Mail } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { downloadCSV } from "@/lib/exports";
@@ -39,14 +40,28 @@ import { Label } from "@/components/ui/label";
 interface UserRow {
   user_id: string;
   name: string;
+  firstName: string;
+  lastName: string;
   email: string;
+  phone: string | null;
   role: string;
   formation: string | null;
   active: boolean;
+  startDate: string | null;
   endDate: string | null;
+  avatarUrl: string | null;
   access_status: string;
   suspended_until: string | null;
   suspended_reason: string | null;
+  createdAt: string;
+}
+
+interface UserEnrollment {
+  id: string;
+  status: string;
+  created_at: string;
+  formation_name: string;
+  formation_code: string;
 }
 
 interface FormationItem {
@@ -76,6 +91,11 @@ export default function AdminUtilisateurs() {
   const [removeDialog, setRemoveDialog] = useState<{ userId: string; name: string } | null>(null);
   const [deleteDialog, setDeleteDialog] = useState<{ userId: string; name: string } | null>(null);
 
+  // Profile detail
+  const [profileUser, setProfileUser] = useState<UserRow | null>(null);
+  const [profileEnrollments, setProfileEnrollments] = useState<UserEnrollment[]>([]);
+  const [profileLoading, setProfileLoading] = useState(false);
+
   const fetchUsers = async () => {
     if (!orgId) { setLoading(false); return; }
 
@@ -91,7 +111,7 @@ export default function AdminUtilisateurs() {
 
     const { data: profiles } = await supabase
       .from("profiles")
-      .select("user_id, first_name, last_name, formation_type, is_active, end_date")
+      .select("user_id, first_name, last_name, phone, formation_type, is_active, start_date, end_date, avatar_url, created_at")
       .in("user_id", userIds);
 
     const list: UserRow[] = (profiles ?? []).map((p) => {
@@ -99,14 +119,20 @@ export default function AdminUtilisateurs() {
       return {
         user_id: p.user_id,
         name: `${p.first_name} ${p.last_name}`.trim() || "Sans nom",
+        firstName: p.first_name,
+        lastName: p.last_name,
         email: "",
+        phone: p.phone ?? null,
         role: member?.role ?? "org_learner",
         formation: p.formation_type ? p.formation_type.toUpperCase() : null,
         active: p.is_active,
+        startDate: p.start_date,
         endDate: p.end_date,
+        avatarUrl: p.avatar_url ?? null,
         access_status: member?.access_status ?? "active",
         suspended_until: member?.suspended_until ?? null,
         suspended_reason: member?.suspended_reason ?? null,
+        createdAt: p.created_at,
       };
     });
 
