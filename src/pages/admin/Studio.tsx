@@ -1,10 +1,9 @@
 import AppLayout from "@/components/AppLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Brain, FileText, Layers, FolderOpen } from "lucide-react";
+import { Brain, FileText, Layers } from "lucide-react";
 import StudioQCM from "@/components/studio/StudioQCM";
 import StudioRevisionSheets from "@/components/studio/StudioRevisionSheets";
 import StudioFlashcards from "@/components/studio/StudioFlashcards";
-import StudioResources from "@/components/studio/StudioResources";
 
 export default function AdminStudio() {
   return (
@@ -29,16 +28,11 @@ export default function AdminStudio() {
               <Layers className="w-4 h-4" />
               Flashcards
             </TabsTrigger>
-            <TabsTrigger value="resources" className="gap-1.5">
-              <FolderOpen className="w-4 h-4" />
-              Ressources
-            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="qcm"><StudioQCM /></TabsContent>
           <TabsContent value="fiches"><StudioRevisionSheets /></TabsContent>
           <TabsContent value="flashcards"><StudioFlashcards /></TabsContent>
-          <TabsContent value="resources"><StudioResources /></TabsContent>
         </Tabs>
       </div>
     </AppLayout>
