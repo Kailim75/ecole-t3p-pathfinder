@@ -2785,6 +2785,7 @@ export type Database = {
       }
       get_access_status: { Args: never; Returns: Json }
       get_active_enrollment_id: { Args: never; Returns: string }
+      get_user_email: { Args: { p_user_id: string }; Returns: string }
       get_user_org_id: { Args: { _user_id: string }; Returns: string }
       get_user_role: {
         Args: { _user_id: string }

@@ -97,6 +97,7 @@ export default function AdminUtilisateurs() {
 
   // Profile detail
   const [profileUser, setProfileUser] = useState<UserRow | null>(null);
+  const [profileEmail, setProfileEmail] = useState<string | null>(null);
   const [profileEnrollments, setProfileEnrollments] = useState<UserEnrollment[]>([]);
   const [profileLoading, setProfileLoading] = useState(false);
 
@@ -270,14 +271,21 @@ export default function AdminUtilisateurs() {
 
   const openProfile = async (u: UserRow) => {
     setProfileUser(u);
+    setProfileEmail(null);
     setProfileEnrollments([]);
     setProfileLoading(true);
-    const { data } = await supabase
-      .from("enrollments")
-      .select("id, status, created_at, formations(name, code)")
-      .eq("user_id", u.user_id)
-      .order("created_at", { ascending: false });
-    const enrollments: UserEnrollment[] = (data ?? []).map((e: any) => ({
+
+    const [enrollRes, emailRes] = await Promise.all([
+      supabase
+        .from("enrollments")
+        .select("id, status, created_at, formations(name, code)")
+        .eq("user_id", u.user_id)
+        .order("created_at", { ascending: false }),
+      supabase.rpc("get_user_email", { p_user_id: u.user_id }),
+    ]);
+
+    setProfileEmail((emailRes.data as string) ?? null);
+    const enrollments: UserEnrollment[] = (enrollRes.data ?? []).map((e: any) => ({
       id: e.id,
       status: e.status,
       created_at: e.created_at,
@@ -651,6 +659,10 @@ export default function AdminUtilisateurs() {
                 </div>
                 <div className="col-span-2 flex items-center gap-2 text-muted-foreground">
                   <Mail className="w-4 h-4" />
+                  <span>{profileEmail || "Chargement..."}</span>
+                </div>
+                <div className="col-span-2 flex items-center gap-2 text-muted-foreground">
+                  <CalendarDays className="w-4 h-4" />
                   <span>Inscrit le {new Date(profileUser.createdAt).toLocaleDateString("fr-FR")}</span>
                 </div>
               </div>
