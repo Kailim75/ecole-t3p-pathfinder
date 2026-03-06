@@ -54,6 +54,7 @@ import AdminCentre from "./pages/admin/Centre";
 import AdminProspects from "./pages/admin/Prospects";
 import AdminProspectDetail from "./pages/admin/ProspectDetail";
 import AdminLessons from "./pages/admin/Lessons";
+import AdminModules from "./pages/admin/Modules";
 
 // Platform pages
 import PlatformOrganizations from "./pages/platform/Organizations";
@@ -125,6 +126,7 @@ const App = () => (
               <Route path="/admin/prospects" element={<AdminProspects />} />
               <Route path="/admin/prospects/:id" element={<AdminProspectDetail />} />
               <Route path="/admin/lecons" element={<AdminLessons />} />
+              <Route path="/admin/modules" element={<AdminModules />} />
             </Route>
 
             {/* Platform super_admin routes */}
