@@ -23,6 +23,8 @@ import ApprenantFlashcards from "./pages/apprenant/Flashcards";
 import ApprenantNotifications from "./pages/apprenant/Notifications";
 import ApprenantNotifPrefs from "./pages/apprenant/NotificationPreferences";
 import ApprenantBadges from "./pages/apprenant/Badges";
+import ApprenantChoisirFormation from "./pages/apprenant/ChoisirFormation";
+import EnrollmentGuard from "@/components/EnrollmentGuard";
 
 // Formateur pages
 import FormateurDashboard from "./pages/formateur/Dashboard";
@@ -80,23 +82,26 @@ const App = () => (
 
             {/* Apprenant routes */}
             <Route element={<ProtectedRoute allowedRoles={["apprenant"]} />}>
-              <Route path="/apprenant" element={<ApprenantDashboard />} />
-              <Route path="/apprenant/cours" element={<ApprenantCours />} />
-              <Route path="/apprenant/modules" element={<ApprenantModules />} />
-              <Route path="/apprenant/modules/:moduleId" element={<ApprenantModulePlayer />} />
-              <Route path="/apprenant/exercices" element={<ApprenantExercices />} />
-              <Route path="/apprenant/examens" element={<ApprenantExamens />} />
-              <Route path="/apprenant/profil" element={<ApprenantProfil />} />
-              <Route path="/apprenant/quiz" element={<ApprenantQuiz />} />
-              <Route path="/apprenant/erreurs" element={<ApprenantErreurs />} />
-              <Route path="/apprenant/flashcards" element={<ApprenantFlashcards />} />
-              <Route path="/apprenant/notifications" element={<ApprenantNotifications />} />
-              <Route path="/apprenant/notifications/preferences" element={<ApprenantNotifPrefs />} />
-              <Route path="/apprenant/badges" element={<ApprenantBadges />} />
-              <Route path="/apprenant/positionnement" element={<ApprenantPositionnement />} />
-              <Route path="/apprenant/documents" element={<ApprenantDocuments />} />
-              <Route path="/apprenant/planning" element={<ApprenantPlanning />} />
-              <Route path="/apprenant/evaluations" element={<ApprenantEvaluations />} />
+              <Route element={<EnrollmentGuard />}>
+                <Route path="/apprenant" element={<ApprenantDashboard />} />
+                <Route path="/apprenant/cours" element={<ApprenantCours />} />
+                <Route path="/apprenant/modules" element={<ApprenantModules />} />
+                <Route path="/apprenant/modules/:moduleId" element={<ApprenantModulePlayer />} />
+                <Route path="/apprenant/exercices" element={<ApprenantExercices />} />
+                <Route path="/apprenant/examens" element={<ApprenantExamens />} />
+                <Route path="/apprenant/profil" element={<ApprenantProfil />} />
+                <Route path="/apprenant/quiz" element={<ApprenantQuiz />} />
+                <Route path="/apprenant/erreurs" element={<ApprenantErreurs />} />
+                <Route path="/apprenant/flashcards" element={<ApprenantFlashcards />} />
+                <Route path="/apprenant/notifications" element={<ApprenantNotifications />} />
+                <Route path="/apprenant/notifications/preferences" element={<ApprenantNotifPrefs />} />
+                <Route path="/apprenant/badges" element={<ApprenantBadges />} />
+                <Route path="/apprenant/positionnement" element={<ApprenantPositionnement />} />
+                <Route path="/apprenant/documents" element={<ApprenantDocuments />} />
+                <Route path="/apprenant/planning" element={<ApprenantPlanning />} />
+                <Route path="/apprenant/evaluations" element={<ApprenantEvaluations />} />
+                <Route path="/apprenant/choisir-formation" element={<ApprenantChoisirFormation />} />
+              </Route>
             </Route>
 
             {/* Formateur routes */}
