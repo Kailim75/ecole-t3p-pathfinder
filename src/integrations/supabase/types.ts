@@ -1573,6 +1573,7 @@ export type Database = {
           description: string | null
           id: string
           is_published: boolean
+          module_type: string
           order_index: number
           org_id: string | null
           title: string
@@ -1584,6 +1585,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_published?: boolean
+          module_type?: string
           order_index?: number
           org_id?: string | null
           title: string
@@ -1595,6 +1597,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_published?: boolean
+          module_type?: string
           order_index?: number
           org_id?: string | null
           title?: string
