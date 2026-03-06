@@ -9,6 +9,7 @@ import {
   LayoutDashboard, Users, BarChart3, Bell, GraduationCap,
   ClipboardList, Calendar, CheckSquare, Star, Building2,
   ChevronDown, ChevronRight, PanelLeftClose, PanelLeft, Route,
+  Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -58,9 +59,9 @@ export function useSidebarSections(): SidebarSection[] {
           children: [
             { label: "Modules", href: "/admin/modules", icon: <BookOpen className="w-5 h-5 shrink-0" /> },
             { label: "Leçons", href: "/admin/lecons", icon: <FileText className="w-5 h-5 shrink-0" /> },
-            { label: "Cours", href: "/admin/cours", icon: <BookOpen className="w-5 h-5 shrink-0" /> },
           ],
         },
+        { label: "Import IA", href: "/admin/import", icon: <Sparkles className="w-5 h-5 shrink-0" /> },
         { label: "Positionnement", href: "/admin/positionnement", icon: <ClipboardList className="w-5 h-5 shrink-0" /> },
         { label: "Évaluations", href: "/admin/evaluations", icon: <Star className="w-5 h-5 shrink-0" /> },
       ],
