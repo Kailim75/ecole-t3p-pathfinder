@@ -367,7 +367,7 @@ export default function AdminImport() {
                         {/* Status icon */}
                         <div className="mt-1">
                           {f.status === "done" ? (
-                            <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                            <CheckCircle2 className="w-5 h-5 text-primary" />
                           ) : f.status === "uploading" ? (
                             <Loader2 className="w-5 h-5 animate-spin text-primary" />
                           ) : f.status === "error" ? (
