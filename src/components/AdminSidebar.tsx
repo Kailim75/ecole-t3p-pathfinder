@@ -28,7 +28,7 @@ interface SidebarSection {
 
 const COMPACT_KEY = "sidebar_compact";
 
-function useSidebarSections(): SidebarSection[] {
+export function useSidebarSections(): SidebarSection[] {
   const unreadCount = useUnreadNotifications();
   const failedDocs = useFailedDocJobsCount();
 
