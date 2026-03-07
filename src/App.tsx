@@ -88,7 +88,7 @@ const App = () => (
             <Route element={<ProtectedRoute allowedRoles={["apprenant"]} />}>
               <Route element={<EnrollmentGuard />}>
                 <Route path="/apprenant" element={<ApprenantDashboard />} />
-                <Route path="/apprenant/cours" element={<ApprenantCours />} />
+                <Route path="/apprenant/cours" element={<Navigate to="/apprenant/modules" replace />} />
                 <Route path="/apprenant/modules" element={<ApprenantModules />} />
                 <Route path="/apprenant/modules/:moduleId" element={<ApprenantModulePlayer />} />
                 <Route path="/apprenant/exercices" element={<ApprenantExercices />} />
