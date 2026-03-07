@@ -151,7 +151,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }, 0);
     });
 
-    void supabase.auth.getSession().then(({ data: { session } }) => {
+    void supabase.auth.getSession().then(({ data: { session }, error }) => {
+      if (error) {
+        console.warn("Session retrieval failed:", error.message);
+        // Force clean state on auth errors (e.g. invalid refresh token)
+        if (isMounted) {
+          setUser(null);
+          setSession(null);
+          setRole(null);
+          setLoading(false);
+        }
+        return;
+      }
       void applySession(session);
     });
 
