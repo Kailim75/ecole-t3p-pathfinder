@@ -1,13 +1,10 @@
 import { useEffect, useState, useCallback } from "react";
 import AppLayout from "@/components/AppLayout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Checkbox } from "@/components/ui/checkbox";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Label } from "@/components/ui/label";
 import { Brain, CheckCircle, XCircle, ArrowRight, RotateCcw, PlayCircle, Lock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -31,7 +28,6 @@ export default function ApprenantQuiz() {
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
   const [state, setState] = useState<State>("list");
 
-  // Playing state
   const [activeQuiz, setActiveQuiz] = useState<Quiz | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentIdx, setCurrentIdx] = useState(0);
@@ -41,11 +37,9 @@ export default function ApprenantQuiz() {
   const [finalScore, setFinalScore] = useState<number | null>(null);
   const [attemptId, setAttemptId] = useState<string | null>(null);
 
-  // Load quizzes accessible via active formation
   useEffect(() => {
     if (!user) return;
     const load = async () => {
-      // Get active enrollment → formation → modules → quizzes
       const { data: ctx } = await supabase.from("user_training_context").select("active_enrollment_id").eq("user_id", user.id).maybeSingle();
       let eid = ctx?.active_enrollment_id;
       if (!eid) {
@@ -68,7 +62,6 @@ export default function ApprenantQuiz() {
 
       const { data: quizData } = await supabase.from("qcm_quizzes" as any).select("id, title, module_id, is_published, pass_score, max_attempts").eq("is_published", true).in("module_id", moduleIds);
 
-      // Count questions per quiz
       const quizIds = (quizData ?? []).map((q: any) => q.id);
       const { data: qCount } = quizIds.length ? await supabase.from("qcm_questions").select("quiz_id").in("quiz_id", quizIds) : { data: [] };
       const countMap = new Map<string, number>();
@@ -77,7 +70,6 @@ export default function ApprenantQuiz() {
         if (qid) countMap.set(qid, (countMap.get(qid) ?? 0) + 1);
       }
 
-      // Get user attempts
       const { data: attempts } = await supabase.from("qcm_attempts").select("exam_id, score, completed_at").eq("user_id", user.id).not("completed_at", "is", null);
 
       const list: Quiz[] = (quizData ?? []).map((q: any) => {
@@ -101,19 +93,14 @@ export default function ApprenantQuiz() {
 
   const startQuiz = async (quiz: Quiz) => {
     setActiveQuiz(quiz);
-    setCurrentIdx(0);
-    setSelectedIds(new Set());
-    setAnswered(false);
-    setResults([]);
-    setFinalScore(null);
+    setCurrentIdx(0); setSelectedIds(new Set()); setAnswered(false); setResults([]); setFinalScore(null);
 
-    // Load questions with choices
+    // Load questions
     const { data: qData } = await supabase.from("qcm_questions").select("id, prompt, question, explanation").eq("quiz_id", quiz.id).eq("status", "active");
     if (!qData?.length) { toast.error("Aucune question disponible"); return; }
 
     const shuffled = qData.sort(() => Math.random() - 0.5);
     const questionIds = shuffled.map(q => q.id);
-
     const { data: choicesData } = await supabase.from("qcm_choices" as any).select("id, question_id, label, is_correct, order_index").in("question_id", questionIds).order("order_index");
 
     const choicesByQ = new Map<string, Choice[]>();
@@ -125,19 +112,19 @@ export default function ApprenantQuiz() {
 
     const qs: Question[] = shuffled.map(q => {
       const choices = choicesByQ.get(q.id) ?? [];
-      return {
-        id: q.id, prompt: (q as any).prompt || q.question,
-        explanation: q.explanation, choices,
-        correct_count: choices.filter(c => c.is_correct).length,
-      };
+      return { id: q.id, prompt: (q as any).prompt || q.question, explanation: q.explanation, choices, correct_count: choices.filter(c => c.is_correct).length };
     });
-
     setQuestions(qs);
 
-    // Create attempt
-    const { data: att } = await supabase.from("qcm_attempts").insert({ user_id: user!.id, exam_id: quiz.id, mode: "quiz", answers: {} } as any).select("id").single();
-    setAttemptId(att?.id ?? null);
-    setState("playing");
+    // Use server-side RPC to enforce max_attempts
+    try {
+      const { data: attId, error } = await supabase.rpc("start_qcm_attempt", { p_quiz_id: quiz.id });
+      if (error) { toast.error(error.message); return; }
+      setAttemptId(attId);
+      setState("playing");
+    } catch (err: any) {
+      toast.error(err.message ?? "Erreur lors du démarrage du quiz");
+    }
   };
 
   const handleAnswer = () => {
@@ -166,13 +153,6 @@ export default function ApprenantQuiz() {
     setState("result");
 
     if (attemptId) {
-      // Build answers for grading
-      const answersObj: Record<string, string[]> = {};
-      results.forEach((r, i) => {
-        // We don't have the selected IDs stored per question, so use score directly
-        answersObj[questions[i].id] = [];
-      });
-
       await supabase.from("qcm_attempts").update({
         score, correct_answers: correctCount, total_questions: questions.length,
         completed_at: new Date().toISOString(),
@@ -184,16 +164,8 @@ export default function ApprenantQuiz() {
     if (answered) return;
     setSelectedIds(prev => {
       const next = new Set(prev);
-      if (next.has(choiceId)) {
-        next.delete(choiceId);
-      } else {
-        if (maxSelections === 1) {
-          next.clear();
-        } else if (next.size >= maxSelections) {
-          return prev; // don't add more
-        }
-        next.add(choiceId);
-      }
+      if (next.has(choiceId)) { next.delete(choiceId); }
+      else { if (maxSelections === 1) next.clear(); else if (next.size >= maxSelections) return prev; next.add(choiceId); }
       return next;
     });
   };
@@ -210,7 +182,6 @@ export default function ApprenantQuiz() {
           <p className="text-muted-foreground text-sm">Testez vos connaissances par module</p>
         </div>
 
-        {/* ── LIST ── */}
         {state === "list" && (
           <div className="space-y-3">
             {quizzes.length === 0 ? (
@@ -247,7 +218,6 @@ export default function ApprenantQuiz() {
           </div>
         )}
 
-        {/* ── PLAYING ── */}
         {state === "playing" && questions.length > 0 && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -272,14 +242,8 @@ export default function ApprenantQuiz() {
                       if (choice.is_correct) borderClass = "border-primary bg-primary/10";
                       else if (isSelected && !choice.is_correct) borderClass = "border-destructive bg-destructive/10";
                     }
-
                     return (
-                      <button
-                        key={choice.id}
-                        onClick={() => toggleChoice(choice.id, maxSel)}
-                        disabled={answered}
-                        className={`w-full text-left flex items-center gap-3 px-4 py-3 rounded-lg border transition-colors ${borderClass} ${!answered && isSelected ? "border-primary bg-primary/5" : !answered ? "hover:bg-muted" : ""}`}
-                      >
+                      <button key={choice.id} onClick={() => toggleChoice(choice.id, maxSel)} disabled={answered} className={`w-full text-left flex items-center gap-3 px-4 py-3 rounded-lg border transition-colors ${borderClass} ${!answered && isSelected ? "border-primary bg-primary/5" : !answered ? "hover:bg-muted" : ""}`}>
                         {maxSel === 1 ? (
                           <div className={`w-4 h-4 rounded-full border-2 shrink-0 ${isSelected ? "border-primary bg-primary" : "border-muted-foreground"}`} />
                         ) : (
@@ -295,16 +259,10 @@ export default function ApprenantQuiz() {
                   })}
                 </div>
 
-                {!answered && (
-                  <Button className="w-full" onClick={handleAnswer} disabled={selectedIds.size === 0}>Valider</Button>
-                )}
-
+                {!answered && <Button className="w-full" onClick={handleAnswer} disabled={selectedIds.size === 0}>Valider</Button>}
                 {answered && questions[currentIdx].explanation && (
-                  <div className="p-3 rounded-lg bg-accent text-accent-foreground text-sm">
-                    <strong>Explication :</strong> {questions[currentIdx].explanation}
-                  </div>
+                  <div className="p-3 rounded-lg bg-accent text-accent-foreground text-sm"><strong>Explication :</strong> {questions[currentIdx].explanation}</div>
                 )}
-
                 {answered && (
                   <Button className="w-full" onClick={nextQuestion}>
                     {currentIdx < questions.length - 1 ? <>Suivant <ArrowRight className="w-4 h-4 ml-1" /></> : "Voir les résultats"}
@@ -315,21 +273,14 @@ export default function ApprenantQuiz() {
           </div>
         )}
 
-        {/* ── RESULT ── */}
         {state === "result" && (
           <div className="space-y-4">
             <Card>
               <CardContent className="pt-6 text-center space-y-4">
-                <div className={`text-5xl font-bold ${(finalScore ?? 0) >= (activeQuiz?.pass_score ?? 70) ? "text-primary" : "text-destructive"}`}>
-                  {finalScore}%
-                </div>
+                <div className={`text-5xl font-bold ${(finalScore ?? 0) >= (activeQuiz?.pass_score ?? 70) ? "text-primary" : "text-destructive"}`}>{finalScore}%</div>
                 <p className="text-muted-foreground">{correctCount} bonne{correctCount > 1 ? "s" : ""} réponse{correctCount > 1 ? "s" : ""} sur {questions.length}</p>
                 <Progress value={finalScore ?? 0} className="h-3" />
-                {(finalScore ?? 0) >= (activeQuiz?.pass_score ?? 70) ? (
-                  <Badge className="bg-primary text-primary-foreground">Réussi ✓</Badge>
-                ) : (
-                  <Badge variant="destructive">À retravailler</Badge>
-                )}
+                {(finalScore ?? 0) >= (activeQuiz?.pass_score ?? 70) ? <Badge className="bg-primary text-primary-foreground">Réussi ✓</Badge> : <Badge variant="destructive">À retravailler</Badge>}
               </CardContent>
             </Card>
 

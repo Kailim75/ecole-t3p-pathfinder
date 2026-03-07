@@ -38,6 +38,9 @@ export default function ModulePlayer() {
   const [pdfLoading, setPdfLoading] = useState(false);
   const [hasPdf, setHasPdf] = useState(false);
 
+  // Watermark info
+  const [watermarkText, setWatermarkText] = useState("");
+
   useEffect(() => {
     if (!user || !moduleId) return;
     const load = async () => {
@@ -60,8 +63,14 @@ export default function ModulePlayer() {
       const { data: mod } = await supabase.from("modules").select("title").eq("id", moduleId).single();
       setModuleName(mod?.title ?? "Module");
 
-      // Check if PDF asset exists
-      const { data: asset } = await supabase.from("module_assets").select("storage_path").eq("module_id", moduleId).eq("asset_type", "course_pdf").eq("is_primary", true).eq("status", "published").maybeSingle();
+      // Get user profile for watermark
+      const { data: profile } = await supabase.from("profiles").select("full_name, email").eq("id", user.id).single();
+      if (profile) {
+        setWatermarkText(`Ecole T3P • ${profile.full_name ?? ""} • ${profile.email ?? ""} • ${new Date().toLocaleDateString("fr-FR")}`);
+      }
+
+      // Check PDF asset
+      const { data: asset } = await supabase.from("module_assets").select("id, storage_path").eq("module_id", moduleId).eq("asset_type", "course_pdf").eq("is_primary", true).eq("status", "published").maybeSingle();
       setHasPdf(!!asset?.storage_path);
 
       // Lessons
@@ -115,19 +124,41 @@ export default function ModulePlayer() {
 
   useEffect(() => { if (!loading && lessons.length > 0) updateModuleProgress(); }, [lessons, loading, updateModuleProgress]);
 
-  const loadPdf = async () => {
-    if (!moduleId) return;
+  const loadPdf = async (action: "open" | "download" = "open") => {
+    if (!moduleId || !orgId) return;
     setPdfLoading(true);
     try {
-      const { data: asset } = await supabase.from("module_assets").select("storage_path").eq("module_id", moduleId).eq("asset_type", "course_pdf").eq("is_primary", true).eq("status", "published").single();
+      const { data: asset } = await supabase.from("module_assets").select("id, storage_path").eq("module_id", moduleId).eq("asset_type", "course_pdf").eq("is_primary", true).eq("status", "published").single();
       if (!asset?.storage_path) throw new Error("PDF non trouvé");
       const { data, error } = await supabase.storage.from("course-pdfs").createSignedUrl(asset.storage_path, 300);
       if (error) throw error;
       setPdfUrl(data.signedUrl);
+
+      // Log audit access
+      await supabase.from("audit_content_access" as any).insert({
+        org_id: orgId, user_id: user!.id, module_id: moduleId, asset_id: asset.id, action,
+      });
     } catch (err: any) {
       toast.error("Erreur de chargement du PDF");
     }
     setPdfLoading(false);
+  };
+
+  const handleDownload = async () => {
+    if (!moduleId || !orgId) return;
+    try {
+      const { data: asset } = await supabase.from("module_assets").select("id, storage_path").eq("module_id", moduleId).eq("asset_type", "course_pdf").eq("is_primary", true).eq("status", "published").single();
+      if (!asset?.storage_path) return;
+      const { data, error } = await supabase.storage.from("course-pdfs").createSignedUrl(asset.storage_path, 60);
+      if (error) return;
+
+      // Log download
+      await supabase.from("audit_content_access" as any).insert({
+        org_id: orgId, user_id: user!.id, module_id: moduleId, asset_id: asset.id, action: "download",
+      });
+
+      window.open(data.signedUrl, "_blank");
+    } catch {}
   };
 
   const activeLesson = lessons[activeLessonIdx];
@@ -162,7 +193,7 @@ export default function ModulePlayer() {
         <Tabs defaultValue="lessons">
           <TabsList>
             <TabsTrigger value="lessons"><BookOpen className="w-4 h-4 mr-1" /> Leçons</TabsTrigger>
-            {hasPdf && <TabsTrigger value="pdf" onClick={() => { if (!pdfUrl) loadPdf(); }}><FileText className="w-4 h-4 mr-1" /> Cours PDF</TabsTrigger>}
+            {hasPdf && <TabsTrigger value="pdf" onClick={() => { if (!pdfUrl) loadPdf("open"); }}><FileText className="w-4 h-4 mr-1" /> Cours PDF</TabsTrigger>}
           </TabsList>
 
           <TabsContent value="lessons">
@@ -210,17 +241,29 @@ export default function ModulePlayer() {
               ) : pdfUrl ? (
                 <div className="space-y-2">
                   <div className="flex justify-end">
-                    <Button variant="outline" size="sm" asChild>
-                      <a href={pdfUrl} target="_blank" rel="noopener noreferrer"><Download className="w-4 h-4 mr-1" /> Télécharger</a>
+                    <Button variant="outline" size="sm" onClick={handleDownload}>
+                      <Download className="w-4 h-4 mr-1" /> Télécharger
                     </Button>
                   </div>
-                  <iframe src={pdfUrl} className="w-full h-[70vh] rounded-lg border" title="Cours PDF" />
+                  <div className="relative">
+                    <iframe src={pdfUrl} className="w-full h-[70vh] rounded-lg border" title="Cours PDF" />
+                    {/* Watermark overlay */}
+                    {watermarkText && (
+                      <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden rounded-lg">
+                        <div className="rotate-[-30deg] opacity-[0.08] text-foreground font-bold text-2xl whitespace-nowrap select-none" style={{ lineHeight: "3.5rem" }}>
+                          {Array.from({ length: 8 }).map((_, i) => (
+                            <div key={i} className="my-8">{watermarkText}</div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               ) : (
                 <Card><CardContent className="pt-6 text-center">
                   <FileText className="w-10 h-10 mx-auto text-muted-foreground mb-2" />
                   <p className="text-sm text-muted-foreground">Erreur de chargement du PDF</p>
-                  <Button variant="outline" size="sm" className="mt-2" onClick={loadPdf}>Réessayer</Button>
+                  <Button variant="outline" size="sm" className="mt-2" onClick={() => loadPdf("open")}>Réessayer</Button>
                 </CardContent></Card>
               )}
             </TabsContent>
