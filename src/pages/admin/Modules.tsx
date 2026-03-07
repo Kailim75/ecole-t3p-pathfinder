@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
-import { Plus, Pencil, BookOpen, AlertTriangle } from "lucide-react";
+import { Plus, Pencil, Trash2, AlertTriangle } from "lucide-react";
 
 interface Formation {
   id: string;
@@ -219,6 +219,26 @@ export default function AdminModules() {
     setSaving(false);
   };
 
+  const [deleteTarget, setDeleteTarget] = useState<ModuleRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const handleDelete = async () => {
+    if (!deleteTarget || !orgId) return;
+    setDeleting(true);
+    try {
+      // Delete formation_modules links first
+      await supabase.from("formation_modules").delete().eq("module_id", deleteTarget.id).eq("org_id", orgId);
+      const { error } = await supabase.from("modules").delete().eq("id", deleteTarget.id).eq("org_id", orgId);
+      if (error) throw error;
+      toast.success("Module supprimé");
+      setDeleteTarget(null);
+      await fetchData();
+    } catch (err: any) {
+      toast.error(err.message || "Erreur lors de la suppression");
+    }
+    setDeleting(false);
+  };
+
   const formationName = (id: string) => formations.find((f) => f.id === id)?.name ?? id;
   const formationCode = (id: string) => formations.find((f) => f.id === id)?.code ?? "";
 
@@ -296,9 +316,14 @@ export default function AdminModules() {
                   </TableCell>
                   <TableCell>{mod.order_index}</TableCell>
                   <TableCell>
-                    <Button size="sm" variant="ghost" onClick={() => openEdit(mod)}>
-                      <Pencil className="w-4 h-4" />
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Button size="sm" variant="ghost" onClick={() => openEdit(mod)}>
+                        <Pencil className="w-4 h-4" />
+                      </Button>
+                      <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setDeleteTarget(mod)}>
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
