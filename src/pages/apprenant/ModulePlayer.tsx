@@ -64,10 +64,9 @@ export default function ModulePlayer() {
       setModuleName(mod?.title ?? "Module");
 
       // Get user profile for watermark
-      const { data: profile } = await supabase.from("profiles").select("full_name, email").eq("id", user.id).single();
-      if (profile) {
-        setWatermarkText(`Ecole T3P • ${profile.full_name ?? ""} • ${profile.email ?? ""} • ${new Date().toLocaleDateString("fr-FR")}`);
-      }
+      const { data: profile } = await supabase.from("profiles").select("first_name, last_name").eq("user_id", user.id).maybeSingle();
+      const userName = profile ? `${profile.first_name ?? ""} ${profile.last_name ?? ""}`.trim() : "";
+      setWatermarkText(`Ecole T3P • ${userName} • ${user.email ?? ""} • ${new Date().toLocaleDateString("fr-FR")}`);
 
       // Check PDF asset
       const { data: asset } = await supabase.from("module_assets").select("id, storage_path").eq("module_id", moduleId).eq("asset_type", "course_pdf").eq("is_primary", true).eq("status", "published").maybeSingle();

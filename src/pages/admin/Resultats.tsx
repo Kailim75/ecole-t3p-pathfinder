@@ -68,9 +68,9 @@ export default function AdminResultats() {
       // Get user profiles
       const userIds = [...new Set((qAttempts ?? []).map(a => a.user_id))];
       const { data: profiles } = userIds.length
-        ? await supabase.from("profiles").select("id, full_name, email").in("id", userIds)
+        ? await supabase.from("profiles").select("id, user_id, first_name, last_name").in("user_id", userIds)
         : { data: [] };
-      const profileMap = new Map((profiles ?? []).map(p => [p.id, p]));
+      const profileMap = new Map((profiles ?? []).map(p => [p.user_id, { ...p, full_name: `${p.first_name} ${p.last_name}`.trim() }]));
 
       // Build quiz results grouped by user+quiz
       const qrMap = new Map<string, QuizResult>();
@@ -109,9 +109,9 @@ export default function AdminResultats() {
 
       const eUserIds = [...new Set((eAttempts ?? []).map((a: any) => a.user_id))];
       const { data: eProfiles } = eUserIds.length
-        ? await supabase.from("profiles").select("id, full_name, email").in("id", eUserIds)
+        ? await supabase.from("profiles").select("id, user_id, first_name, last_name").in("user_id", eUserIds)
         : { data: [] };
-      const eProfileMap = new Map((eProfiles ?? []).map(p => [p.id, p]));
+      const eProfileMap = new Map((eProfiles ?? []).map(p => [p.user_id, { ...p, full_name: `${p.first_name} ${p.last_name}`.trim() }]));
 
       const erMap = new Map<string, ExamResult>();
       for (const att of eAttempts ?? []) {
