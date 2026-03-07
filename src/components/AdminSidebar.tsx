@@ -39,6 +39,7 @@ export function useSidebarSections(): SidebarSection[] {
       defaultOpen: true,
       items: [
         { label: "Tableau de bord", href: "/admin", icon: <LayoutDashboard className="w-5 h-5 shrink-0" /> },
+        { label: "Résultats", href: "/admin/resultats", icon: <BarChart3 className="w-5 h-5 shrink-0" /> },
         { label: "Statistiques", href: "/admin/stats", icon: <BarChart3 className="w-5 h-5 shrink-0" /> },
         {
           label: "Notifications",
