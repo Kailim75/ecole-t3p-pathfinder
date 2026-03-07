@@ -155,16 +155,19 @@ export default function AdminDashboard() {
           .from("profiles").select("user_id, first_name, last_name")
           .in("user_id", trainerUserIds.length > 0 ? trainerUserIds : ["none"]);
 
+        // Fetch graded submissions with graded_by to attribute to trainers
         const { data: graded } = await supabase
-          .from("exercise_submissions").select("grade, user_id").not("grade", "is", null)
+          .from("exercise_submissions").select("grade, user_id, graded_by").not("grade", "is", null)
           .in("user_id", memberIds);
 
         const trainerList = (trainerProfiles ?? []).map((tp) => {
-          const grades = (graded ?? []).map((g) => g.grade ?? 0);
-          const avgGrade = grades.length > 0 ? Math.round((grades.reduce((a, b) => a + b, 0) / grades.length) * 10) / 10 : null;
+          // Filter submissions graded by this trainer
+          const trainerGraded = (graded ?? []).filter((g: any) => g.graded_by === tp.user_id);
+          const grades = trainerGraded.map((g: any) => g.grade ?? 0);
+          const avgGrade = grades.length > 0 ? Math.round((grades.reduce((a: number, b: number) => a + b, 0) / grades.length) * 10) / 10 : null;
           return {
             name: `${tp.first_name} ${tp.last_name}`.trim() || "Sans nom",
-            corrections: graded?.length ?? 0,
+            corrections: trainerGraded.length,
             avgGrade,
           };
         });

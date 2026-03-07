@@ -128,13 +128,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (isMounted) setLoading(false);
     };
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, currentSession) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, currentSession) => {
+      // Handle token refresh failures gracefully
+      if (event === "TOKEN_REFRESHED" && !currentSession) {
+        // Token refresh failed — force sign out
+        void supabase.auth.signOut().then(() => {
+          if (isMounted) {
+            setUser(null);
+            setSession(null);
+            setRole(null);
+            setOrgs([]);
+            setCurrentOrgId(null);
+            setCurrentOrgName(null);
+            setCurrentOrgRole(null);
+            setLoading(false);
+          }
+        });
+        return;
+      }
       setTimeout(() => {
         void applySession(currentSession);
       }, 0);
     });
 
-    void supabase.auth.getSession().then(({ data: { session } }) => {
+    void supabase.auth.getSession().then(({ data: { session }, error }) => {
+      if (error) {
+        console.warn("Session retrieval failed:", error.message);
+        // Force clean state on auth errors (e.g. invalid refresh token)
+        if (isMounted) {
+          setUser(null);
+          setSession(null);
+          setRole(null);
+          setLoading(false);
+        }
+        return;
+      }
       void applySession(session);
     });
 

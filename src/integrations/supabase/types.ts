@@ -1383,6 +1383,7 @@ export type Database = {
           file_url: string | null
           grade: number | null
           graded_at: string | null
+          graded_by: string | null
           id: string
           status: string
           submitted_at: string
@@ -1394,6 +1395,7 @@ export type Database = {
           file_url?: string | null
           grade?: number | null
           graded_at?: string | null
+          graded_by?: string | null
           id?: string
           status?: string
           submitted_at?: string
@@ -1405,6 +1407,7 @@ export type Database = {
           file_url?: string | null
           grade?: number | null
           graded_at?: string | null
+          graded_by?: string | null
           id?: string
           status?: string
           submitted_at?: string

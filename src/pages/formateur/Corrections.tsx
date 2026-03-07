@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FileText, Send, CheckCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 
 interface Submission {
@@ -27,6 +28,7 @@ export default function FormateurCorrections() {
   const [feedbacks, setFeedbacks] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState<string | null>(null);
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const fetchSubmissions = async () => {
     // Get submissions
@@ -106,7 +108,8 @@ export default function FormateurCorrections() {
         feedback: feedback || null,
         status: "corrigé",
         graded_at: new Date().toISOString(),
-      })
+        graded_by: user?.id ?? null,
+      } as any)
       .eq("id", submissionId);
 
     if (error) {
