@@ -3269,8 +3269,20 @@ export type Database = {
         }
         Returns: undefined
       }
+      fix_generate_missing_exams: {
+        Args: {
+          p_duration_min?: number
+          p_max_attempts?: number
+          p_pass_score?: number
+          p_question_count?: number
+        }
+        Returns: Json
+      }
+      fix_issue_missing_certificates: { Args: never; Returns: Json }
+      fix_run_seed: { Args: never; Returns: Json }
       get_access_status: { Args: never; Returns: Json }
       get_active_enrollment_id: { Args: never; Returns: string }
+      get_platform_health: { Args: never; Returns: Json }
       get_user_email: { Args: { p_user_id: string }; Returns: string }
       get_user_org_id: { Args: { _user_id: string }; Returns: string }
       get_user_role: {
@@ -3372,6 +3384,7 @@ export type Database = {
         }
         Returns: Json
       }
+      toggle_strict_mode: { Args: { p_enabled: boolean }; Returns: Json }
     }
     Enums: {
       app_role: "apprenant" | "formateur" | "admin" | "super_admin"

@@ -96,6 +96,7 @@ export function useSidebarSections(): SidebarSection[] {
       defaultOpen: false,
       items: [
         { label: "Paramètres centre", href: "/admin/centre", icon: <Building2 className="w-5 h-5 shrink-0" /> },
+        { label: "État plateforme", href: "/admin/etat-plateforme", icon: <ClipboardList className="w-5 h-5 shrink-0" /> },
         { label: "Template Studio", href: "/admin/studio", icon: <Palette className="w-5 h-5 shrink-0" /> },
       ],
     },

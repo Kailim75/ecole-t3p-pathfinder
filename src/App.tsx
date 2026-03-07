@@ -61,6 +61,7 @@ import AdminModules from "./pages/admin/Modules";
 import AdminImport from "./pages/admin/Import";
 import AdminResultats from "./pages/admin/Resultats";
 import AdminCertificats from "./pages/admin/Certificats";
+import AdminEtatPlateforme from "./pages/admin/EtatPlateforme";
 
 // Platform pages
 import PlatformOrganizations from "./pages/platform/Organizations";
@@ -140,6 +141,7 @@ const App = () => (
               <Route path="/admin/import" element={<AdminImport />} />
               <Route path="/admin/resultats" element={<AdminResultats />} />
               <Route path="/admin/certificats" element={<AdminCertificats />} />
+              <Route path="/admin/etat-plateforme" element={<AdminEtatPlateforme />} />
             </Route>
 
             {/* Platform super_admin routes */}
