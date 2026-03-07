@@ -108,7 +108,8 @@ export default function FormateurCorrections() {
         feedback: feedback || null,
         status: "corrigé",
         graded_at: new Date().toISOString(),
-      })
+        graded_by: user?.id ?? null,
+      } as any)
       .eq("id", submissionId);
 
     if (error) {
