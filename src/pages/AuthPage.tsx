@@ -18,6 +18,49 @@ import {
   recordAuthAttempt,
 } from "@/lib/auth-security";
 
+function ForgotPasswordLink() {
+  const { toast } = useToast();
+  const [email, setEmail] = useState("");
+  const [open, setOpen] = useState(false);
+  const [sending, setSending] = useState(false);
+
+  const handleReset = async () => {
+    if (!email) return;
+    setSending(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    setSending(false);
+    if (error) {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Email envoyé", description: "Vérifiez votre boîte de réception pour réinitialiser votre mot de passe." });
+      setOpen(false);
+    }
+  };
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="text-sm text-muted-foreground hover:text-primary underline w-full text-center mt-2">
+        Mot de passe oublié ?
+      </button>
+    );
+  }
+
+  return (
+    <div className="mt-3 space-y-3 p-3 border rounded-md bg-muted/30">
+      <p className="text-sm text-muted-foreground">Entrez votre email pour recevoir un lien de réinitialisation.</p>
+      <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="votre@email.fr" />
+      <div className="flex gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)} className="flex-1">Annuler</Button>
+        <Button type="button" size="sm" onClick={handleReset} disabled={sending || !email} className="flex-1">
+          {sending ? "Envoi..." : "Envoyer"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export default function AuthPage() {
   const { user, role, loading, signIn, signUp } = useAuth();
   const { toast } = useToast();
