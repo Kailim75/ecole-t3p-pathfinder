@@ -47,6 +47,7 @@ import ApprenantPositionnement from "./pages/apprenant/Positionnement";
 import ApprenantDocuments from "./pages/apprenant/Documents";
 import ApprenantPlanning from "./pages/apprenant/Planning";
 import ApprenantEvaluations from "./pages/apprenant/Evaluations";
+import ApprenantCertificats from "./pages/apprenant/Certificats";
 
 // Admin extra pages
 import AdminSessions from "./pages/admin/Sessions";
@@ -59,6 +60,7 @@ import AdminLessons from "./pages/admin/Lessons";
 import AdminModules from "./pages/admin/Modules";
 import AdminImport from "./pages/admin/Import";
 import AdminResultats from "./pages/admin/Resultats";
+import AdminCertificats from "./pages/admin/Certificats";
 
 // Platform pages
 import PlatformOrganizations from "./pages/platform/Organizations";
@@ -102,6 +104,7 @@ const App = () => (
                 <Route path="/apprenant/documents" element={<ApprenantDocuments />} />
                 <Route path="/apprenant/planning" element={<ApprenantPlanning />} />
                 <Route path="/apprenant/evaluations" element={<ApprenantEvaluations />} />
+                <Route path="/apprenant/certificats" element={<ApprenantCertificats />} />
                 <Route path="/apprenant/choisir-formation" element={<ApprenantChoisirFormation />} />
               </Route>
             </Route>
@@ -136,6 +139,7 @@ const App = () => (
               <Route path="/admin/modules" element={<AdminModules />} />
               <Route path="/admin/import" element={<AdminImport />} />
               <Route path="/admin/resultats" element={<AdminResultats />} />
+              <Route path="/admin/certificats" element={<AdminCertificats />} />
             </Route>
 
             {/* Platform super_admin routes */}

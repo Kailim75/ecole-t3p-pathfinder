@@ -9,6 +9,7 @@ import { Brain, CheckCircle, XCircle, ArrowRight, RotateCcw, PlayCircle, Lock } 
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import RevisionPlan from "@/components/apprenant/RevisionPlan";
 
 interface Quiz {
   id: string; title: string; module_code: string;
@@ -284,22 +285,48 @@ export default function ApprenantQuiz() {
               </CardContent>
             </Card>
 
-            <div className="space-y-2">
-              <h3 className="font-medium text-sm text-muted-foreground">Récapitulatif</h3>
-              {questions.map((q, i) => {
-                const r = results[i];
-                return (
-                  <div key={q.id} className={`flex items-start gap-3 p-3 rounded-lg border ${r?.correct ? "border-primary/30" : "border-destructive/30 bg-destructive/5"}`}>
-                    {r?.correct ? <CheckCircle className="w-4 h-4 mt-0.5 shrink-0 text-primary" /> : <XCircle className="w-4 h-4 mt-0.5 shrink-0 text-destructive" />}
-                    <span className="text-sm flex-1">{q.prompt}</span>
-                  </div>
-                );
-              })}
-            </div>
+            {/* Revision plan for failed quizzes */}
+            {(finalScore ?? 0) < (activeQuiz?.pass_score ?? 70) && attemptId && (
+              <RevisionPlan
+                score={finalScore ?? 0}
+                passScore={activeQuiz?.pass_score ?? 70}
+                questions={questions.map((q, i) => ({
+                  id: q.id,
+                  prompt: q.prompt,
+                  correct: results[i]?.correct ?? false,
+                  explanation: q.explanation,
+                  module_code: activeQuiz?.module_code,
+                }))}
+                attemptId={attemptId}
+                type="quiz"
+                onStartRemediation={(quizId) => {
+                  toast.success("Quiz de remédiation créé !");
+                  setState("list");
+                }}
+                onBack={() => setState("list")}
+              />
+            )}
 
-            <Button variant="outline" className="w-full" onClick={() => setState("list")}>
-              <RotateCcw className="w-4 h-4 mr-1" /> Retour aux quiz
-            </Button>
+            {/* Summary for passed quizzes */}
+            {(finalScore ?? 0) >= (activeQuiz?.pass_score ?? 70) && (
+              <>
+                <div className="space-y-2">
+                  <h3 className="font-medium text-sm text-muted-foreground">Récapitulatif</h3>
+                  {questions.map((q, i) => {
+                    const r = results[i];
+                    return (
+                      <div key={q.id} className={`flex items-start gap-3 p-3 rounded-lg border ${r?.correct ? "border-primary/30" : "border-destructive/30 bg-destructive/5"}`}>
+                        {r?.correct ? <CheckCircle className="w-4 h-4 mt-0.5 shrink-0 text-primary" /> : <XCircle className="w-4 h-4 mt-0.5 shrink-0 text-destructive" />}
+                        <span className="text-sm flex-1">{q.prompt}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <Button variant="outline" className="w-full" onClick={() => setState("list")}>
+                  <RotateCcw className="w-4 h-4 mr-1" /> Retour aux quiz
+                </Button>
+              </>
+            )}
           </div>
         )}
       </div>

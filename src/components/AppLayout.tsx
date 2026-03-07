@@ -33,6 +33,7 @@ const apprenantNav: NavItem[] = [
   { label: "Documents", href: "/apprenant/documents", icon: <FolderOpen className="w-5 h-5" /> },
   { label: "Planning", href: "/apprenant/planning", icon: <Calendar className="w-5 h-5" /> },
   { label: "Évaluations", href: "/apprenant/evaluations", icon: <Star className="w-5 h-5" /> },
+  { label: "Certificats", href: "/apprenant/certificats", icon: <Award className="w-5 h-5" /> },
   { label: "Mon profil", href: "/apprenant/profil", icon: <User className="w-5 h-5" /> },
 ];
 

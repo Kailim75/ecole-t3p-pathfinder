@@ -9,6 +9,7 @@ import { Brain, Clock, Trophy, ArrowRight, PlayCircle, CheckCircle, XCircle, Rot
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import RevisionPlan from "@/components/apprenant/RevisionPlan";
 
 interface ExamRow {
   id: string; title: string; formation_name: string;
@@ -137,6 +138,21 @@ export default function ApprenantExamens() {
     if (attemptId) {
       await supabase.from("exam_attempts" as any).update({ score, status: "finished", finished_at: new Date().toISOString(), answers: {} }).eq("id", attemptId);
     }
+
+    // Auto-check certificate eligibility if passed
+    if (score >= (activeExam?.pass_score ?? 70)) {
+      try {
+        const { data: ctx } = await supabase.from("user_training_context").select("active_enrollment_id").eq("user_id", user!.id).maybeSingle();
+        const eid = ctx?.active_enrollment_id;
+        if (eid) {
+          const { data: certResult } = await supabase.rpc("check_and_issue_certificate", { p_enrollment_id: eid });
+          const r = certResult as any;
+          if (r?.issued) {
+            toast.success(`🎓 Certificat ${r.certificate_number} délivré ! Consultez vos certificats.`);
+          }
+        }
+      } catch {}
+    }
   };
 
   const toggleChoice = (choiceId: string, maxSel: number) => {
@@ -254,7 +270,27 @@ export default function ApprenantExamens() {
                 {(finalScore ?? 0) >= (activeExam?.pass_score ?? 70) ? <Badge className="bg-primary text-primary-foreground">Réussi ✓</Badge> : <Badge variant="destructive">À retravailler</Badge>}
               </CardContent>
             </Card>
-            <Button variant="outline" className="w-full" onClick={() => setState("list")}><RotateCcw className="w-4 h-4 mr-1" /> Retour aux examens</Button>
+
+            {/* Revision plan for failed exams */}
+            {(finalScore ?? 0) < (activeExam?.pass_score ?? 70) && attemptId && (
+              <RevisionPlan
+                score={finalScore ?? 0}
+                passScore={activeExam?.pass_score ?? 70}
+                questions={questions.map((q, i) => ({
+                  id: q.id,
+                  prompt: q.prompt,
+                  correct: results[i]?.correct ?? false,
+                  explanation: q.explanation,
+                }))}
+                attemptId={attemptId}
+                type="exam"
+                onBack={() => setState("list")}
+              />
+            )}
+
+            {(finalScore ?? 0) >= (activeExam?.pass_score ?? 70) && (
+              <Button variant="outline" className="w-full" onClick={() => setState("list")}><RotateCcw className="w-4 h-4 mr-1" /> Retour aux examens</Button>
+            )}
           </div>
         )}
       </div>

@@ -228,6 +228,73 @@ export type Database = {
         }
         Relationships: []
       }
+      certificates: {
+        Row: {
+          certificate_number: string
+          created_at: string
+          enrollment_id: string
+          formation_id: string
+          id: string
+          issued_at: string
+          metadata: Json
+          org_id: string
+          pdf_path: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          certificate_number: string
+          created_at?: string
+          enrollment_id: string
+          formation_id: string
+          id?: string
+          issued_at?: string
+          metadata?: Json
+          org_id: string
+          pdf_path?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          certificate_number?: string
+          created_at?: string
+          enrollment_id?: string
+          formation_id?: string
+          id?: string
+          issued_at?: string
+          metadata?: Json
+          org_id?: string
+          pdf_path?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "certificates_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "certificates_formation_id_fkey"
+            columns: ["formation_id"]
+            isOneToOne: false
+            referencedRelation: "formations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "certificates_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cohort_members: {
         Row: {
           cohort_id: string
@@ -2705,6 +2772,7 @@ export type Database = {
           module_id: string
           org_id: string
           pass_score: number
+          remediation_for_user: string | null
           title: string
           updated_at: string
         }
@@ -2716,6 +2784,7 @@ export type Database = {
           module_id: string
           org_id: string
           pass_score?: number
+          remediation_for_user?: string | null
           title: string
           updated_at?: string
         }
@@ -2727,6 +2796,7 @@ export type Database = {
           module_id?: string
           org_id?: string
           pass_score?: number
+          remediation_for_user?: string | null
           title?: string
           updated_at?: string
         }
@@ -3170,12 +3240,20 @@ export type Database = {
         Args: { p_role?: string; p_user_id: string }
         Returns: Json
       }
+      check_and_issue_certificate: {
+        Args: { p_enrollment_id: string }
+        Returns: Json
+      }
       create_enrollment_and_set_active: {
         Args: { p_formation_id: string }
         Returns: string
       }
       create_enrollment_for_user: {
         Args: { p_formation_id: string; p_user_id: string }
+        Returns: string
+      }
+      create_remediation_quiz: {
+        Args: { p_count?: number; p_from_attempt_id: string }
         Returns: string
       }
       finalize_document_job: {
@@ -3259,6 +3337,10 @@ export type Database = {
           p_user_id?: string
         }
         Returns: number
+      }
+      revoke_certificate: {
+        Args: { p_certificate_id: string; p_reason?: string }
+        Returns: Json
       }
       seed_t3p_formations_for_org: { Args: never; Returns: Json }
       set_active_enrollment: {
