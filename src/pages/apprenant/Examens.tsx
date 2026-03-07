@@ -50,13 +50,10 @@ export default function ApprenantExamens() {
 
       const { data: enrollment } = await supabase.from("enrollments").select("formation_id, org_id, formations(name)").eq("id", eid).single();
       if (!enrollment) { setLoading(false); return; }
-
       const formationName = (enrollment as any).formations?.name ?? "";
 
-      // Get published exams for this formation
       const { data: examData } = await supabase.from("exams" as any).select("id, title, duration_min, question_count, pass_score, max_attempts, is_published").eq("formation_id", enrollment.formation_id).eq("is_published", true);
 
-      // Get user exam attempts
       const examIds = (examData ?? []).map((e: any) => e.id);
       const { data: attData } = examIds.length ? await supabase.from("exam_attempts" as any).select("exam_id, score, finished_at").eq("user_id", user.id).not("finished_at", "is", null) : { data: [] };
 
@@ -81,7 +78,7 @@ export default function ApprenantExamens() {
     setActiveExam(exam);
     setCurrentIdx(0); setSelectedIds(new Set()); setAnswered(false); setResults([]); setFinalScore(null);
 
-    // Get question IDs from exam_question_sets
+    // Load questions
     const { data: sets } = await supabase.from("exam_question_sets" as any).select("question_id, order_index").eq("exam_id", exam.id).order("order_index");
     if (!sets?.length) { toast.error("Aucune question dans cet examen"); return; }
 
@@ -96,29 +93,22 @@ export default function ApprenantExamens() {
       choicesByQ.set((c as any).question_id, list);
     }
 
-    // Preserve order from exam_question_sets
     const orderMap = new Map(sets.map((s: any, i: number) => [s.question_id, i]));
     const qs: Question[] = (qData ?? []).sort((a, b) => (orderMap.get(a.id) ?? 0) - (orderMap.get(b.id) ?? 0)).map(q => {
       const choices = choicesByQ.get(q.id) ?? [];
       return { id: q.id, prompt: (q as any).prompt || q.question, explanation: q.explanation, choices, correct_count: choices.filter(c => c.is_correct).length };
     });
-
     setQuestions(qs);
 
-    // Get org_id for attempt
-    const { data: enrollment } = await supabase.from("user_training_context").select("active_enrollment_id").eq("user_id", user!.id).maybeSingle();
-    let orgId: string | null = null;
-    if (enrollment?.active_enrollment_id) {
-      const { data: enr } = await supabase.from("enrollments").select("org_id").eq("id", enrollment.active_enrollment_id).single();
-      orgId = enr?.org_id ?? null;
+    // Use server-side RPC to enforce max_attempts
+    try {
+      const { data: attId, error } = await supabase.rpc("start_exam_attempt", { p_exam_id: exam.id });
+      if (error) { toast.error(error.message); return; }
+      setAttemptId(attId);
+      setState("playing");
+    } catch (err: any) {
+      toast.error(err.message ?? "Erreur lors du démarrage de l'examen");
     }
-
-    if (orgId) {
-      const { data: att } = await supabase.from("exam_attempts" as any).insert({ org_id: orgId, exam_id: exam.id, user_id: user!.id, enrollment_id: enrollment?.active_enrollment_id, status: "in_progress" }).select("id").single();
-      setAttemptId((att as any)?.id ?? null);
-    }
-
-    setState("playing");
   };
 
   const handleAnswer = () => {
@@ -132,9 +122,7 @@ export default function ApprenantExamens() {
 
   const nextQuestion = () => {
     if (currentIdx < questions.length - 1) {
-      setCurrentIdx(prev => prev + 1);
-      setSelectedIds(new Set());
-      setAnswered(false);
+      setCurrentIdx(prev => prev + 1); setSelectedIds(new Set()); setAnswered(false);
     } else {
       finishExam();
     }
@@ -173,7 +161,6 @@ export default function ApprenantExamens() {
           <p className="text-muted-foreground">Entraînez-vous dans les conditions de l'examen</p>
         </div>
 
-        {/* ── LIST ── */}
         {state === "list" && (
           exams.length === 0 ? (
             <Card><CardContent className="pt-5 pb-4"><p className="text-sm text-muted-foreground">Aucun examen blanc disponible pour votre formation</p></CardContent></Card>
@@ -216,7 +203,6 @@ export default function ApprenantExamens() {
           )
         )}
 
-        {/* ── PLAYING ── */}
         {state === "playing" && questions.length > 0 && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -258,7 +244,6 @@ export default function ApprenantExamens() {
           </div>
         )}
 
-        {/* ── RESULT ── */}
         {state === "result" && (
           <div className="space-y-4">
             <Card>
