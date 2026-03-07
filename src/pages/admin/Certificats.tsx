@@ -26,7 +26,7 @@ interface CertRow {
 
 export default function AdminCertificats() {
   const { user } = useAuth();
-  const orgId = useOrgId();
+  const { orgId } = useOrgId();
   const [loading, setLoading] = useState(true);
   const [certs, setCerts] = useState<CertRow[]>([]);
   const [search, setSearch] = useState("");
