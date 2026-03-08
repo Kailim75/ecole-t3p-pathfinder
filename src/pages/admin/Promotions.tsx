@@ -306,7 +306,7 @@ export default function AdminPromotions() {
                           )}
                         </div>
                         <p className="text-xs text-muted-foreground">
-                          {c.start_date} → {c.end_date} · {c.memberCount} membre(s)
+                          {c.start_date} → {c.end_date} · {c.memberCount} membre(s) · {c.sessionCount} session(s)
                         </p>
                       </div>
                     </div>
