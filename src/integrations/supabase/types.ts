@@ -332,6 +332,7 @@ export type Database = {
           created_at: string
           created_by: string
           end_date: string
+          formation_id: string | null
           formation_type: Database["public"]["Enums"]["formation_type"]
           id: string
           name: string
@@ -343,6 +344,7 @@ export type Database = {
           created_at?: string
           created_by: string
           end_date: string
+          formation_id?: string | null
           formation_type: Database["public"]["Enums"]["formation_type"]
           id?: string
           name: string
@@ -354,6 +356,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           end_date?: string
+          formation_id?: string | null
           formation_type?: Database["public"]["Enums"]["formation_type"]
           id?: string
           name?: string
@@ -362,6 +365,13 @@ export type Database = {
           status?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "cohorts_formation_id_fkey"
+            columns: ["formation_id"]
+            isOneToOne: false
+            referencedRelation: "formations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "cohorts_org_id_fkey"
             columns: ["org_id"]
@@ -582,6 +592,7 @@ export type Database = {
           formation_type: Database["public"]["Enums"]["formation_type"]
           id: string
           module: string
+          module_id: string | null
           org_id: string | null
           pdf_url: string | null
           sort_order: number
@@ -594,6 +605,7 @@ export type Database = {
           formation_type: Database["public"]["Enums"]["formation_type"]
           id?: string
           module: string
+          module_id?: string | null
           org_id?: string | null
           pdf_url?: string | null
           sort_order?: number
@@ -606,6 +618,7 @@ export type Database = {
           formation_type?: Database["public"]["Enums"]["formation_type"]
           id?: string
           module?: string
+          module_id?: string | null
           org_id?: string | null
           pdf_url?: string | null
           sort_order?: number
@@ -613,6 +626,13 @@ export type Database = {
           video_url?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "courses_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "modules"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "courses_org_id_fkey"
             columns: ["org_id"]
@@ -1060,6 +1080,7 @@ export type Database = {
       }
       enrollments: {
         Row: {
+          cohort_id: string | null
           created_at: string
           formation_id: string
           id: string
@@ -1069,6 +1090,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          cohort_id?: string | null
           created_at?: string
           formation_id: string
           id?: string
@@ -1078,6 +1100,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          cohort_id?: string | null
           created_at?: string
           formation_id?: string
           id?: string
@@ -1087,6 +1110,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "enrollments_cohort_id_fkey"
+            columns: ["cohort_id"]
+            isOneToOne: false
+            referencedRelation: "cohorts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "enrollments_formation_id_fkey"
             columns: ["formation_id"]
@@ -1581,6 +1611,57 @@ export type Database = {
           },
         ]
       }
+      formation_doc_requirements: {
+        Row: {
+          created_at: string
+          description: string | null
+          doc_key: string
+          formation_id: string
+          id: string
+          is_blocking: boolean
+          label: string
+          org_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          doc_key: string
+          formation_id: string
+          id?: string
+          is_blocking?: boolean
+          label: string
+          org_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          doc_key?: string
+          formation_id?: string
+          id?: string
+          is_blocking?: boolean
+          label?: string
+          org_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "formation_doc_requirements_formation_id_fkey"
+            columns: ["formation_id"]
+            isOneToOne: false
+            referencedRelation: "formations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "formation_doc_requirements_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       formation_modules: {
         Row: {
           formation_id: string
@@ -1674,6 +1755,73 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      learner_doc_checklist: {
+        Row: {
+          created_at: string
+          enrollment_id: string
+          id: string
+          org_id: string
+          rejection_reason: string | null
+          requirement_id: string
+          status: string
+          storage_path: string | null
+          submitted_at: string | null
+          updated_at: string
+          validated_at: string | null
+          validated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          enrollment_id: string
+          id?: string
+          org_id: string
+          rejection_reason?: string | null
+          requirement_id: string
+          status?: string
+          storage_path?: string | null
+          submitted_at?: string | null
+          updated_at?: string
+          validated_at?: string | null
+          validated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          enrollment_id?: string
+          id?: string
+          org_id?: string
+          rejection_reason?: string | null
+          requirement_id?: string
+          status?: string
+          storage_path?: string | null
+          submitted_at?: string | null
+          updated_at?: string
+          validated_at?: string | null
+          validated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learner_doc_checklist_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "learner_doc_checklist_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "learner_doc_checklist_requirement_id_fkey"
+            columns: ["requirement_id"]
+            isOneToOne: false
+            referencedRelation: "formation_doc_requirements"
             referencedColumns: ["id"]
           },
         ]
