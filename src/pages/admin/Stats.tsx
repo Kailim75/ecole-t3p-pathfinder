@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Award, TrendingUp, Users, Download, AlertCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { downloadCSV } from "@/lib/exports";
-import { useOrgId } from "@/hooks/useOrgId";
+import { useAuth } from "@/hooks/useAuth";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface FormationStat {
