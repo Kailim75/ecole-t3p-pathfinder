@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -44,10 +45,12 @@ const statusColors: Record<string, string> = { scheduled: "bg-blue-100 text-blue
 
 export default function AdminSessions() {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [sessions, setSessions] = useState<Session[]>([]);
   const [cohorts, setCohorts] = useState<Cohort[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filterCohort, setFilterCohort] = useState("all");
+  const [filterCohort, setFilterCohort] = useState(searchParams.get("cohort") || "all");
   const [filterStatus, setFilterStatus] = useState("all");
   const [showCreate, setShowCreate] = useState(false);
   const [selectedSession, setSelectedSession] = useState<Session | null>(null);

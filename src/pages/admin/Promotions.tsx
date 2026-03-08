@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Users, Trash2, UserPlus, Download, Eye, EyeOff } from "lucide-react";
+import { Plus, Users, Trash2, UserPlus, Download, Eye, EyeOff, CalendarDays } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -35,6 +36,7 @@ interface Cohort {
   end_date: string;
   status: string;
   memberCount: number;
+  sessionCount: number;
 }
 
 interface AvailableUser {
@@ -46,6 +48,7 @@ interface AvailableUser {
 export default function AdminPromotions() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [cohorts, setCohorts] = useState<Cohort[]>([]);
   const [loading, setLoading] = useState(true);
   const [createOpen, setCreateOpen] = useState(false);
@@ -62,21 +65,27 @@ export default function AdminPromotions() {
   const [selectedRole, setSelectedRole] = useState("learner");
 
   const fetchCohorts = async () => {
-    const { data: cohortsData } = await supabase
-      .from("cohorts")
-      .select("id, name, formation_type, start_date, end_date, status");
-    const { data: members } = await supabase.from("cohort_members").select("cohort_id");
+    const [cohortsRes, membersRes, sessionsRes] = await Promise.all([
+      supabase.from("cohorts").select("id, name, formation_type, start_date, end_date, status"),
+      supabase.from("cohort_members").select("cohort_id"),
+      supabase.from("training_sessions").select("cohort_id"),
+    ]);
 
     const memberCounts = new Map<string, number>();
-    (members ?? []).forEach((m) =>
+    (membersRes.data ?? []).forEach((m) =>
       memberCounts.set(m.cohort_id, (memberCounts.get(m.cohort_id) ?? 0) + 1)
+    );
+    const sessionCounts = new Map<string, number>();
+    (sessionsRes.data ?? []).forEach((s) =>
+      sessionCounts.set(s.cohort_id, (sessionCounts.get(s.cohort_id) ?? 0) + 1)
     );
 
     setCohorts(
-      (cohortsData ?? []).map((c: any) => ({
+      (cohortsRes.data ?? []).map((c: any) => ({
         ...c,
         status: c.status ?? "draft",
         memberCount: memberCounts.get(c.id) ?? 0,
+        sessionCount: sessionCounts.get(c.id) ?? 0,
       }))
     );
     setLoading(false);
@@ -297,7 +306,7 @@ export default function AdminPromotions() {
                           )}
                         </div>
                         <p className="text-xs text-muted-foreground">
-                          {c.start_date} → {c.end_date} · {c.memberCount} membre(s)
+                          {c.start_date} → {c.end_date} · {c.memberCount} membre(s) · {c.sessionCount} session(s)
                         </p>
                       </div>
                     </div>
@@ -316,6 +325,15 @@ export default function AdminPromotions() {
                           <EyeOff className="w-4 h-4 text-muted-foreground" />
                         )}
                       </div>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="h-8 w-8"
+                        title="Voir les sessions"
+                        onClick={() => navigate(`/admin/sessions?cohort=${c.id}`)}
+                      >
+                        <CalendarDays className="w-4 h-4" />
+                      </Button>
                       <Dialog
                         open={assignOpen === c.id}
                         onOpenChange={(open) => {
