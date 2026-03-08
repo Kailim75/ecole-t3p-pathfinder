@@ -91,7 +91,7 @@ export default function ApprenantModules() {
                     </div>
                     {mod.description && <p className="text-xs text-muted-foreground mb-2 line-clamp-2">{mod.description}</p>}
                     {mod.locked_reason && (
-                      <div className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400 mb-2">
+                      <div className="flex items-center gap-1.5 text-xs text-[hsl(var(--destructive))] mb-2">
                         <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                         <span>{mod.locked_reason}</span>
                       </div>
