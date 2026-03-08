@@ -3309,6 +3309,10 @@ export type Database = {
         Args: { _org_id: string; _user_id: string }
         Returns: boolean
       }
+      is_cohort_member: {
+        Args: { _cohort_id: string; _role?: string; _user_id: string }
+        Returns: boolean
+      }
       is_member_access_active: {
         Args: { _org_id: string; _user_id: string }
         Returns: boolean
