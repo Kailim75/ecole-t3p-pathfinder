@@ -91,7 +91,8 @@ export default function QcmPlayer({
     return new Set<string>();
   }, [q]);
 
-  const showFeedback = mode === "review" || isConfirmed;
+  const isReview = mode === "review";
+  const showFeedback = isReview || isConfirmed;
   const answeredCorrectly = showFeedback && correctIds.size > 0 &&
     selected.size === correctIds.size &&
     [...selected].every(id => correctIds.has(id));
