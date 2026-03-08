@@ -337,6 +337,7 @@ export type Database = {
           name: string
           org_id: string | null
           start_date: string
+          status: string
         }
         Insert: {
           created_at?: string
@@ -347,6 +348,7 @@ export type Database = {
           name: string
           org_id?: string | null
           start_date: string
+          status?: string
         }
         Update: {
           created_at?: string
@@ -357,6 +359,7 @@ export type Database = {
           name?: string
           org_id?: string | null
           start_date?: string
+          status?: string
         }
         Relationships: [
           {
