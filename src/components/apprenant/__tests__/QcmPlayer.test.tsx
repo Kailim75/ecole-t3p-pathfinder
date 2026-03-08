@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+// @ts-expect-error -- testing-library types resolved at runtime
 import QcmPlayer from "../QcmPlayer";
 import type { QcmQuestion } from "@/types/qcm";
 

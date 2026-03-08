@@ -196,7 +196,7 @@ export default function QcmPlayer({
           </div>
 
           {/* Validate button (take mode, not yet confirmed) */}
-          {mode === "take" && !isConfirmed && (
+          {!isReview && !isConfirmed && (
             <Button className="w-full" onClick={confirmAnswer} disabled={selected.size === 0}>
               Valider
             </Button>
