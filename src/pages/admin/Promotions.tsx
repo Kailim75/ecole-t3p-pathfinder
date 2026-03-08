@@ -325,6 +325,15 @@ export default function AdminPromotions() {
                           <EyeOff className="w-4 h-4 text-muted-foreground" />
                         )}
                       </div>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="h-8 w-8"
+                        title="Voir les sessions"
+                        onClick={() => navigate(`/admin/sessions?cohort=${c.id}`)}
+                      >
+                        <CalendarDays className="w-4 h-4" />
+                      </Button>
                       <Dialog
                         open={assignOpen === c.id}
                         onOpenChange={(open) => {
