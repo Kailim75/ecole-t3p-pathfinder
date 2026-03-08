@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Award, Download, Search, Ban } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { useOrgId } from "@/hooks/useOrgId";
+
 import { toast } from "sonner";
 import { downloadCSV } from "@/lib/exports";
 
@@ -25,8 +25,7 @@ interface CertRow {
 }
 
 export default function AdminCertificats() {
-  const { user } = useAuth();
-  const { orgId } = useOrgId();
+  const { user, orgId } = useAuth();
   const [loading, setLoading] = useState(true);
   const [certs, setCerts] = useState<CertRow[]>([]);
   const [search, setSearch] = useState("");

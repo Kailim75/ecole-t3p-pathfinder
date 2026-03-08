@@ -5,7 +5,7 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Users, TrendingUp, Award, ClipboardCheck, AlertCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useOrgId } from "@/hooks/useOrgId";
+import { useAuth } from "@/hooks/useAuth";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface CohortSummary {
@@ -16,7 +16,7 @@ interface CohortSummary {
 }
 
 export default function AdminDashboard() {
-  const { orgId, loading: orgLoading } = useOrgId();
+  const { orgId, loading: orgLoading } = useAuth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeStudents, setActiveStudents] = useState(0);

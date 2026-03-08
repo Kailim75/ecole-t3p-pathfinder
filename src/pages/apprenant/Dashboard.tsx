@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BookOpen, FileText, Brain, TrendingUp, Clock, CheckCircle, Flame, Target, ArrowRight } from "lucide-react";
+import { BookOpen, FileText, Brain, TrendingUp, Clock, Flame, Target, ArrowRight } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,8 +16,9 @@ export default function ApprenantDashboard() {
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<any>(null);
   const [progressGlobal, setProgressGlobal] = useState(0);
-  const [completedCourses, setCompletedCourses] = useState(0);
-  const [totalCourses, setTotalCourses] = useState(0);
+  const [completedModules, setCompletedModules] = useState(0);
+  const [totalModules, setTotalModules] = useState(0);
+  const [formationName, setFormationName] = useState<string | null>(null);
   const [daysLeft, setDaysLeft] = useState<number | null>(null);
   const [lastScore, setLastScore] = useState<number | null>(null);
   const [pendingExercises, setPendingExercises] = useState<any[]>([]);
@@ -30,6 +31,7 @@ export default function ApprenantDashboard() {
   useEffect(() => {
     if (!user) return;
     const fetchData = async () => {
+      // Profile (for name + end_date)
       const { data: prof } = await supabase
         .from("profiles").select("*").eq("user_id", user.id).single();
       setProfile(prof);
@@ -39,16 +41,53 @@ export default function ApprenantDashboard() {
         setDaysLeft(Math.max(0, diff));
       }
 
-      const { data: courses } = await supabase
-        .from("courses").select("id").eq("formation_type", prof?.formation_type ?? "vtc");
-      setTotalCourses(courses?.length ?? 0);
+      // Active enrollment + formation + module progress
+      const { data: enrollmentId } = await supabase.rpc("get_active_enrollment_id");
 
-      const { data: progress } = await supabase
-        .from("course_progress").select("course_id, completed").eq("user_id", user.id);
-      const completed = (progress ?? []).filter((p) => p.completed).length;
-      setCompletedCourses(completed);
-      setProgressGlobal(Math.round((completed / (courses?.length ?? 1)) * 100));
+      if (enrollmentId) {
+        const { data: enrollment } = await supabase
+          .from("enrollments")
+          .select("id, formation_id, formations(name, code)")
+          .eq("id", enrollmentId)
+          .single();
 
+        if (enrollment) {
+          const formation = enrollment.formations as any;
+          setFormationName(formation?.name ?? null);
+
+          // Required modules for this formation
+          const { data: fmods } = await supabase
+            .from("formation_modules")
+            .select("module_id")
+            .eq("formation_id", enrollment.formation_id)
+            .eq("is_required", true);
+
+          const requiredCount = fmods?.length ?? 0;
+          setTotalModules(requiredCount);
+
+          // Module progress for this enrollment
+          const { data: progress } = await supabase
+            .from("module_progress")
+            .select("module_id, progress_percent, status")
+            .eq("enrollment_id", enrollmentId);
+
+          const completed = (progress ?? []).filter(p => p.status === "completed").length;
+          setCompletedModules(completed);
+
+          if (requiredCount > 0) {
+            const progressMap = new Map(
+              (progress ?? []).map(p => [p.module_id, p.progress_percent ?? 0])
+            );
+            const requiredModuleIds = (fmods ?? []).map(f => f.module_id);
+            const totalPercent = requiredModuleIds.reduce(
+              (sum, mid) => sum + (progressMap.get(mid) ?? 0), 0
+            );
+            setProgressGlobal(Math.round(totalPercent / requiredCount));
+          }
+        }
+      }
+
+      // Last QCM score
       const { data: attempts } = await supabase
         .from("qcm_attempts").select("score").eq("user_id", user.id)
         .not("completed_at", "is", null).order("completed_at", { ascending: false }).limit(1);
@@ -108,7 +147,7 @@ export default function ApprenantDashboard() {
         <div>
           <h1 className="text-2xl font-bold">Bonjour {profile?.first_name || ""} 👋</h1>
           <p className="text-muted-foreground">
-            {profile?.formation_type ? `Formation ${profile.formation_type.toUpperCase()}` : "Votre progression"}
+            {formationName ?? "Votre progression"}
           </p>
         </div>
 
@@ -200,12 +239,12 @@ export default function ApprenantDashboard() {
 
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-base">Progression cours</CardTitle>
+              <CardTitle className="text-base">Progression modules</CardTitle>
             </CardHeader>
             <CardContent>
               <Progress value={progressGlobal} className="h-3" />
               <p className="text-sm text-muted-foreground mt-2">
-                {completedCourses} cours complétés sur {totalCourses}
+                {completedModules} module{completedModules > 1 ? "s" : ""} complété{completedModules > 1 ? "s" : ""} sur {totalModules}
               </p>
               <div className="mt-3 flex items-center justify-between">
                 <div
@@ -246,12 +285,12 @@ export default function ApprenantDashboard() {
 
         {/* Quick actions */}
         <div className="grid grid-cols-2 gap-4">
-          <Card className="cursor-pointer hover:border-primary transition-colors" onClick={() => navigate("/apprenant/cours")}>
+          <Card className="cursor-pointer hover:border-primary transition-colors" onClick={() => navigate("/apprenant/modules")}>
             <CardContent className="pt-5 pb-4 flex flex-col items-center text-center gap-2">
               <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
                 <BookOpen className="w-6 h-6 text-primary" />
               </div>
-              <p className="font-medium text-sm">Continuer le cours</p>
+              <p className="font-medium text-sm">Continuer les modules</p>
             </CardContent>
           </Card>
           <Card className="cursor-pointer hover:border-secondary transition-colors" onClick={() => navigate("/apprenant/examens")}>

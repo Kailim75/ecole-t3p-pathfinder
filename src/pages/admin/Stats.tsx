@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Award, TrendingUp, Users, Download, AlertCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { downloadCSV } from "@/lib/exports";
-import { useOrgId } from "@/hooks/useOrgId";
+import { useAuth } from "@/hooks/useAuth";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface FormationStat {
@@ -18,7 +18,7 @@ interface FormationStat {
 }
 
 export default function AdminStats() {
-  const { orgId, loading: orgLoading } = useOrgId();
+  const { orgId, loading: orgLoading } = useAuth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [formationStats, setFormationStats] = useState<FormationStat[]>([]);

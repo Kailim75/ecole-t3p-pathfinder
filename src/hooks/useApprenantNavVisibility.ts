@@ -35,18 +35,16 @@ export function useApprenantNavVisibility(): NavVisibility {
     const load = async () => {
       const result = { ...defaults };
 
-      // 1. Errors: check if user has wrong answers in exam_attempts
+      // 1. Errors: check if user has completed qcm_attempts (may have wrong answers)
       const { count: errCount } = await supabase
-        .from("exam_attempts")
+        .from("qcm_attempts")
         .select("id", { count: "exact", head: true })
         .eq("user_id", uid)
-        .eq("status", "completed")
+        .not("completed_at", "is", null)
         .not("score", "is", null);
 
-      // Simple heuristic: if they have completed attempts, they likely have errors
       if (errCount && errCount > 0) {
         result.showErrors = true;
-        // We'll use a rough count; the actual errors page handles details
         result.errorsCount = errCount;
       }
 
@@ -78,7 +76,6 @@ export function useApprenantNavVisibility(): NavVisibility {
       if ((certCount ?? 0) > 0) {
         result.showCertificats = true;
       } else {
-        // Check if any module_progress > 80%
         const { data: progressData } = await supabase
           .from("module_progress")
           .select("progress_percent")
@@ -96,7 +93,7 @@ export function useApprenantNavVisibility(): NavVisibility {
 
       result.showBadges = (badgeCount ?? 0) > 0;
 
-      // 6. New quiz: exams published but not attempted by user
+      // 6. New exams: published but not attempted by user
       if (orgId) {
         const { data: exams } = await supabase
           .from("exams")
