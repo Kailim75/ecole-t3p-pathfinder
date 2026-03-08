@@ -5,7 +5,7 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Users, TrendingUp, Award, ClipboardCheck, AlertCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useOrgId } from "@/hooks/useOrgId";
+import { useAuth } from "@/hooks/useAuth";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface CohortSummary {
