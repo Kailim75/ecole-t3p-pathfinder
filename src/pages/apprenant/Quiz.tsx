@@ -27,6 +27,7 @@ type State = "list" | "playing" | "result";
 
 export default function ApprenantQuiz() {
   const { user } = useAuth();
+  const quizNavigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
   const [state, setState] = useState<State>("list");
