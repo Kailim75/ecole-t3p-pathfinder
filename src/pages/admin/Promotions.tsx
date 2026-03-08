@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import AppLayout from "@/components/AppLayout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Plus, Users, Trash2, UserPlus, Download } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Plus, Users, Trash2, UserPlus, Download, Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -32,6 +33,7 @@ interface Cohort {
   formation_type: string;
   start_date: string;
   end_date: string;
+  status: string;
   memberCount: number;
 }
 
@@ -50,28 +52,33 @@ export default function AdminPromotions() {
   const [assignOpen, setAssignOpen] = useState<string | null>(null);
   const [availableUsers, setAvailableUsers] = useState<AvailableUser[]>([]);
 
-  // Create form
   const [newName, setNewName] = useState("");
   const [newFormation, setNewFormation] = useState("vtc");
   const [newStart, setNewStart] = useState("");
   const [newEnd, setNewEnd] = useState("");
   const [creating, setCreating] = useState(false);
 
-  // Assign form
   const [selectedUserId, setSelectedUserId] = useState("");
   const [selectedRole, setSelectedRole] = useState("learner");
 
   const fetchCohorts = async () => {
-    const { data: cohortsData } = await supabase.from("cohorts").select("id, name, formation_type, start_date, end_date");
+    const { data: cohortsData } = await supabase
+      .from("cohorts")
+      .select("id, name, formation_type, start_date, end_date, status");
     const { data: members } = await supabase.from("cohort_members").select("cohort_id");
 
     const memberCounts = new Map<string, number>();
-    (members ?? []).forEach((m) => memberCounts.set(m.cohort_id, (memberCounts.get(m.cohort_id) ?? 0) + 1));
+    (members ?? []).forEach((m) =>
+      memberCounts.set(m.cohort_id, (memberCounts.get(m.cohort_id) ?? 0) + 1)
+    );
 
-    setCohorts((cohortsData ?? []).map((c) => ({
-      ...c,
-      memberCount: memberCounts.get(c.id) ?? 0,
-    })));
+    setCohorts(
+      (cohortsData ?? []).map((c: any) => ({
+        ...c,
+        status: c.status ?? "draft",
+        memberCount: memberCounts.get(c.id) ?? 0,
+      }))
+    );
     setLoading(false);
   };
 
@@ -79,15 +86,22 @@ export default function AdminPromotions() {
     const { data: roles } = await supabase.from("user_roles").select("user_id, role");
     const userIds = (roles ?? []).map((r) => r.user_id);
     const roleMap = new Map((roles ?? []).map((r) => [r.user_id, r.role]));
-    const { data: profiles } = await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", userIds.length > 0 ? userIds : ["none"]);
-    setAvailableUsers((profiles ?? []).map((p) => ({
-      user_id: p.user_id,
-      name: `${p.first_name} ${p.last_name}`.trim() || "Sans nom",
-      role: roleMap.get(p.user_id) ?? "apprenant",
-    })));
+    const { data: profiles } = await supabase
+      .from("profiles")
+      .select("user_id, first_name, last_name")
+      .in("user_id", userIds.length > 0 ? userIds : ["none"]);
+    setAvailableUsers(
+      (profiles ?? []).map((p) => ({
+        user_id: p.user_id,
+        name: `${p.first_name} ${p.last_name}`.trim() || "Sans nom",
+        role: roleMap.get(p.user_id) ?? "apprenant",
+      }))
+    );
   };
 
-  useEffect(() => { fetchCohorts(); }, []);
+  useEffect(() => {
+    fetchCohorts();
+  }, []);
 
   const handleCreate = async () => {
     if (!newName || !newStart || !newEnd) return;
@@ -98,16 +112,33 @@ export default function AdminPromotions() {
       start_date: newStart,
       end_date: newEnd,
       created_by: user!.id,
+      status: "draft",
     });
     if (error) {
       toast({ title: "Erreur", description: error.message, variant: "destructive" });
     } else {
       toast({ title: "Promotion créée" });
       setCreateOpen(false);
-      setNewName(""); setNewStart(""); setNewEnd("");
+      setNewName("");
+      setNewStart("");
+      setNewEnd("");
       await fetchCohorts();
     }
     setCreating(false);
+  };
+
+  const handleToggleStatus = async (id: string, currentStatus: string) => {
+    const newStatus = currentStatus === "published" ? "draft" : "published";
+    const { error } = await supabase
+      .from("cohorts")
+      .update({ status: newStatus } as any)
+      .eq("id", id);
+    if (error) {
+      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: newStatus === "published" ? "Promotion publiée" : "Promotion dépubliée" });
+      await fetchCohorts();
+    }
   };
 
   const handleAssign = async (cohortId: string) => {
@@ -118,7 +149,11 @@ export default function AdminPromotions() {
       role_in_cohort: selectedRole,
     });
     if (error) {
-      toast({ title: "Erreur", description: error.message.includes("duplicate") ? "Déjà affecté" : error.message, variant: "destructive" });
+      toast({
+        title: "Erreur",
+        description: error.message.includes("duplicate") ? "Déjà affecté" : error.message,
+        variant: "destructive",
+      });
     } else {
       toast({ title: "Membre ajouté" });
       setAssignOpen(null);
@@ -129,7 +164,10 @@ export default function AdminPromotions() {
 
   const handleDelete = async (id: string) => {
     const { error } = await supabase.from("cohorts").delete().eq("id", id);
-    if (!error) { toast({ title: "Promotion supprimée" }); fetchCohorts(); }
+    if (!error) {
+      toast({ title: "Promotion supprimée" });
+      fetchCohorts();
+    }
   };
 
   const handleExport = () => {
@@ -139,6 +177,7 @@ export default function AdminPromotions() {
         Formation: c.formation_type.toUpperCase(),
         Début: c.start_date,
         Fin: c.end_date,
+        Statut: c.status === "published" ? "Publiée" : "Brouillon",
         Membres: c.memberCount,
       })),
       "promotions"
@@ -152,7 +191,16 @@ export default function AdminPromotions() {
   };
 
   if (loading) {
-    return <AppLayout><div className="space-y-6"><Skeleton className="h-8 w-48" />{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-24" />)}</div></AppLayout>;
+    return (
+      <AppLayout>
+        <div className="space-y-6">
+          <Skeleton className="h-8 w-48" />
+          {[...Array(3)].map((_, i) => (
+            <Skeleton key={i} className="h-24" />
+          ))}
+        </div>
+      </AppLayout>
+    );
   }
 
   return (
@@ -165,23 +213,35 @@ export default function AdminPromotions() {
           </div>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={handleExport}>
-              <Download className="w-4 h-4 mr-2" />CSV
+              <Download className="w-4 h-4 mr-2" />
+              CSV
             </Button>
             <Dialog open={createOpen} onOpenChange={setCreateOpen}>
               <DialogTrigger asChild>
-                <Button><Plus className="w-4 h-4 mr-2" />Créer</Button>
+                <Button>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Créer
+                </Button>
               </DialogTrigger>
               <DialogContent>
-                <DialogHeader><DialogTitle>Nouvelle promotion</DialogTitle></DialogHeader>
+                <DialogHeader>
+                  <DialogTitle>Nouvelle promotion</DialogTitle>
+                </DialogHeader>
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <Label>Nom</Label>
-                    <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="VTC - Mars 2026" />
+                    <Input
+                      value={newName}
+                      onChange={(e) => setNewName(e.target.value)}
+                      placeholder="VTC Initiale - Mars 2026"
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label>Formation</Label>
                     <Select value={newFormation} onValueChange={setNewFormation}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="vtc">VTC</SelectItem>
                         <SelectItem value="taxi">Taxi</SelectItem>
@@ -209,13 +269,17 @@ export default function AdminPromotions() {
         </div>
 
         {cohorts.length === 0 ? (
-          <Card><CardContent className="pt-5 pb-4 text-center">
-            <p className="text-sm text-muted-foreground">Aucune promotion. Cliquez sur "Créer" pour commencer.</p>
-          </CardContent></Card>
+          <Card>
+            <CardContent className="pt-5 pb-4 text-center">
+              <p className="text-sm text-muted-foreground">
+                Aucune promotion. Cliquez sur "Créer" pour commencer.
+              </p>
+            </CardContent>
+          </Card>
         ) : (
           <div className="space-y-4">
             {cohorts.map((c) => (
-              <Card key={c.id}>
+              <Card key={c.id} className={c.status !== "published" ? "opacity-60" : ""}>
                 <CardContent className="pt-5 pb-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
@@ -223,28 +287,63 @@ export default function AdminPromotions() {
                         <Users className="w-5 h-5 text-primary" />
                       </div>
                       <div>
-                        <p className="font-medium">{c.name}</p>
+                        <div className="flex items-center gap-2">
+                          <p className="font-medium">{c.name}</p>
+                          {c.status !== "published" && (
+                            <Badge variant="outline" className="text-xs">
+                              <EyeOff className="w-3 h-3 mr-1" />
+                              Brouillon
+                            </Badge>
+                          )}
+                        </div>
                         <p className="text-xs text-muted-foreground">
                           {c.start_date} → {c.end_date} · {c.memberCount} membre(s)
                         </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge className={formationColors[c.formation_type]}>{c.formation_type.toUpperCase()}</Badge>
-                      <Dialog open={assignOpen === c.id} onOpenChange={(open) => { setAssignOpen(open ? c.id : null); if (open) fetchAvailableUsers(); }}>
+                      <Badge className={formationColors[c.formation_type]}>
+                        {c.formation_type.toUpperCase()}
+                      </Badge>
+                      <div className="flex items-center gap-1.5" title={c.status === "published" ? "Publiée" : "Brouillon"}>
+                        <Switch
+                          checked={c.status === "published"}
+                          onCheckedChange={() => handleToggleStatus(c.id, c.status)}
+                        />
+                        {c.status === "published" ? (
+                          <Eye className="w-4 h-4 text-primary" />
+                        ) : (
+                          <EyeOff className="w-4 h-4 text-muted-foreground" />
+                        )}
+                      </div>
+                      <Dialog
+                        open={assignOpen === c.id}
+                        onOpenChange={(open) => {
+                          setAssignOpen(open ? c.id : null);
+                          if (open) fetchAvailableUsers();
+                        }}
+                      >
                         <DialogTrigger asChild>
-                          <Button variant="outline" size="icon" className="h-8 w-8"><UserPlus className="w-4 h-4" /></Button>
+                          <Button variant="outline" size="icon" className="h-8 w-8">
+                            <UserPlus className="w-4 h-4" />
+                          </Button>
                         </DialogTrigger>
                         <DialogContent>
-                          <DialogHeader><DialogTitle>Ajouter un membre à {c.name}</DialogTitle></DialogHeader>
+                          <DialogHeader>
+                            <DialogTitle>Ajouter un membre à {c.name}</DialogTitle>
+                          </DialogHeader>
                           <div className="space-y-4">
                             <div className="space-y-2">
                               <Label>Utilisateur</Label>
                               <Select value={selectedUserId} onValueChange={setSelectedUserId}>
-                                <SelectTrigger><SelectValue placeholder="Sélectionner..." /></SelectTrigger>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Sélectionner..." />
+                                </SelectTrigger>
                                 <SelectContent>
                                   {availableUsers.map((u) => (
-                                    <SelectItem key={u.user_id} value={u.user_id}>{u.name} ({u.role})</SelectItem>
+                                    <SelectItem key={u.user_id} value={u.user_id}>
+                                      {u.name} ({u.role})
+                                    </SelectItem>
                                   ))}
                                 </SelectContent>
                               </Select>
@@ -252,18 +351,27 @@ export default function AdminPromotions() {
                             <div className="space-y-2">
                               <Label>Rôle dans la promotion</Label>
                               <Select value={selectedRole} onValueChange={setSelectedRole}>
-                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                <SelectTrigger>
+                                  <SelectValue />
+                                </SelectTrigger>
                                 <SelectContent>
                                   <SelectItem value="learner">Apprenant</SelectItem>
                                   <SelectItem value="trainer">Formateur</SelectItem>
                                 </SelectContent>
                               </Select>
                             </div>
-                            <Button className="w-full" onClick={() => handleAssign(c.id)}>Ajouter</Button>
+                            <Button className="w-full" onClick={() => handleAssign(c.id)}>
+                              Ajouter
+                            </Button>
                           </div>
                         </DialogContent>
                       </Dialog>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleDelete(c.id)}>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-destructive"
+                        onClick={() => handleDelete(c.id)}
+                      >
                         <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>
