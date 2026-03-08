@@ -182,7 +182,14 @@ export default function ApprenantExamens() {
 
         {state === "list" && (
           exams.length === 0 ? (
-            <Card><CardContent className="pt-5 pb-4"><p className="text-sm text-muted-foreground">Aucun examen blanc disponible pour votre formation</p></CardContent></Card>
+            <EmptyState
+              icon={<Brain className="w-7 h-7 text-muted-foreground" />}
+              title="Aucun examen blanc disponible"
+              description="Les examens blancs apparaîtront ici une fois publiés par votre formateur. Continuez vos modules en attendant !"
+              actionLabel="Voir mes modules"
+              onAction={() => examNavigate("/apprenant/modules")}
+              actionVariant="outline"
+            />
           ) : (
             <div className="space-y-4">
               {exams.map((exam) => {
