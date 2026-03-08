@@ -10,6 +10,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import RevisionPlan from "@/components/apprenant/RevisionPlan";
+import { EmptyState } from "@/components/ui/empty-state";
+import { useNavigate } from "react-router-dom";
 
 interface Quiz {
   id: string; title: string; module_code: string;
@@ -25,6 +27,7 @@ type State = "list" | "playing" | "result";
 
 export default function ApprenantQuiz() {
   const { user } = useAuth();
+  const quizNavigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
   const [state, setState] = useState<State>("list");
@@ -186,7 +189,14 @@ export default function ApprenantQuiz() {
         {state === "list" && (
           <div className="space-y-3">
             {quizzes.length === 0 ? (
-              <Card><CardContent className="pt-6 text-center"><Brain className="w-10 h-10 mx-auto text-muted-foreground mb-2" /><p className="text-sm text-muted-foreground">Aucun quiz disponible pour votre formation active.</p></CardContent></Card>
+              <EmptyState
+                icon={<Brain className="w-7 h-7 text-muted-foreground" />}
+                title="Aucun quiz disponible"
+                description="Les quiz apparaîtront ici dès que votre formateur les aura publiés pour votre formation."
+                actionLabel="Voir mes modules"
+                onAction={() => quizNavigate("/apprenant/modules")}
+                actionVariant="outline"
+              />
             ) : quizzes.map(quiz => {
               const canAttempt = quiz.attempt_count < quiz.max_attempts;
               const passed = quiz.best_score !== null && quiz.best_score >= quiz.pass_score;

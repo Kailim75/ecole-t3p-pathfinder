@@ -307,7 +307,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
               <Car className="w-4 h-4 text-primary-foreground" />
             </div>
-            <span className="font-bold text-sm">T3P</span>
+            <div className="min-w-0">
+              <span className="font-bold text-sm block">T3P</span>
+              <span className="text-[10px] text-muted-foreground block truncate">{roleName}</span>
+            </div>
           </div>
           <div className="flex items-center gap-1">
             <Link to={notifRoute} className="relative">

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import RevisionPlan from "@/components/apprenant/RevisionPlan";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface ExamRow {
   id: string; title: string; formation_name: string;
@@ -25,6 +27,7 @@ type State = "list" | "playing" | "result";
 
 export default function ApprenantExamens() {
   const { user } = useAuth();
+  const examNavigate = useNavigate();
   const [exams, setExams] = useState<ExamRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [state, setState] = useState<State>("list");
@@ -179,7 +182,14 @@ export default function ApprenantExamens() {
 
         {state === "list" && (
           exams.length === 0 ? (
-            <Card><CardContent className="pt-5 pb-4"><p className="text-sm text-muted-foreground">Aucun examen blanc disponible pour votre formation</p></CardContent></Card>
+            <EmptyState
+              icon={<Brain className="w-7 h-7 text-muted-foreground" />}
+              title="Aucun examen blanc disponible"
+              description="Les examens blancs apparaîtront ici une fois publiés par votre formateur. Continuez vos modules en attendant !"
+              actionLabel="Voir mes modules"
+              onAction={() => examNavigate("/apprenant/modules")}
+              actionVariant="outline"
+            />
           ) : (
             <div className="space-y-4">
               {exams.map((exam) => {

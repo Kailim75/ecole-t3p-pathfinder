@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import AppLayout from "@/components/AppLayout";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -84,13 +85,11 @@ export default function ApprenantDocuments() {
         </div>
 
         {docs.length === 0 ? (
-          <Card>
-            <CardContent className="pt-6 text-center">
-              <FileText className="w-12 h-12 mx-auto text-muted-foreground/50 mb-3" />
-              <p className="text-muted-foreground">Aucun document disponible pour le moment.</p>
-              <p className="text-sm text-muted-foreground mt-1">Vos conventions, attestations et autres documents apparaîtront ici.</p>
-            </CardContent>
-          </Card>
+          <EmptyState
+            icon={<FileText className="w-7 h-7 text-muted-foreground" />}
+            title="Aucun document disponible"
+            description="Vos conventions, attestations et autres documents de formation apparaîtront ici dès qu'ils seront générés par votre centre."
+          />
         ) : (
           <div className="space-y-3">
             {docs.map(doc => {
