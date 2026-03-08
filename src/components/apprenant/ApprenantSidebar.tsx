@@ -92,7 +92,8 @@ export default function ApprenantSidebar({ signOut, compact = false }: Apprenant
     const init: Record<string, boolean> = {};
     for (const s of sections) {
       const hasActive = s.items.some((i) => !i.hidden && location.pathname === i.href);
-      init[s.title] = hasActive || s.title === "Accueil" || s.title === "Parcours";
+      // Only open section with active route or Accueil by default — reduces cognitive load
+      init[s.title] = hasActive || s.title === "Accueil";
     }
     return init;
   });
