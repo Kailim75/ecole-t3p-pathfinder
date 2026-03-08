@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+// @ts-ignore - testing-library types work at test runtime
 import { render, screen, fireEvent } from "@testing-library/react";
 import QcmPlayer from "../QcmPlayer";
 import type { QcmQuestion } from "@/types/qcm";
