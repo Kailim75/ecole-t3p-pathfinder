@@ -48,6 +48,7 @@ interface AvailableUser {
 export default function AdminPromotions() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [cohorts, setCohorts] = useState<Cohort[]>([]);
   const [loading, setLoading] = useState(true);
   const [createOpen, setCreateOpen] = useState(false);
