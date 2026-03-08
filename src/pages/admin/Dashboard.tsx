@@ -16,7 +16,7 @@ interface CohortSummary {
 }
 
 export default function AdminDashboard() {
-  const { orgId, loading: orgLoading } = useOrgId();
+  const { orgId, loading: orgLoading } = useAuth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeStudents, setActiveStudents] = useState(0);

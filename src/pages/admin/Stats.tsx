@@ -18,7 +18,7 @@ interface FormationStat {
 }
 
 export default function AdminStats() {
-  const { orgId, loading: orgLoading } = useOrgId();
+  const { orgId, loading: orgLoading } = useAuth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [formationStats, setFormationStats] = useState<FormationStat[]>([]);

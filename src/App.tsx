@@ -123,7 +123,7 @@ const App = () => (
             <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
               <Route path="/admin" element={<AdminDashboard />} />
               <Route path="/admin/utilisateurs" element={<AdminUtilisateurs />} />
-              <Route path="/admin/cours" element={<AdminCours />} />
+              <Route path="/admin/cours" element={<Navigate to="/admin/modules" replace />} />
               <Route path="/admin/stats" element={<AdminStats />} />
               <Route path="/admin/promotions" element={<AdminPromotions />} />
               <Route path="/admin/configuration" element={<AdminConfiguration />} />

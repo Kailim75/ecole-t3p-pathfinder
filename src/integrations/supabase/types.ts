@@ -3285,6 +3285,10 @@ export type Database = {
       get_platform_health: { Args: never; Returns: Json }
       get_user_email: { Args: { p_user_id: string }; Returns: string }
       get_user_org_id: { Args: { _user_id: string }; Returns: string }
+      get_user_qcm_errors: {
+        Args: { p_limit?: number; p_mode?: string }
+        Returns: Json
+      }
       get_user_role: {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["app_role"]
