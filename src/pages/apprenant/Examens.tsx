@@ -27,6 +27,7 @@ type State = "list" | "playing" | "result";
 
 export default function ApprenantExamens() {
   const { user } = useAuth();
+  const examNavigate = useNavigate();
   const [exams, setExams] = useState<ExamRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [state, setState] = useState<State>("list");
