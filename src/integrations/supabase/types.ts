@@ -280,6 +280,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "certificates_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "v_learner_progress"
+            referencedColumns: ["enrollment_id"]
+          },
+          {
             foreignKeyName: "certificates_formation_id_fkey"
             columns: ["formation_id"]
             isOneToOne: false
@@ -1291,6 +1298,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "exam_attempts_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "v_learner_progress"
+            referencedColumns: ["enrollment_id"]
+          },
+          {
             foreignKeyName: "exam_attempts_exam_id_fkey"
             columns: ["exam_id"]
             isOneToOne: false
@@ -1811,6 +1825,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "learner_doc_checklist_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "v_learner_progress"
+            referencedColumns: ["enrollment_id"]
+          },
+          {
             foreignKeyName: "learner_doc_checklist_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
@@ -1870,6 +1891,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "enrollments"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_progress_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "v_learner_progress"
+            referencedColumns: ["enrollment_id"]
           },
           {
             foreignKeyName: "lesson_progress_lesson_id_fkey"
@@ -2046,6 +2074,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "enrollments"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "module_progress_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "v_learner_progress"
+            referencedColumns: ["enrollment_id"]
           },
           {
             foreignKeyName: "module_progress_module_id_fkey"
@@ -3335,6 +3370,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "user_training_context_active_enrollment_id_fkey"
+            columns: ["active_enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "v_learner_progress"
+            referencedColumns: ["enrollment_id"]
+          },
+          {
             foreignKeyName: "user_training_context_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
@@ -3387,6 +3429,61 @@ export type Database = {
           },
         ]
       }
+      v_learner_progress: {
+        Row: {
+          best_quiz_score: number | null
+          cohort_id: string | null
+          completed_lessons: number | null
+          enrollment_id: string | null
+          enrollment_status: string | null
+          formation_code: string | null
+          formation_id: string | null
+          formation_name: string | null
+          is_required: boolean | null
+          module_code: string | null
+          module_id: string | null
+          module_last_seen: string | null
+          module_order: number | null
+          module_progress_id: string | null
+          module_progress_percent: number | null
+          module_status: string | null
+          module_title: string | null
+          org_id: string | null
+          total_lessons: number | null
+          total_quizzes: number | null
+          user_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enrollments_cohort_id_fkey"
+            columns: ["cohort_id"]
+            isOneToOne: false
+            referencedRelation: "cohorts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enrollments_formation_id_fkey"
+            columns: ["formation_id"]
+            isOneToOne: false
+            referencedRelation: "formations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enrollments_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "formation_modules_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "modules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       accept_org_invite: { Args: { _token_hash: string }; Returns: Json }
@@ -3394,6 +3491,7 @@ export type Database = {
         Args: { p_role?: string; p_user_id: string }
         Returns: Json
       }
+      backfill_courses_module_id: { Args: never; Returns: Json }
       check_and_issue_certificate: {
         Args: { p_enrollment_id: string }
         Returns: Json
