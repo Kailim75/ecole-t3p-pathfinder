@@ -65,21 +65,27 @@ export default function AdminPromotions() {
   const [selectedRole, setSelectedRole] = useState("learner");
 
   const fetchCohorts = async () => {
-    const { data: cohortsData } = await supabase
-      .from("cohorts")
-      .select("id, name, formation_type, start_date, end_date, status");
-    const { data: members } = await supabase.from("cohort_members").select("cohort_id");
+    const [cohortsRes, membersRes, sessionsRes] = await Promise.all([
+      supabase.from("cohorts").select("id, name, formation_type, start_date, end_date, status"),
+      supabase.from("cohort_members").select("cohort_id"),
+      supabase.from("training_sessions").select("cohort_id"),
+    ]);
 
     const memberCounts = new Map<string, number>();
-    (members ?? []).forEach((m) =>
+    (membersRes.data ?? []).forEach((m) =>
       memberCounts.set(m.cohort_id, (memberCounts.get(m.cohort_id) ?? 0) + 1)
+    );
+    const sessionCounts = new Map<string, number>();
+    (sessionsRes.data ?? []).forEach((s) =>
+      sessionCounts.set(s.cohort_id, (sessionCounts.get(s.cohort_id) ?? 0) + 1)
     );
 
     setCohorts(
-      (cohortsData ?? []).map((c: any) => ({
+      (cohortsRes.data ?? []).map((c: any) => ({
         ...c,
         status: c.status ?? "draft",
         memberCount: memberCounts.get(c.id) ?? 0,
+        sessionCount: sessionCounts.get(c.id) ?? 0,
       }))
     );
     setLoading(false);
