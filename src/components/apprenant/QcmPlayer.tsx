@@ -166,7 +166,7 @@ export default function QcmPlayer({
                 <button
                   key={choice.id}
                   onClick={() => toggleChoice(choice.id)}
-                  disabled={showFeedback || mode === "review"}
+                  disabled={showFeedback || isReview}
                   className={classes}
                   role={q.max_correct === 1 ? "radio" : "checkbox"}
                   aria-checked={isSelected}
