@@ -316,11 +316,24 @@ export default function AdminModules() {
                   </TableCell>
                   <TableCell>{mod.order_index}</TableCell>
                   <TableCell>
+                    <Badge variant={mod.is_published ? "success" : "warning"}>
+                      {mod.is_published ? "Actif" : "Inactif"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
                     <div className="flex items-center gap-1">
-                      <Button size="sm" variant="ghost" onClick={() => openEdit(mod)}>
+                      <Button size="icon" variant="ghost" className="h-8 w-8" title={mod.is_published ? "Désactiver" : "Activer"} onClick={async () => {
+                        const { error } = await supabase.from("modules").update({ is_published: !mod.is_published }).eq("id", mod.id);
+                        if (error) { toast.error(error.message); return; }
+                        toast.success(mod.is_published ? "Module désactivé" : "Module activé");
+                        fetchData();
+                      }}>
+                        {mod.is_published ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </Button>
+                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => openEdit(mod)}>
                         <Pencil className="w-4 h-4" />
                       </Button>
-                      <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setDeleteTarget(mod)}>
+                      <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => setDeleteTarget(mod)}>
                         <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>
