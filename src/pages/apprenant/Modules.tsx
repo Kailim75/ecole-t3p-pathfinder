@@ -1,27 +1,13 @@
-import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { BookOpen, Lock, PlayCircle, CheckCircle2, GraduationCap, FileText, AlertTriangle } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
-import { toast } from "sonner";
-
-interface Enrollment {
-  id: string; formation_id: string; formation_name: string; formation_code: string; org_id: string | null;
-}
-
-interface ModuleItem {
-  id: string; code: string; title: string; description: string | null;
-  order_index: number; status: string; progress_percent: number;
-  progress_id: string | null; has_pdf: boolean;
-  locked_reason: string | null;
-}
+import { useApprenantModules, type ModuleItem } from "@/hooks/useApprenantModules";
 
 export default function ApprenantModules() {
   const navigate = useNavigate();
