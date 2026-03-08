@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Award, Download, Search, Ban } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { useOrgId } from "@/hooks/useOrgId";
+
 import { toast } from "sonner";
 import { downloadCSV } from "@/lib/exports";
 
