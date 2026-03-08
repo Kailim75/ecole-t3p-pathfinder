@@ -126,7 +126,11 @@ export default function ApprenantPlanning() {
         </div>
 
         {upcoming.length === 0 && past.length === 0 && (
-          <Card><CardContent className="py-12 text-center text-muted-foreground"><Calendar className="w-12 h-12 mx-auto mb-4 opacity-50" /><p>Aucune session prévue</p></CardContent></Card>
+          <EmptyState
+            icon={<Calendar className="w-7 h-7 text-muted-foreground" />}
+            title="Aucune session prévue"
+            description="Votre planning de formation sera affiché ici dès que des sessions seront programmées par votre centre."
+          />
         )}
 
         {upcoming.length > 0 && (
