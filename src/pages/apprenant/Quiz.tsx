@@ -1,46 +1,44 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Brain, CheckCircle, XCircle, ArrowRight, RotateCcw, PlayCircle, Lock } from "lucide-react";
+import { Brain, PlayCircle, Lock, RotateCcw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import RevisionPlan from "@/components/apprenant/RevisionPlan";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useNavigate } from "react-router-dom";
+import QcmPlayer from "@/components/apprenant/QcmPlayer";
+import type { QcmQuestion, AnswersMap } from "@/types/qcm";
 
-interface Quiz {
+interface QuizRow {
   id: string; title: string; module_code: string;
   module_title: string; is_published: boolean;
   pass_score: number; max_attempts: number;
   question_count: number; best_score: number | null; attempt_count: number;
 }
 
-interface Choice { id: string; label: string; is_correct: boolean; order_index: number; }
-interface Question { id: string; prompt: string; explanation: string | null; choices: Choice[]; correct_count: number; }
-
 type State = "list" | "playing" | "result";
 
 export default function ApprenantQuiz() {
   const { user } = useAuth();
-  const quizNavigate = useNavigate();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
-  const [quizzes, setQuizzes] = useState<Quiz[]>([]);
+  const [quizzes, setQuizzes] = useState<QuizRow[]>([]);
   const [state, setState] = useState<State>("list");
 
-  const [activeQuiz, setActiveQuiz] = useState<Quiz | null>(null);
-  const [questions, setQuestions] = useState<Question[]>([]);
-  const [currentIdx, setCurrentIdx] = useState(0);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [answered, setAnswered] = useState(false);
-  const [results, setResults] = useState<{ qId: string; correct: boolean }[]>([]);
-  const [finalScore, setFinalScore] = useState<number | null>(null);
+  const [activeQuiz, setActiveQuiz] = useState<QuizRow | null>(null);
+  const [questions, setQuestions] = useState<QcmQuestion[]>([]);
   const [attemptId, setAttemptId] = useState<string | null>(null);
+  const [finalScore, setFinalScore] = useState<number | null>(null);
+  const [finalAnswers, setFinalAnswers] = useState<AnswersMap>({});
+  const [correctCount, setCorrectCount] = useState(0);
 
+  // ── Load quiz list ────────────────────────────────
   useEffect(() => {
     if (!user) return;
     const load = async () => {
@@ -76,7 +74,7 @@ export default function ApprenantQuiz() {
 
       const { data: attempts } = await supabase.from("qcm_attempts").select("exam_id, score, completed_at").eq("user_id", user.id).not("completed_at", "is", null);
 
-      const list: Quiz[] = (quizData ?? []).map((q: any) => {
+      const list: QuizRow[] = (quizData ?? []).map((q: any) => {
         const mod = moduleMap.get(q.module_id);
         const userAttempts = (attempts ?? []).filter((a) => a.exam_id === q.id);
         const scores = userAttempts.map(a => a.score).filter(Boolean) as number[];
@@ -88,18 +86,17 @@ export default function ApprenantQuiz() {
           attempt_count: userAttempts.length,
         };
       });
-
       setQuizzes(list);
       setLoading(false);
     };
     load();
   }, [user]);
 
-  const startQuiz = async (quiz: Quiz) => {
+  // ── Start quiz: load questions + RPC ──────────────
+  const startQuiz = async (quiz: QuizRow) => {
     setActiveQuiz(quiz);
-    setCurrentIdx(0); setSelectedIds(new Set()); setAnswered(false); setResults([]); setFinalScore(null);
+    setFinalScore(null); setFinalAnswers({}); setCorrectCount(0);
 
-    // Load questions
     const { data: qData } = await supabase.from("qcm_questions").select("id, prompt, question, explanation").eq("quiz_id", quiz.id).eq("status", "active");
     if (!qData?.length) { toast.error("Aucune question disponible"); return; }
 
@@ -107,20 +104,27 @@ export default function ApprenantQuiz() {
     const questionIds = shuffled.map(q => q.id);
     const { data: choicesData } = await supabase.from("qcm_choices" as any).select("id, question_id, label, is_correct, order_index").in("question_id", questionIds).order("order_index");
 
-    const choicesByQ = new Map<string, Choice[]>();
+    const choicesByQ = new Map<string, { id: string; label: string; is_correct: boolean }[]>();
     for (const c of choicesData ?? []) {
       const list = choicesByQ.get((c as any).question_id) || [];
-      list.push({ id: (c as any).id, label: (c as any).label, is_correct: (c as any).is_correct, order_index: (c as any).order_index });
+      list.push({ id: (c as any).id, label: (c as any).label, is_correct: (c as any).is_correct });
       choicesByQ.set((c as any).question_id, list);
     }
 
-    const qs: Question[] = shuffled.map(q => {
-      const choices = choicesByQ.get(q.id) ?? [];
-      return { id: q.id, prompt: (q as any).prompt || q.question, explanation: q.explanation, choices, correct_count: choices.filter(c => c.is_correct).length };
+    const qs: QcmQuestion[] = shuffled.map(q => {
+      const raw = choicesByQ.get(q.id) ?? [];
+      const correctIds = raw.filter(c => c.is_correct).map(c => c.id);
+      return {
+        id: q.id,
+        prompt: (q as any).prompt || q.question,
+        explanation: q.explanation,
+        choices: raw.map(c => ({ id: c.id, label: c.label })),
+        max_correct: (correctIds.length === 2 ? 2 : 1) as 1 | 2,
+        correct_choice_ids: correctIds,
+      };
     });
     setQuestions(qs);
 
-    // Use server-side RPC to enforce max_attempts
     try {
       const { data: attId, error } = await supabase.rpc("start_qcm_attempt", { p_quiz_id: quiz.id });
       if (error) { toast.error(error.message); return; }
@@ -131,52 +135,31 @@ export default function ApprenantQuiz() {
     }
   };
 
-  const handleAnswer = () => {
-    if (answered || selectedIds.size === 0) return;
-    setAnswered(true);
-    const q = questions[currentIdx];
-    const correctIds = new Set(q.choices.filter(c => c.is_correct).map(c => c.id));
-    const isCorrect = selectedIds.size === correctIds.size && [...selectedIds].every(id => correctIds.has(id));
-    setResults(prev => [...prev, { qId: q.id, correct: isCorrect }]);
-  };
-
-  const nextQuestion = () => {
-    if (currentIdx < questions.length - 1) {
-      setCurrentIdx(prev => prev + 1);
-      setSelectedIds(new Set());
-      setAnswered(false);
-    } else {
-      finishQuiz();
+  // ── Submit handler ────────────────────────────────
+  const handleSubmit = async (answers: AnswersMap) => {
+    let correct = 0;
+    for (const q of questions) {
+      const a = new Set(answers[q.id] ?? []);
+      const c = new Set(q.correct_choice_ids ?? []);
+      if (a.size === c.size && [...a].every(id => c.has(id))) correct++;
     }
-  };
-
-  const finishQuiz = async () => {
-    const correctCount = results.filter(r => r.correct).length;
-    const score = Math.round((correctCount / questions.length) * 100);
+    const score = Math.round((correct / questions.length) * 100);
     setFinalScore(score);
+    setFinalAnswers(answers);
+    setCorrectCount(correct);
     setState("result");
 
     if (attemptId) {
       await supabase.from("qcm_attempts").update({
-        score, correct_answers: correctCount, total_questions: questions.length,
+        score, correct_answers: correct, total_questions: questions.length,
         completed_at: new Date().toISOString(),
       } as any).eq("id", attemptId);
     }
   };
 
-  const toggleChoice = (choiceId: string, maxSelections: number) => {
-    if (answered) return;
-    setSelectedIds(prev => {
-      const next = new Set(prev);
-      if (next.has(choiceId)) { next.delete(choiceId); }
-      else { if (maxSelections === 1) next.clear(); else if (next.size >= maxSelections) return prev; next.add(choiceId); }
-      return next;
-    });
-  };
-
   if (loading) return <AppLayout><div className="space-y-4 pb-20 md:pb-0"><Skeleton className="h-8 w-48" /><Skeleton className="h-64" /></div></AppLayout>;
 
-  const correctCount = results.filter(r => r.correct).length;
+  const passed = finalScore !== null && finalScore >= (activeQuiz?.pass_score ?? 70);
 
   return (
     <AppLayout>
@@ -186,6 +169,7 @@ export default function ApprenantQuiz() {
           <p className="text-muted-foreground text-sm">Testez vos connaissances par module</p>
         </div>
 
+        {/* ── List ── */}
         {state === "list" && (
           <div className="space-y-3">
             {quizzes.length === 0 ? (
@@ -194,12 +178,12 @@ export default function ApprenantQuiz() {
                 title="Aucun quiz disponible"
                 description="Les quiz apparaîtront ici dès que votre formateur les aura publiés pour votre formation."
                 actionLabel="Voir mes modules"
-                onAction={() => quizNavigate("/apprenant/modules")}
+                onAction={() => navigate("/apprenant/modules")}
                 actionVariant="outline"
               />
             ) : quizzes.map(quiz => {
               const canAttempt = quiz.attempt_count < quiz.max_attempts;
-              const passed = quiz.best_score !== null && quiz.best_score >= quiz.pass_score;
+              const quizPassed = quiz.best_score !== null && quiz.best_score >= quiz.pass_score;
               return (
                 <Card key={quiz.id} className="hover:shadow-md transition-shadow">
                   <CardContent className="p-4">
@@ -213,7 +197,7 @@ export default function ApprenantQuiz() {
                         {quiz.best_score !== null && (
                           <div className="flex items-center gap-2 mt-2">
                             <Progress value={quiz.best_score} className="h-1.5 flex-1 max-w-[120px]" />
-                            <span className={`text-xs font-medium ${passed ? "text-primary" : "text-muted-foreground"}`}>{quiz.best_score}%</span>
+                            <span className={`text-xs font-medium ${quizPassed ? "text-primary" : "text-muted-foreground"}`}>{quiz.best_score}%</span>
                             <span className="text-xs text-muted-foreground">({quiz.attempt_count}/{quiz.max_attempts} tentatives)</span>
                           </div>
                         )}
@@ -229,113 +213,58 @@ export default function ApprenantQuiz() {
           </div>
         )}
 
+        {/* ── Playing ── */}
         {state === "playing" && questions.length > 0 && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <Badge variant="outline">Question {currentIdx + 1}/{questions.length}</Badge>
-              <span className="text-sm text-muted-foreground">{correctCount}/{results.length} correct</span>
-            </div>
-            <Progress value={((currentIdx + 1) / questions.length) * 100} className="h-2" />
-
-            <Card>
-              <CardContent className="pt-6 space-y-4">
-                <p className="font-medium text-base leading-relaxed">{questions[currentIdx].prompt}</p>
-                {questions[currentIdx].correct_count > 1 && (
-                  <p className="text-xs text-muted-foreground">⚡ {questions[currentIdx].correct_count} bonnes réponses attendues</p>
-                )}
-
-                <div className="space-y-2">
-                  {questions[currentIdx].choices.map((choice) => {
-                    const isSelected = selectedIds.has(choice.id);
-                    const maxSel = questions[currentIdx].correct_count;
-                    let borderClass = "";
-                    if (answered) {
-                      if (choice.is_correct) borderClass = "border-primary bg-primary/10";
-                      else if (isSelected && !choice.is_correct) borderClass = "border-destructive bg-destructive/10";
-                    }
-                    return (
-                      <button key={choice.id} onClick={() => toggleChoice(choice.id, maxSel)} disabled={answered} className={`w-full text-left flex items-center gap-3 px-4 py-3 rounded-lg border transition-colors ${borderClass} ${!answered && isSelected ? "border-primary bg-primary/5" : !answered ? "hover:bg-muted" : ""}`}>
-                        {maxSel === 1 ? (
-                          <div className={`w-4 h-4 rounded-full border-2 shrink-0 ${isSelected ? "border-primary bg-primary" : "border-muted-foreground"}`} />
-                        ) : (
-                          <div className={`w-4 h-4 rounded-sm border-2 shrink-0 flex items-center justify-center ${isSelected ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground"}`}>
-                            {isSelected && <CheckCircle className="w-3 h-3" />}
-                          </div>
-                        )}
-                        <span className="flex-1 text-sm">{choice.label}</span>
-                        {answered && choice.is_correct && <CheckCircle className="w-4 h-4 shrink-0 text-primary" />}
-                        {answered && isSelected && !choice.is_correct && <XCircle className="w-4 h-4 shrink-0 text-destructive" />}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {!answered && <Button className="w-full" onClick={handleAnswer} disabled={selectedIds.size === 0}>Valider</Button>}
-                {answered && questions[currentIdx].explanation && (
-                  <div className="p-3 rounded-lg bg-accent text-accent-foreground text-sm"><strong>Explication :</strong> {questions[currentIdx].explanation}</div>
-                )}
-                {answered && (
-                  <Button className="w-full" onClick={nextQuestion}>
-                    {currentIdx < questions.length - 1 ? <>Suivant <ArrowRight className="w-4 h-4 ml-1" /></> : "Voir les résultats"}
-                  </Button>
-                )}
-              </CardContent>
-            </Card>
-          </div>
+          <QcmPlayer
+            questions={questions}
+            mode="take"
+            onSubmit={handleSubmit}
+            onBack={() => setState("list")}
+            autoSaveKey={attemptId ? `qcm-quiz-${attemptId}` : undefined}
+            passScore={activeQuiz?.pass_score}
+            label="Quiz"
+          />
         )}
 
+        {/* ── Result ── */}
         {state === "result" && (
           <div className="space-y-4">
             <Card>
               <CardContent className="pt-6 text-center space-y-4">
-                <div className={`text-5xl font-bold ${(finalScore ?? 0) >= (activeQuiz?.pass_score ?? 70) ? "text-primary" : "text-destructive"}`}>{finalScore}%</div>
+                <div className={`text-5xl font-bold ${passed ? "text-primary" : "text-destructive"}`}>{finalScore}%</div>
                 <p className="text-muted-foreground">{correctCount} bonne{correctCount > 1 ? "s" : ""} réponse{correctCount > 1 ? "s" : ""} sur {questions.length}</p>
                 <Progress value={finalScore ?? 0} className="h-3" />
-                {(finalScore ?? 0) >= (activeQuiz?.pass_score ?? 70) ? <Badge className="bg-primary text-primary-foreground">Réussi ✓</Badge> : <Badge variant="destructive">À retravailler</Badge>}
+                {passed ? <Badge className="bg-primary text-primary-foreground">Réussi ✓</Badge> : <Badge variant="destructive">À retravailler</Badge>}
               </CardContent>
             </Card>
 
-            {/* Revision plan for failed quizzes */}
-            {(finalScore ?? 0) < (activeQuiz?.pass_score ?? 70) && attemptId && (
+            {/* Review mode */}
+            <Button variant="outline" className="w-full" onClick={() => setState("playing")}>
+              📝 Revoir le corrigé
+            </Button>
+
+            {/* Revision plan for failed */}
+            {!passed && attemptId && (
               <RevisionPlan
                 score={finalScore ?? 0}
                 passScore={activeQuiz?.pass_score ?? 70}
-                questions={questions.map((q, i) => ({
-                  id: q.id,
-                  prompt: q.prompt,
-                  correct: results[i]?.correct ?? false,
-                  explanation: q.explanation,
-                  module_code: activeQuiz?.module_code,
-                }))}
+                questions={questions.map((q) => {
+                  const a = new Set(finalAnswers[q.id] ?? []);
+                  const c = new Set(q.correct_choice_ids ?? []);
+                  const isCorrect = a.size === c.size && [...a].every(id => c.has(id));
+                  return { id: q.id, prompt: q.prompt, correct: isCorrect, explanation: q.explanation, module_code: activeQuiz?.module_code };
+                })}
                 attemptId={attemptId}
                 type="quiz"
-                onStartRemediation={(quizId) => {
-                  toast.success("Quiz de remédiation créé !");
-                  setState("list");
-                }}
+                onStartRemediation={() => { toast.success("Quiz de remédiation créé !"); setState("list"); }}
                 onBack={() => setState("list")}
               />
             )}
 
-            {/* Summary for passed quizzes */}
-            {(finalScore ?? 0) >= (activeQuiz?.pass_score ?? 70) && (
-              <>
-                <div className="space-y-2">
-                  <h3 className="font-medium text-sm text-muted-foreground">Récapitulatif</h3>
-                  {questions.map((q, i) => {
-                    const r = results[i];
-                    return (
-                      <div key={q.id} className={`flex items-start gap-3 p-3 rounded-lg border ${r?.correct ? "border-primary/30" : "border-destructive/30 bg-destructive/5"}`}>
-                        {r?.correct ? <CheckCircle className="w-4 h-4 mt-0.5 shrink-0 text-primary" /> : <XCircle className="w-4 h-4 mt-0.5 shrink-0 text-destructive" />}
-                        <span className="text-sm flex-1">{q.prompt}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-                <Button variant="outline" className="w-full" onClick={() => setState("list")}>
-                  <RotateCcw className="w-4 h-4 mr-1" /> Retour aux quiz
-                </Button>
-              </>
+            {passed && (
+              <Button variant="outline" className="w-full" onClick={() => setState("list")}>
+                <RotateCcw className="w-4 h-4 mr-1" /> Retour aux quiz
+              </Button>
             )}
           </div>
         )}
