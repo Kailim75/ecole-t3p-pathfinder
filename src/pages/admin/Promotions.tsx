@@ -36,6 +36,7 @@ interface Cohort {
   end_date: string;
   status: string;
   memberCount: number;
+  sessionCount: number;
 }
 
 interface AvailableUser {
