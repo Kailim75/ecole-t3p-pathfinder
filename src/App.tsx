@@ -12,7 +12,7 @@ import NotFound from "./pages/NotFound";
 
 // Apprenant pages
 import ApprenantDashboard from "./pages/apprenant/Dashboard";
-import ApprenantCours from "./pages/apprenant/Cours";
+
 import ApprenantModules from "./pages/apprenant/Modules";
 import ApprenantModulePlayer from "./pages/apprenant/ModulePlayer";
 import ApprenantExercices from "./pages/apprenant/Exercices";
