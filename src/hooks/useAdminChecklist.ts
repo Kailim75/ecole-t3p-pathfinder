@@ -93,7 +93,7 @@ export function useAdminChecklist() {
         toast({ title: "Erreur", description: error.message, variant: "destructive" });
         return;
       }
-      toast({ title: "Document validé" });
+      toast({ title: "✅ Document validé", description: "L'apprenant sera notifié du déblocage éventuel." });
       await invalidateAll();
     },
     [invalidateAll]
