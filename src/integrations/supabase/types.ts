@@ -195,6 +195,33 @@ export type Database = {
           },
         ]
       }
+      backfill_audit_log: {
+        Row: {
+          created_at: string | null
+          id: string
+          issue_type: string
+          metadata: Json | null
+          record_id: string | null
+          table_name: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          issue_type: string
+          metadata?: Json | null
+          record_id?: string | null
+          table_name: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          issue_type?: string
+          metadata?: Json | null
+          record_id?: string | null
+          table_name?: string
+        }
+        Relationships: []
+      }
       badges: {
         Row: {
           category: string
@@ -496,6 +523,7 @@ export type Database = {
           completed: boolean
           completed_at: string | null
           course_id: string
+          enrollment_id: string | null
           id: string
           user_id: string
         }
@@ -503,6 +531,7 @@ export type Database = {
           completed?: boolean
           completed_at?: string | null
           course_id: string
+          enrollment_id?: string | null
           id?: string
           user_id: string
         }
@@ -510,6 +539,7 @@ export type Database = {
           completed?: boolean
           completed_at?: string | null
           course_id?: string
+          enrollment_id?: string | null
           id?: string
           user_id?: string
         }
@@ -520,6 +550,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "courses"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_progress_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_progress_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "v_learner_progress"
+            referencedColumns: ["enrollment_id"]
           },
         ]
       }
@@ -1634,6 +1678,7 @@ export type Database = {
           id: string
           is_blocking: boolean
           label: string
+          order_index: number
           org_id: string
           updated_at: string
         }
@@ -1645,6 +1690,7 @@ export type Database = {
           id?: string
           is_blocking?: boolean
           label: string
+          order_index?: number
           org_id: string
           updated_at?: string
         }
@@ -1656,6 +1702,7 @@ export type Database = {
           id?: string
           is_blocking?: boolean
           label?: string
+          order_index?: number
           org_id?: string
           updated_at?: string
         }
