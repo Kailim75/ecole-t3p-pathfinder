@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import AdminActionsCard from "@/components/admin/AdminActionsCard";
+import RemindersCard from "@/components/admin/RemindersCard";
 
 interface CohortSummary {
   name: string;
