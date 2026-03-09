@@ -35,7 +35,7 @@ import FormateurCorrections from "./pages/formateur/Corrections";
 // Admin pages
 import AdminDashboard from "./pages/admin/Dashboard";
 import AdminUtilisateurs from "./pages/admin/Utilisateurs";
-import AdminCours from "./pages/admin/Cours";
+
 import AdminStats from "./pages/admin/Stats";
 import AdminPromotions from "./pages/admin/Promotions";
 import AdminConfiguration from "./pages/admin/Configuration";
