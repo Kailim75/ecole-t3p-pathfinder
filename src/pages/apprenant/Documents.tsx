@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
 import AppLayout from "@/components/AppLayout";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "@/hooks/use-toast";
-import { FileText, Eye, Download, CheckCircle } from "lucide-react";
+import { FileText, Eye, CheckCircle, AlertTriangle } from "lucide-react";
 import { DocumentJobsPanel } from "@/components/documents/DocumentJobsPanel";
+import { ChecklistUploadCard } from "@/components/documents/ChecklistUploadCard";
+import { useChecklistDocuments } from "@/hooks/useChecklistDocuments";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useNavigate } from "react-router-dom";
 
 const statusLabels: Record<string, string> = {
   draft: "Brouillon", generated: "Généré", sent: "Envoyé", viewed: "Consulté", signed: "Signé", archived: "Archivé",
@@ -28,24 +32,18 @@ export default function ApprenantDocuments() {
   const { user } = useAuth();
   const [docs, setDocs] = useState<any[]>([]);
   const [templates, setTemplates] = useState<any[]>([]);
-  const [checklist, setChecklist] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const { items: checklist, loading: checklistLoading, uploadingId, uploadDocument, hasBlockingIncomplete } = useChecklistDocuments();
 
   useEffect(() => {
     if (!user) return;
     const fetch = async () => {
-      const [{ data: d }, { data: t }, { data: c }] = await Promise.all([
+      const [{ data: d }, { data: t }] = await Promise.all([
         supabase.from("documents").select("*").eq("user_id", user.id).order("created_at", { ascending: false }),
         supabase.from("document_templates").select("id, title, key"),
-        supabase.from("learner_doc_checklist")
-          .select(`
-            id, status, rejection_reason,
-            requirement:formation_doc_requirements(label, is_blocking)
-          `)
       ]);
       setDocs((d as any[]) ?? []);
       setTemplates((t as any[]) ?? []);
-      setChecklist((c as any[]) ?? []);
       setLoading(false);
     };
     fetch();
@@ -58,7 +56,6 @@ export default function ApprenantDocuments() {
     const { data } = await supabase.storage.from("generated-docs").createSignedUrl(doc.storage_path, 600);
     if (!data?.signedUrl) { toast({ title: "Erreur d'accès au document", variant: "destructive" }); return; }
 
-    // Mark as viewed + audit log
     if (doc.status === "sent" || doc.status === "generated") {
       await supabase.from("documents").update({ status: "viewed", viewed_at: new Date().toISOString() }).eq("id", doc.id);
       await supabase.from("document_audit_log").insert({
@@ -72,7 +69,7 @@ export default function ApprenantDocuments() {
     window.open(data.signedUrl, "_blank");
   };
 
-  if (loading) {
+  if (loading || checklistLoading) {
     return (
       <AppLayout>
         <div className="space-y-4 pb-20 md:pb-0">
@@ -91,31 +88,26 @@ export default function ApprenantDocuments() {
           <p className="text-muted-foreground">Documents de formation et pièces à fournir</p>
         </div>
 
+        {hasBlockingIncomplete && (
+          <Alert variant="destructive">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertDescription>
+              Des documents bloquants sont en attente. Votre accès aux modules est restreint tant que ces pièces ne sont pas validées.
+            </AlertDescription>
+          </Alert>
+        )}
+
         {checklist.length > 0 && (
           <div className="space-y-3">
             <h2 className="text-lg font-semibold">Pièces à fournir</h2>
             <div className="grid gap-3 sm:grid-cols-2">
               {checklist.map((item) => (
-                <Card key={item.id} className="border-l-4" style={{ borderLeftColor: item.status === 'validated' ? 'hsl(var(--success))' : item.status === 'rejected' ? 'hsl(var(--destructive))' : 'hsl(var(--muted-foreground))' }}>
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <p className="font-medium text-sm">{item.requirement?.label || 'Document requis'}</p>
-                        <Badge variant="outline" className="mt-1">
-                          {item.status === 'validated' ? 'Validé' : item.status === 'submitted' ? 'En cours de validation' : item.status === 'rejected' ? 'Rejeté' : 'À fournir'}
-                        </Badge>
-                      </div>
-                      {item.requirement?.is_blocking && (
-                        <Badge variant="secondary" className="text-[10px]">Bloquant</Badge>
-                      )}
-                    </div>
-                    {item.rejection_reason && (
-                      <p className="text-xs text-destructive mt-2 bg-destructive/10 p-2 rounded">
-                        Motif : {item.rejection_reason}
-                      </p>
-                    )}
-                  </CardContent>
-                </Card>
+                <ChecklistUploadCard
+                  key={item.id}
+                  item={item}
+                  uploading={uploadingId === item.id}
+                  onUpload={uploadDocument}
+                />
               ))}
             </div>
           </div>

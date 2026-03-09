@@ -1,10 +1,11 @@
 import AppLayout from "@/components/AppLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { FileText, Wand2, BarChart3, History } from "lucide-react";
+import { FileText, Wand2, BarChart3, History, ClipboardCheck } from "lucide-react";
 import DocTemplatesTab from "@/components/documents/DocTemplatesTab";
 import DocGenerateTab from "@/components/documents/DocGenerateTab";
 import DocTrackingTab from "@/components/documents/DocTrackingTab";
 import { DocumentJobsPanel } from "@/components/documents/DocumentJobsPanel";
+import { ChecklistAdminPanel } from "@/components/documents/ChecklistAdminPanel";
 
 export default function AdminDocuments() {
   return (
@@ -25,6 +26,10 @@ export default function AdminDocuments() {
               <Wand2 className="w-4 h-4" />
               Générer
             </TabsTrigger>
+            <TabsTrigger value="checklist" className="gap-1.5">
+              <ClipboardCheck className="w-4 h-4" />
+              Pièces apprenants
+            </TabsTrigger>
             <TabsTrigger value="tracking" className="gap-1.5">
               <BarChart3 className="w-4 h-4" />
               Suivi
@@ -37,6 +42,7 @@ export default function AdminDocuments() {
 
           <TabsContent value="templates"><DocTemplatesTab /></TabsContent>
           <TabsContent value="generate"><DocGenerateTab /></TabsContent>
+          <TabsContent value="checklist"><ChecklistAdminPanel /></TabsContent>
           <TabsContent value="tracking"><DocTrackingTab /></TabsContent>
           <TabsContent value="history">
             <DocumentJobsPanel
