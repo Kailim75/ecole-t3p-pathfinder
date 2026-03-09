@@ -114,9 +114,22 @@ export default function ApprenantCours() {
   return (
     <AppLayout>
       <div className="space-y-6 pb-20 md:pb-0">
+        <Alert className="border-info/20 bg-info/5 text-info">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Nouveau parcours disponible</AlertTitle>
+          <AlertDescription className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-2">
+            Cette page (version legacy) est conservée temporairement. Découvrez le nouveau système de modules.
+            <Link to="/apprenant/modules">
+              <Button variant="outline" size="sm" className="w-full sm:w-auto">
+                Voir mes modules
+              </Button>
+            </Link>
+          </AlertDescription>
+        </Alert>
+
         <div>
-          <h1 className="text-2xl font-bold">Mes cours</h1>
-          <p className="text-muted-foreground">Organisés par modules</p>
+          <h1 className="text-2xl font-bold">Mes cours (Legacy)</h1>
+          <p className="text-muted-foreground">Ancienne version de suivi</p>
         </div>
 
         {modules.length === 0 ? (
