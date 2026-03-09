@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, CheckCircle2, Clock, RefreshCw, ChevronDown, ChevronUp, X } from "lucide-react";
+import { Bell, CheckCircle2, Clock, RefreshCw, ChevronDown, ChevronUp, Zap } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -34,8 +34,10 @@ function ReminderRow({ reminder, label, onResolve }: {
   const route = TYPE_ROUTES[reminder.reminder_type];
 
   return (
-    <div className="flex items-center gap-3 py-2 px-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors">
-      <span className="text-base shrink-0">{TYPE_ICONS[reminder.reminder_type]}</span>
+    <div className="flex items-center gap-3 p-3 rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors border border-transparent hover:border-border/50">
+      <div className="w-9 h-9 rounded-lg bg-background flex items-center justify-center shrink-0 text-base">
+        {TYPE_ICONS[reminder.reminder_type]}
+      </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium truncate">{label}</p>
         <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
@@ -43,21 +45,18 @@ function ReminderRow({ reminder, label, onResolve }: {
           {reminder.last_sent_at && (
             <span>· {format(new Date(reminder.last_sent_at), "d MMM HH:mm", { locale: fr })}</span>
           )}
-          {reminder.next_send_at && (
-            <span>· prochain {format(new Date(reminder.next_send_at), "d MMM", { locale: fr })}</span>
-          )}
         </div>
       </div>
       <div className="flex items-center gap-1 shrink-0">
         {route && (
-          <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => navigate(route)}>
+          <Button size="sm" variant="ghost" className="h-8 px-2 text-xs" onClick={() => navigate(route)}>
             Voir
           </Button>
         )}
         <Button
           size="sm"
           variant="ghost"
-          className="h-7 w-7 p-0 text-muted-foreground hover:text-success"
+          className="h-8 w-8 p-0 text-muted-foreground hover:text-success hover:bg-success/10"
           onClick={() => onResolve(reminder.id)}
           title="Marquer comme résolu"
         >
@@ -77,72 +76,74 @@ export default function RemindersCard() {
 
   if (loading) {
     return (
-      <Card>
+      <Card className="border-0 shadow-md">
         <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Bell className="w-4 h-4" /> Relances automatiques
-          </CardTitle>
+          <Skeleton className="h-5 w-40" />
         </CardHeader>
-        <CardContent className="space-y-2">
-          <Skeleton className="h-10" />
-          <Skeleton className="h-10" />
+        <CardContent className="space-y-3">
+          {[...Array(2)].map((_, i) => <Skeleton key={i} className="h-14 rounded-xl" />)}
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Bell className="w-4 h-4" />
-            Relances automatiques
-            {stats && stats.total_sent > 0 && (
-              <Badge variant="secondary" className="text-xs font-normal">
-                {stats.total_sent} active{stats.total_sent > 1 ? "s" : ""}
-              </Badge>
-            )}
-          </CardTitle>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-7 w-7 p-0"
-            onClick={refresh}
-            title="Rafraîchir"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-          </Button>
+    <Card className="border-0 shadow-md">
+      <CardHeader className="pb-3 flex flex-row items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+            <Bell className="w-4 h-4 text-primary" />
+          </div>
+          <CardTitle className="text-base font-semibold">Relances automatiques</CardTitle>
+          {stats && stats.total_sent > 0 && (
+            <Badge variant="secondary" className="text-xs font-medium">
+              {stats.total_sent} active{stats.total_sent > 1 ? "s" : ""}
+            </Badge>
+          )}
         </div>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-8 w-8 p-0"
+          onClick={refresh}
+          title="Rafraîchir"
+        >
+          <RefreshCw className="w-4 h-4" />
+        </Button>
       </CardHeader>
 
-      <CardContent className="space-y-3">
-        {/* Stats summary */}
+      <CardContent className="space-y-4">
+        {/* Stats summary - Premium */}
         {stats && (
-          <div className="grid grid-cols-3 gap-2 pb-2 border-b">
-            <div className="text-center">
-              <p className="text-lg font-bold">{stats.pending_learner}</p>
+          <div className="grid grid-cols-3 gap-3">
+            <div className="text-center p-3 bg-muted/30 rounded-xl">
+              <p className="text-xl font-bold">{stats.pending_learner}</p>
               <p className="text-xs text-muted-foreground">Apprenants</p>
             </div>
-            <div className="text-center">
-              <p className="text-lg font-bold">{stats.pending_admin}</p>
+            <div className="text-center p-3 bg-muted/30 rounded-xl">
+              <p className="text-xl font-bold">{stats.pending_admin}</p>
               <p className="text-xs text-muted-foreground">Admin</p>
             </div>
-            <div className="text-center">
-              <p className="text-lg font-bold text-success">{stats.resolved_today}</p>
+            <div className="text-center p-3 bg-success/5 rounded-xl border border-success/10">
+              <p className="text-xl font-bold text-success">{stats.resolved_today}</p>
               <p className="text-xs text-muted-foreground">Résolus auj.</p>
             </div>
           </div>
         )}
 
         {activeSent.length === 0 ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
-            <CheckCircle2 className="w-4 h-4 text-success" />
-            Aucune relance active
+          <div className="flex items-center gap-4 p-4 bg-success/5 rounded-xl border border-success/10">
+            <div className="w-10 h-10 rounded-full bg-success/10 flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-5 h-5 text-success" />
+            </div>
+            <div>
+              <p className="font-medium text-sm">Aucune relance active</p>
+              <p className="text-xs text-muted-foreground">Toutes les relances ont été traitées</p>
+            </div>
           </div>
         ) : (
           <>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {visible.map((r) => (
                 <ReminderRow
                   key={r.id}
@@ -163,7 +164,7 @@ export default function RemindersCard() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="w-full h-7 text-xs text-muted-foreground"
+                className="w-full text-xs text-muted-foreground hover:bg-muted/50"
                 onClick={() => setExpanded(!expanded)}
               >
                 {expanded ? (
@@ -176,8 +177,10 @@ export default function RemindersCard() {
           </>
         )}
 
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground pt-1 border-t">
-          <Clock className="w-3.5 h-3.5" />
+        <div className="flex items-center gap-2 text-xs text-muted-foreground pt-3 border-t border-border/50">
+          <div className="w-5 h-5 rounded bg-muted/50 flex items-center justify-center">
+            <Clock className="w-3 h-3" />
+          </div>
           <span>Exécution automatique quotidienne à 8h</span>
         </div>
       </CardContent>
