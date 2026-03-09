@@ -97,12 +97,6 @@ export default function AdminUtilisateurs() {
   interface OrphanUser { user_id: string; first_name: string; last_name: string; phone: string | null; created_at: string; }
   const [orphans, setOrphans] = useState<OrphanUser[]>([]);
 
-  // Profile detail
-  const [profileUser, setProfileUser] = useState<UserRow | null>(null);
-  const [profileEmail, setProfileEmail] = useState<string | null>(null);
-  const [profileEnrollments, setProfileEnrollments] = useState<UserEnrollment[]>([]);
-  const [profileLoading, setProfileLoading] = useState(false);
-
   const fetchUsers = async () => {
     if (!orgId) { setLoading(false); return; }
 
