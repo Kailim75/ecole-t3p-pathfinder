@@ -23,7 +23,7 @@ interface FormationConfig {
   enabled: boolean;
   modules: number;
   questions: number;
-  courses: number;
+  submodules: number;
 }
 
 interface UserStats {
