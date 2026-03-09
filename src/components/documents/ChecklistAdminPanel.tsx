@@ -132,11 +132,13 @@ export function ChecklistAdminPanel() {
         )}
       </div>
 
-      {processed.length > 0 && (
+      {validated.length > 0 && (
         <div>
-          <h3 className="text-lg font-semibold mb-3">Historique ({processed.length})</h3>
+          <h3 className="text-lg font-semibold mb-3 text-success">
+            Validés ({validated.length})
+          </h3>
           <div className="space-y-2">
-            {processed.map((item) => (
+            {validated.map((item) => (
               <Card key={item.id} className="opacity-75">
                 <CardContent className="p-3">
                   <div className="flex items-center justify-between">
@@ -146,17 +148,48 @@ export function ChecklistAdminPanel() {
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {item.user_name || item.user_email}
+                        {item.submitted_at &&
+                          ` — ${new Date(item.submitted_at).toLocaleDateString("fr-FR")}`}
                       </p>
                     </div>
                     <Badge
                       variant="outline"
-                      className={
-                        item.status === "validated"
-                          ? "bg-success/10 text-success border-success/20"
-                          : "bg-destructive/10 text-destructive border-destructive/20"
-                      }
+                      className="bg-success/10 text-success border-success/20"
                     >
-                      {item.status === "validated" ? "Validé" : "Rejeté"}
+                      Validé
+                    </Badge>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {rejected.length > 0 && (
+        <div>
+          <h3 className="text-lg font-semibold mb-3 text-destructive">
+            Rejetés ({rejected.length})
+          </h3>
+          <div className="space-y-2">
+            {rejected.map((item) => (
+              <Card key={item.id} className="opacity-75">
+                <CardContent className="p-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium">
+                        {item.requirement?.label ?? "Document"}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {item.user_name || item.user_email}
+                        {item.rejection_reason && ` — Motif : ${item.rejection_reason}`}
+                      </p>
+                    </div>
+                    <Badge
+                      variant="outline"
+                      className="bg-destructive/10 text-destructive border-destructive/20"
+                    >
+                      Rejeté
                     </Badge>
                   </div>
                 </CardContent>
