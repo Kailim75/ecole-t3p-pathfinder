@@ -54,7 +54,9 @@ export function ChecklistAdminPanel() {
   }
 
   const submitted = items.filter((i) => i.status === "submitted");
-  const processed = items.filter((i) => i.status !== "submitted");
+  const validated = items.filter((i) => i.status === "validated");
+  const rejected = items.filter((i) => i.status === "rejected");
+  const pending = items.filter((i) => i.status === "pending");
 
   return (
     <div className="space-y-6">
