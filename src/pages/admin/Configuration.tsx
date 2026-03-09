@@ -78,20 +78,20 @@ export default function AdminConfiguration() {
     (exams ?? []).forEach(e => examFormationMap.set(e.id, e.formation_type));
 
     const formationConfigs: FormationConfig[] = formationTypes.map(ft => {
-      const ftCourses = (courses ?? []).filter(c => c.formation_type === ft).length;
+      const ftSubmodules = (submodules ?? []).filter(s => s.formation_type === ft);
       const ftQuestions = (questions ?? []).filter(q => {
         const examFt = examFormationMap.get(q.exam_id);
         return examFt === ft;
       }).length;
-      const ftModules = new Set((submodules ?? []).filter(s => s.formation_type === ft).map(s => s.module)).size;
+      const ftModules = new Set(ftSubmodules.map(s => s.module)).size;
 
       return {
         type: ft,
         label: formationLabels[ft],
-        enabled: ftCourses > 0 || ftQuestions > 0,
+        enabled: ftSubmodules.length > 0 || ftQuestions > 0,
         modules: ftModules,
         questions: ftQuestions,
-        courses: ftCourses,
+        submodules: ftSubmodules.length,
       };
     });
 
