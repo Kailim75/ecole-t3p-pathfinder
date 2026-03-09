@@ -179,8 +179,8 @@ export default function AdminConfiguration() {
                   <BookOpen className="w-5 h-5 text-primary" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold">{totalCourses}</p>
-                  <p className="text-xs text-muted-foreground">Cours</p>
+                  <p className="text-2xl font-bold">{totalModules}</p>
+                  <p className="text-xs text-muted-foreground">Modules</p>
                 </div>
               </div>
             </CardContent>
