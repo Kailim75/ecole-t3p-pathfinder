@@ -91,7 +91,7 @@ const App = () => (
             <Route element={<ProtectedRoute allowedRoles={["apprenant"]} />}>
               <Route element={<EnrollmentGuard />}>
                 <Route path="/apprenant" element={<ApprenantDashboard />} />
-                <Route path="/apprenant/cours" element={<Navigate to="/apprenant/modules" replace />} />
+                <Route path="/apprenant/cours" element={<Navigate to="/apprenant/modules" replace />} />  {/* legacy redirect kept for bookmarks */}
                 <Route path="/apprenant/modules" element={<ApprenantModules />} />
                 <Route path="/apprenant/modules/:moduleId" element={<ApprenantModulePlayer />} />
                 <Route path="/apprenant/exercices" element={<ApprenantExercices />} />
