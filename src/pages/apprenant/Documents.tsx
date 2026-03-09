@@ -88,8 +88,40 @@ export default function ApprenantDocuments() {
       <div className="space-y-6 pb-20 md:pb-0">
         <div>
           <h1 className="text-2xl font-bold">Mes documents</h1>
-          <p className="text-muted-foreground">Documents de formation générés par le centre</p>
+          <p className="text-muted-foreground">Documents de formation et pièces à fournir</p>
         </div>
+
+        {checklist.length > 0 && (
+          <div className="space-y-3">
+            <h2 className="text-lg font-semibold">Pièces à fournir</h2>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {checklist.map((item) => (
+                <Card key={item.id} className="border-l-4" style={{ borderLeftColor: item.status === 'validated' ? 'hsl(var(--success))' : item.status === 'rejected' ? 'hsl(var(--destructive))' : 'hsl(var(--muted-foreground))' }}>
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <p className="font-medium text-sm">{item.requirement?.label || 'Document requis'}</p>
+                        <Badge variant="outline" className="mt-1">
+                          {item.status === 'validated' ? 'Validé' : item.status === 'submitted' ? 'En cours de validation' : item.status === 'rejected' ? 'Rejeté' : 'À fournir'}
+                        </Badge>
+                      </div>
+                      {item.requirement?.is_blocking && (
+                        <Badge variant="secondary" className="text-[10px]">Bloquant</Badge>
+                      )}
+                    </div>
+                    {item.rejection_reason && (
+                      <p className="text-xs text-destructive mt-2 bg-destructive/10 p-2 rounded">
+                        Motif : {item.rejection_reason}
+                      </p>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <h2 className="text-lg font-semibold pt-4">Documents générés</h2>
 
         {docs.length === 0 ? (
           <EmptyState
