@@ -217,6 +217,9 @@ export default function AdminDashboard() {
         {/* Actions prioritaires */}
         <AdminActionsCard />
 
+        {/* Relances automatiques */}
+        <RemindersCard />
+
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <Card>
             <CardContent className="pt-5 pb-4">
