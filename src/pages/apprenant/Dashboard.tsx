@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { useStreak, useReadiness, useNextActions, useEvaluateBadges } from "@/hooks/useGamification";
+import NextActionBanner from "@/components/apprenant/NextActionBanner";
 
 export default function ApprenantDashboard() {
   const { user } = useAuth();
@@ -151,25 +152,8 @@ export default function ApprenantDashboard() {
           </p>
         </div>
 
-        {/* Hero CTA — Next Best Action */}
-        <Card
-          className="bg-primary text-primary-foreground cursor-pointer hover:bg-primary/90 transition-colors"
-          onClick={() => navigate(progressGlobal < 100 ? "/apprenant/modules" : "/apprenant/examens")}
-        >
-          <CardContent className="pt-5 pb-5 flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-bold">
-                {progressGlobal < 100 ? "Continuer ma formation" : "Lancer un examen blanc"}
-              </h2>
-              <p className="text-sm text-primary-foreground/80 mt-0.5">
-                {progressGlobal < 100
-                  ? `${completedModules}/${totalModules} modules complétés · ${progressGlobal}%`
-                  : "Tous les modules terminés — testez-vous !"}
-              </p>
-            </div>
-            <ArrowRight className="w-6 h-6 shrink-0" />
-          </CardContent>
-        </Card>
+        {/* Hero CTA — Next Best Action (canonical) */}
+        <NextActionBanner />
 
         {/* Stats row */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

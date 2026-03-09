@@ -7,6 +7,7 @@ import { Users, TrendingUp, Award, ClipboardCheck, AlertCircle } from "lucide-re
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import AdminActionsCard from "@/components/admin/AdminActionsCard";
 
 interface CohortSummary {
   name: string;
@@ -211,6 +212,9 @@ export default function AdminDashboard() {
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
+
+        {/* Actions prioritaires */}
+        <AdminActionsCard />
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <Card>
