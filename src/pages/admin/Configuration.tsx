@@ -52,13 +52,13 @@ export default function AdminConfiguration() {
 
     // Fetch counts per formation type
     const [
-      { data: courses },
+      { data: modules },
       { data: questions },
       { data: flashcards },
       { data: submodules },
       { data: roles },
     ] = await Promise.all([
-      supabase.from("courses").select("id, formation_type"),
+      supabase.from("modules").select("id, module_type, is_published"),
       supabase.from("qcm_questions").select("id, exam_id"),
       supabase.from("flashcards").select("id, formation_type"),
       supabase.from("submodules").select("id, formation_type, module"),
