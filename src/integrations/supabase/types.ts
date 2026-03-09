@@ -3534,6 +3534,10 @@ export type Database = {
     }
     Functions: {
       accept_org_invite: { Args: { _token_hash: string }; Returns: Json }
+      are_blocking_docs_validated: {
+        Args: { p_enrollment_id: string }
+        Returns: boolean
+      }
       attach_user_to_org: {
         Args: { p_role?: string; p_user_id: string }
         Returns: Json
@@ -3579,6 +3583,7 @@ export type Database = {
       get_access_status: { Args: never; Returns: Json }
       get_active_enrollment_id: { Args: never; Returns: string }
       get_platform_health: { Args: never; Returns: Json }
+      get_submission_signed_url: { Args: { p_item_id: string }; Returns: Json }
       get_user_email: { Args: { p_user_id: string }; Returns: string }
       get_user_org_id: { Args: { _user_id: string }; Returns: string }
       get_user_qcm_errors: {
@@ -3644,6 +3649,10 @@ export type Database = {
         Args: { p_note?: string; p_org_id: string }
         Returns: Json
       }
+      reject_checklist_item: {
+        Args: { p_item_id: string; p_reason: string }
+        Returns: Json
+      }
       remove_org_member: {
         Args: { p_note?: string; p_org_id: string; p_user_id: string }
         Returns: Json
@@ -3689,6 +3698,7 @@ export type Database = {
         Returns: Json
       }
       toggle_strict_mode: { Args: { p_enabled: boolean }; Returns: Json }
+      validate_checklist_item: { Args: { p_item_id: string }; Returns: Json }
     }
     Enums: {
       app_role: "apprenant" | "formateur" | "admin" | "super_admin"
