@@ -35,6 +35,7 @@ import FormateurCorrections from "./pages/formateur/Corrections";
 // Admin pages
 import AdminDashboard from "./pages/admin/Dashboard";
 import AdminUtilisateurs from "./pages/admin/Utilisateurs";
+import AdminApprenantProfile from "./pages/admin/ApprenantProfile";
 
 import AdminStats from "./pages/admin/Stats";
 import AdminPromotions from "./pages/admin/Promotions";
@@ -123,6 +124,7 @@ const App = () => (
             <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
               <Route path="/admin" element={<AdminDashboard />} />
               <Route path="/admin/utilisateurs" element={<AdminUtilisateurs />} />
+              <Route path="/admin/utilisateurs/:userId" element={<AdminApprenantProfile />} />
               <Route path="/admin/cours" element={<Navigate to="/admin/modules" replace />} />  {/* legacy redirect */}
               <Route path="/admin/stats" element={<AdminStats />} />
               <Route path="/admin/promotions" element={<AdminPromotions />} />
