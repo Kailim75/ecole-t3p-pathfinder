@@ -69,7 +69,7 @@ export function useReminders(targetType?: "learner" | "admin") {
       const { data, error } = await q;
       if (error) throw error;
 
-      const rows = (data ?? []) as Reminder[];
+      const rows = (data ?? []) as unknown as Reminder[];
       setReminders(rows);
 
       const today = new Date();
