@@ -9,7 +9,7 @@ import {
   Car, LogOut, BookOpen, FileText, FolderOpen, Palette,
   LayoutDashboard, Users, BarChart3, Bell, GraduationCap,
   ClipboardList, Calendar, CheckSquare, Star, Building2,
-  ChevronDown, ChevronRight, PanelLeftClose, PanelLeft, Route,
+  ChevronDown, ChevronRight, PanelLeftClose, PanelLeft,
   Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
