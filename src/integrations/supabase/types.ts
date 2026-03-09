@@ -2969,6 +2969,99 @@ export type Database = {
           },
         ]
       }
+      reminders: {
+        Row: {
+          checklist_item_id: string | null
+          created_at: string
+          enrollment_id: string | null
+          id: string
+          last_sent_at: string | null
+          module_id: string | null
+          next_send_at: string | null
+          org_id: string
+          payload: Json
+          reminder_type: string
+          resolved_at: string | null
+          send_count: number
+          status: string
+          target_type: string
+          target_user_id: string
+          updated_at: string
+        }
+        Insert: {
+          checklist_item_id?: string | null
+          created_at?: string
+          enrollment_id?: string | null
+          id?: string
+          last_sent_at?: string | null
+          module_id?: string | null
+          next_send_at?: string | null
+          org_id: string
+          payload?: Json
+          reminder_type: string
+          resolved_at?: string | null
+          send_count?: number
+          status?: string
+          target_type: string
+          target_user_id: string
+          updated_at?: string
+        }
+        Update: {
+          checklist_item_id?: string | null
+          created_at?: string
+          enrollment_id?: string | null
+          id?: string
+          last_sent_at?: string | null
+          module_id?: string | null
+          next_send_at?: string | null
+          org_id?: string
+          payload?: Json
+          reminder_type?: string
+          resolved_at?: string | null
+          send_count?: number
+          status?: string
+          target_type?: string
+          target_user_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reminders_checklist_item_id_fkey"
+            columns: ["checklist_item_id"]
+            isOneToOne: false
+            referencedRelation: "learner_doc_checklist"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reminders_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reminders_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "v_learner_progress"
+            referencedColumns: ["enrollment_id"]
+          },
+          {
+            foreignKeyName: "reminders_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "modules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reminders_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       revision_sheets: {
         Row: {
           astuces: string | null
@@ -3415,6 +3508,99 @@ export type Database = {
           },
         ]
       }
+      v_reminders_to_send: {
+        Row: {
+          checklist_item_id: string | null
+          created_at: string | null
+          enrollment_id: string | null
+          id: string | null
+          last_sent_at: string | null
+          module_id: string | null
+          next_send_at: string | null
+          org_id: string | null
+          payload: Json | null
+          reminder_type: string | null
+          resolved_at: string | null
+          send_count: number | null
+          status: string | null
+          target_type: string | null
+          target_user_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          checklist_item_id?: string | null
+          created_at?: string | null
+          enrollment_id?: string | null
+          id?: string | null
+          last_sent_at?: string | null
+          module_id?: string | null
+          next_send_at?: string | null
+          org_id?: string | null
+          payload?: Json | null
+          reminder_type?: string | null
+          resolved_at?: string | null
+          send_count?: number | null
+          status?: string | null
+          target_type?: string | null
+          target_user_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          checklist_item_id?: string | null
+          created_at?: string | null
+          enrollment_id?: string | null
+          id?: string | null
+          last_sent_at?: string | null
+          module_id?: string | null
+          next_send_at?: string | null
+          org_id?: string | null
+          payload?: Json | null
+          reminder_type?: string | null
+          resolved_at?: string | null
+          send_count?: number | null
+          status?: string | null
+          target_type?: string | null
+          target_user_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reminders_checklist_item_id_fkey"
+            columns: ["checklist_item_id"]
+            isOneToOne: false
+            referencedRelation: "learner_doc_checklist"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reminders_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reminders_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "v_learner_progress"
+            referencedColumns: ["enrollment_id"]
+          },
+          {
+            foreignKeyName: "reminders_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "modules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reminders_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       accept_org_invite: { Args: { _token_hash: string }; Returns: Json }
@@ -3426,6 +3612,7 @@ export type Database = {
         Args: { p_role?: string; p_user_id: string }
         Returns: Json
       }
+      cancel_reminder: { Args: { p_reminder_id: string }; Returns: Json }
       check_and_issue_certificate: {
         Args: { p_enrollment_id: string }
         Returns: Json
@@ -3540,6 +3727,7 @@ export type Database = {
         Args: { p_note?: string; p_org_id: string; p_user_id: string }
         Returns: Json
       }
+      resolve_reminder: { Args: { p_reminder_id: string }; Returns: Json }
       retry_failed_document_jobs: {
         Args: {
           p_context_type: string
