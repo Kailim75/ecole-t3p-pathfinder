@@ -7,6 +7,7 @@ import { Users, TrendingUp, Award, ClipboardCheck, AlertCircle } from "lucide-re
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import AdminActionsCard from "@/components/admin/AdminActionsCard";
 
 interface CohortSummary {
   name: string;
