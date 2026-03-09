@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import AdminActionsCard from "@/components/admin/AdminActionsCard";
+import RemindersCard from "@/components/admin/RemindersCard";
 
 interface CohortSummary {
   name: string;
@@ -215,6 +216,9 @@ export default function AdminDashboard() {
 
         {/* Actions prioritaires */}
         <AdminActionsCard />
+
+        {/* Relances automatiques */}
+        <RemindersCard />
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <Card>
