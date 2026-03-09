@@ -124,6 +124,7 @@ const App = () => (
             <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
               <Route path="/admin" element={<AdminDashboard />} />
               <Route path="/admin/utilisateurs" element={<AdminUtilisateurs />} />
+              <Route path="/admin/utilisateurs/:userId" element={<AdminApprenantProfile />} />
               <Route path="/admin/cours" element={<Navigate to="/admin/modules" replace />} />  {/* legacy redirect */}
               <Route path="/admin/stats" element={<AdminStats />} />
               <Route path="/admin/promotions" element={<AdminPromotions />} />
