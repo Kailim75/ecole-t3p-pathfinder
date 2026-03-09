@@ -88,7 +88,7 @@ export function useChecklistDocuments() {
           throw new Error(`Mise à jour échouée: ${updateError.message}`);
         }
 
-        toast({ title: "Document envoyé", description: "Votre document a été soumis avec succès." });
+        toast({ title: "✅ Document envoyé", description: "Votre document est en cours de vérification par le centre." });
 
         // Step 3: Invalidate caches
         await fetchChecklist();
