@@ -97,7 +97,7 @@ export default function ApprenantDocuments() {
           </Alert>
         )}
 
-        {checklist.length > 0 && (
+        {checklist.length > 0 ? (
           <div className="space-y-3">
             <h2 className="text-lg font-semibold">Pièces à fournir</h2>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -111,6 +111,14 @@ export default function ApprenantDocuments() {
               ))}
             </div>
           </div>
+        ) : (
+          <Card>
+            <CardContent className="pt-5 pb-4">
+              <p className="text-sm text-muted-foreground">
+                Aucune pièce justificative n'est requise pour votre formation.
+              </p>
+            </CardContent>
+          </Card>
         )}
 
         <h2 className="text-lg font-semibold pt-4">Documents générés</h2>

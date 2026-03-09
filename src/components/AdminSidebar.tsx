@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
 import { useFailedDocJobsCount } from "@/hooks/useFailedDocJobsCount";
+import { usePendingChecklistCount } from "@/hooks/usePendingChecklistCount";
 import {
   Car, LogOut, BookOpen, FileText, FolderOpen, Palette,
   LayoutDashboard, Users, BarChart3, Bell, GraduationCap,
@@ -32,6 +33,7 @@ const COMPACT_KEY = "sidebar_compact";
 export function useSidebarSections(): SidebarSection[] {
   const unreadCount = useUnreadNotifications();
   const failedDocs = useFailedDocJobsCount();
+  const pendingDocs = usePendingChecklistCount();
 
   return [
     {
@@ -78,7 +80,7 @@ export function useSidebarSections(): SidebarSection[] {
           label: "Documents",
           href: "/admin/documents",
           icon: <FolderOpen className="w-5 h-5 shrink-0" />,
-          badge: failedDocs > 0 ? failedDocs : undefined,
+          badge: (failedDocs + pendingDocs) > 0 ? (failedDocs + pendingDocs) : undefined,
         },
       ],
     },

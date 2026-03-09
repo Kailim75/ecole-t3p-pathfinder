@@ -10,6 +10,7 @@ export interface ChecklistItem {
   rejection_reason: string | null;
   org_id: string;
   storage_path: string | null;
+  submitted_at: string | null;
   requirement: {
     label: string;
     is_blocking: boolean;
@@ -28,7 +29,7 @@ export function useChecklistDocuments() {
     const { data, error } = await supabase
       .from("learner_doc_checklist")
       .select(`
-        id, status, rejection_reason, org_id, storage_path,
+        id, status, rejection_reason, org_id, storage_path, submitted_at,
         requirement:formation_doc_requirements(label, is_blocking)
       `)
       .order("created_at", { ascending: true });
@@ -87,7 +88,7 @@ export function useChecklistDocuments() {
           throw new Error(`Mise à jour échouée: ${updateError.message}`);
         }
 
-        toast({ title: "Document envoyé", description: "Votre document a été soumis avec succès." });
+        toast({ title: "✅ Document envoyé", description: "Votre document est en cours de vérification par le centre." });
 
         // Step 3: Invalidate caches
         await fetchChecklist();

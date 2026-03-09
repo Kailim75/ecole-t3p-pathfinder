@@ -93,7 +93,7 @@ export function useAdminChecklist() {
         toast({ title: "Erreur", description: error.message, variant: "destructive" });
         return;
       }
-      toast({ title: "Document validé" });
+      toast({ title: "✅ Document validé", description: "L'apprenant sera notifié du déblocage éventuel." });
       await invalidateAll();
     },
     [invalidateAll]
@@ -117,7 +117,7 @@ export function useAdminChecklist() {
         toast({ title: "Erreur", description: error.message, variant: "destructive" });
         return;
       }
-      toast({ title: "Document rejeté" });
+      toast({ title: "❌ Document rejeté", description: "L'apprenant verra le motif et pourra renvoyer le document." });
       await invalidateAll();
     },
     [invalidateAll]
