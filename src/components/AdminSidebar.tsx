@@ -80,7 +80,7 @@ export function useSidebarSections(): SidebarSection[] {
           label: "Documents",
           href: "/admin/documents",
           icon: <FolderOpen className="w-5 h-5 shrink-0" />,
-          badge: failedDocs > 0 ? failedDocs : undefined,
+          badge: (failedDocs + pendingDocs) > 0 ? (failedDocs + pendingDocs) : undefined,
         },
       ],
     },
