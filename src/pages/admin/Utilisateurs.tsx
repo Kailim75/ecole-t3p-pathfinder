@@ -265,31 +265,8 @@ export default function AdminUtilisateurs() {
     setActing(false);
   };
 
-  const openProfile = async (u: UserRow) => {
-    setProfileUser(u);
-    setProfileEmail(null);
-    setProfileEnrollments([]);
-    setProfileLoading(true);
-
-    const [enrollRes, emailRes] = await Promise.all([
-      supabase
-        .from("enrollments")
-        .select("id, status, created_at, formations(name, code)")
-        .eq("user_id", u.user_id)
-        .order("created_at", { ascending: false }),
-      supabase.rpc("get_user_email", { p_user_id: u.user_id }),
-    ]);
-
-    setProfileEmail((emailRes.data as string) ?? null);
-    const enrollments: UserEnrollment[] = (enrollRes.data ?? []).map((e: any) => ({
-      id: e.id,
-      status: e.status,
-      created_at: e.created_at,
-      formation_name: e.formations?.name ?? "",
-      formation_code: e.formations?.code ?? "",
-    }));
-    setProfileEnrollments(enrollments);
-    setProfileLoading(false);
+  const openProfile = (u: UserRow) => {
+    navigate(`/admin/utilisateurs/${u.user_id}`);
   };
 
   const handleDeleteUser = async () => {
