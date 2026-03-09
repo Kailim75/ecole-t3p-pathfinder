@@ -28,6 +28,7 @@ export default function ApprenantDocuments() {
   const { user } = useAuth();
   const [docs, setDocs] = useState<any[]>([]);
   const [templates, setTemplates] = useState<any[]>([]);
+  const [checklist, setChecklist] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
