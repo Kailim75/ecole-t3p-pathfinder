@@ -56,8 +56,8 @@ export default function FormateurApprenants() {
 
       const now = new Date();
       const list: Apprenant[] = (profiles ?? []).map((p) => {
-        const completed = progressMap.get(p.user_id) ?? 0;
-        const pct = Math.round((completed / totalCourses) * 100);
+        const prog = progressMap.get(p.user_id);
+        const pct = prog ? Math.round(prog.total / prog.count) : 0;
         const updatedAt = new Date(p.updated_at);
         const diffDays = Math.floor((now.getTime() - updatedAt.getTime()) / (1000 * 60 * 60 * 24));
         const lastSeen =
