@@ -12,7 +12,7 @@ import NotFound from "./pages/NotFound";
 
 // Apprenant pages
 import ApprenantDashboard from "./pages/apprenant/Dashboard";
-import ApprenantCours from "./pages/apprenant/Cours";
+
 import ApprenantModules from "./pages/apprenant/Modules";
 import ApprenantModulePlayer from "./pages/apprenant/ModulePlayer";
 import ApprenantExercices from "./pages/apprenant/Exercices";
@@ -35,7 +35,7 @@ import FormateurCorrections from "./pages/formateur/Corrections";
 // Admin pages
 import AdminDashboard from "./pages/admin/Dashboard";
 import AdminUtilisateurs from "./pages/admin/Utilisateurs";
-import AdminCours from "./pages/admin/Cours";
+
 import AdminStats from "./pages/admin/Stats";
 import AdminPromotions from "./pages/admin/Promotions";
 import AdminConfiguration from "./pages/admin/Configuration";
@@ -91,7 +91,7 @@ const App = () => (
             <Route element={<ProtectedRoute allowedRoles={["apprenant"]} />}>
               <Route element={<EnrollmentGuard />}>
                 <Route path="/apprenant" element={<ApprenantDashboard />} />
-                <Route path="/apprenant/cours" element={<Navigate to="/apprenant/modules" replace />} />
+                <Route path="/apprenant/cours" element={<Navigate to="/apprenant/modules" replace />} />  {/* legacy redirect kept for bookmarks */}
                 <Route path="/apprenant/modules" element={<ApprenantModules />} />
                 <Route path="/apprenant/modules/:moduleId" element={<ApprenantModulePlayer />} />
                 <Route path="/apprenant/exercices" element={<ApprenantExercices />} />
@@ -123,7 +123,7 @@ const App = () => (
             <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
               <Route path="/admin" element={<AdminDashboard />} />
               <Route path="/admin/utilisateurs" element={<AdminUtilisateurs />} />
-              <Route path="/admin/cours" element={<AdminCours />} />
+              <Route path="/admin/cours" element={<Navigate to="/admin/modules" replace />} />  {/* legacy redirect */}
               <Route path="/admin/stats" element={<AdminStats />} />
               <Route path="/admin/promotions" element={<AdminPromotions />} />
               <Route path="/admin/configuration" element={<AdminConfiguration />} />
