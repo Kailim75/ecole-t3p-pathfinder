@@ -275,8 +275,8 @@ export default function AdminConfiguration() {
                 </div>
                 <div className="grid grid-cols-3 gap-4 text-sm">
                   <div>
-                    <p className="text-muted-foreground text-xs">Cours</p>
-                    <p className="font-medium">{f.courses}</p>
+                    <p className="text-muted-foreground text-xs">Sous-modules</p>
+                    <p className="font-medium">{f.submodules}</p>
                   </div>
                   <div>
                     <p className="text-muted-foreground text-xs">Modules</p>
