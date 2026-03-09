@@ -10,6 +10,7 @@ export interface ChecklistItem {
   rejection_reason: string | null;
   org_id: string;
   storage_path: string | null;
+  submitted_at: string | null;
   requirement: {
     label: string;
     is_blocking: boolean;
