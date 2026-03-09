@@ -96,8 +96,7 @@ export default function AdminConfiguration() {
     });
 
     setFormations(formationConfigs);
-    setTotalQuestions((questions ?? []).length);
-    setTotalCourses((courses ?? []).length);
+    setTotalModules((modules ?? []).length);
     setTotalFlashcards((flashcards ?? []).length);
     setTotalSubmodules((submodules ?? []).length);
 
