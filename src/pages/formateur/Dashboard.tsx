@@ -86,8 +86,8 @@ export default function FormateurDashboard() {
         .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
         .slice(0, 5)
         .map((p) => {
-          const completed = progressMap.get(p.user_id) ?? 0;
-          const pct = Math.round((completed / totalCourses) * 100);
+          const prog = progressMap.get(p.user_id);
+          const pct = prog ? Math.round(prog.total / prog.count) : 0;
           const updatedAt = new Date(p.updated_at);
           const now = new Date();
           const diffDays = Math.floor((now.getTime() - updatedAt.getTime()) / (1000 * 60 * 60 * 24));
