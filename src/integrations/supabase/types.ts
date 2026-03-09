@@ -518,55 +518,6 @@ export type Database = {
           },
         ]
       }
-      course_progress: {
-        Row: {
-          completed: boolean
-          completed_at: string | null
-          course_id: string
-          enrollment_id: string | null
-          id: string
-          user_id: string
-        }
-        Insert: {
-          completed?: boolean
-          completed_at?: string | null
-          course_id: string
-          enrollment_id?: string | null
-          id?: string
-          user_id: string
-        }
-        Update: {
-          completed?: boolean
-          completed_at?: string | null
-          course_id?: string
-          enrollment_id?: string | null
-          id?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "course_progress_course_id_fkey"
-            columns: ["course_id"]
-            isOneToOne: false
-            referencedRelation: "courses"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "course_progress_enrollment_id_fkey"
-            columns: ["enrollment_id"]
-            isOneToOne: false
-            referencedRelation: "enrollments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "course_progress_enrollment_id_fkey"
-            columns: ["enrollment_id"]
-            isOneToOne: false
-            referencedRelation: "v_learner_progress"
-            referencedColumns: ["enrollment_id"]
-          },
-        ]
-      }
       course_resources: {
         Row: {
           cohort_id: string | null
@@ -632,63 +583,6 @@ export type Database = {
             columns: ["submodule_id"]
             isOneToOne: false
             referencedRelation: "submodules"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      courses: {
-        Row: {
-          created_at: string
-          description: string | null
-          formation_type: Database["public"]["Enums"]["formation_type"]
-          id: string
-          module: string
-          module_id: string | null
-          org_id: string | null
-          pdf_url: string | null
-          sort_order: number
-          title: string
-          video_url: string | null
-        }
-        Insert: {
-          created_at?: string
-          description?: string | null
-          formation_type: Database["public"]["Enums"]["formation_type"]
-          id?: string
-          module: string
-          module_id?: string | null
-          org_id?: string | null
-          pdf_url?: string | null
-          sort_order?: number
-          title: string
-          video_url?: string | null
-        }
-        Update: {
-          created_at?: string
-          description?: string | null
-          formation_type?: Database["public"]["Enums"]["formation_type"]
-          id?: string
-          module?: string
-          module_id?: string | null
-          org_id?: string | null
-          pdf_url?: string | null
-          sort_order?: number
-          title?: string
-          video_url?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "courses_module_id_fkey"
-            columns: ["module_id"]
-            isOneToOne: false
-            referencedRelation: "modules"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "courses_org_id_fkey"
-            columns: ["org_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -1516,7 +1410,6 @@ export type Database = {
       }
       exercises: {
         Row: {
-          course_id: string | null
           created_at: string
           description: string | null
           due_date: string | null
@@ -1525,7 +1418,6 @@ export type Database = {
           title: string
         }
         Insert: {
-          course_id?: string | null
           created_at?: string
           description?: string | null
           due_date?: string | null
@@ -1534,7 +1426,6 @@ export type Database = {
           title: string
         }
         Update: {
-          course_id?: string | null
           created_at?: string
           description?: string | null
           due_date?: string | null
@@ -1543,13 +1434,6 @@ export type Database = {
           title?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "exercises_course_id_fkey"
-            columns: ["course_id"]
-            isOneToOne: false
-            referencedRelation: "courses"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "exercises_org_id_fkey"
             columns: ["org_id"]
@@ -3542,7 +3426,6 @@ export type Database = {
         Args: { p_role?: string; p_user_id: string }
         Returns: Json
       }
-      backfill_courses_module_id: { Args: never; Returns: Json }
       check_and_issue_certificate: {
         Args: { p_enrollment_id: string }
         Returns: Json
