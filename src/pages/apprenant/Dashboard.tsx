@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { useStreak, useReadiness, useNextActions, useEvaluateBadges } from "@/hooks/useGamification";
+import NextActionBanner from "@/components/apprenant/NextActionBanner";
 
 export default function ApprenantDashboard() {
   const { user } = useAuth();
