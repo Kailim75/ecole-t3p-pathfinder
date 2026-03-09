@@ -65,21 +65,20 @@ export default function FormateurDashboard() {
         setAvgGrade(Math.round(avg * 10) / 10);
       }
 
-      // Course progress per student
-      const { data: progress } = await supabase
-        .from("course_progress")
-        .select("user_id, completed");
+      // Module progress per student (canonical model)
+      const { data: moduleProgress } = await supabase
+        .from("module_progress")
+        .select("enrollment_id, progress_percent, enrollment:enrollments(user_id)");
 
-      const { data: courses } = await supabase
-        .from("courses")
-        .select("id");
-      const totalCourses = courses?.length ?? 1;
-
-      const progressMap = new Map<string, number>();
-      (progress ?? []).forEach((p) => {
-        if (p.completed) {
-          progressMap.set(p.user_id, (progressMap.get(p.user_id) ?? 0) + 1);
-        }
+      // Aggregate average progress_percent per user
+      const progressMap = new Map<string, { total: number; count: number }>();
+      (moduleProgress ?? []).forEach((mp: any) => {
+        const uid = mp.enrollment?.user_id;
+        if (!uid) return;
+        const existing = progressMap.get(uid) ?? { total: 0, count: 0 };
+        existing.total += mp.progress_percent ?? 0;
+        existing.count += 1;
+        progressMap.set(uid, existing);
       });
 
       // Build recent students
