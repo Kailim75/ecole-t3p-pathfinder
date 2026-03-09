@@ -38,7 +38,7 @@ export default function AdminConfiguration() {
   const [formations, setFormations] = useState<FormationConfig[]>([]);
   const [userStats, setUserStats] = useState<UserStats[]>([]);
   const [totalQuestions, setTotalQuestions] = useState(0);
-  const [totalCourses, setTotalCourses] = useState(0);
+  const [totalModules, setTotalModules] = useState(0);
   const [totalFlashcards, setTotalFlashcards] = useState(0);
   const [totalSubmodules, setTotalSubmodules] = useState(0);
 
