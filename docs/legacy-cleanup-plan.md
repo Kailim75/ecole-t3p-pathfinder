@@ -1,4 +1,4 @@
-# Plan de nettoyage legacy — Phase 2 terminée
+# Plan de nettoyage legacy — Terminé ✅
 
 > Dernière mise à jour : 2026-03-09
 
@@ -8,84 +8,33 @@
 |---|---|
 | Phase 1 — Suppression composants legacy | ✅ Terminée |
 | Phase 2 — Migration dépendances applicatives | ✅ Terminée |
-| Phase 3 — Suppression BD | ⏳ Prête à exécuter |
+| Phase 3 — Suppression BD | ✅ Terminée |
 
 ---
 
-## Phase 2 — Migrations exécutées
+## Phase 3 — Objets supprimés
 
-| Fichier | Avant (legacy) | Après (canonique) |
+| Objet | Type | Données |
 |---|---|---|
-| `formateur/Dashboard.tsx` | `courses` + `course_progress` | `module_progress` + `enrollments` join |
-| `formateur/Apprenants.tsx` | `courses` + `course_progress` | `module_progress` + `enrollments` join |
-| `admin/Configuration.tsx` | `courses.select("id, formation_type")` | `modules.select("id, module_type, is_published")` |
-| `useGamification.ts` | `courses` + `course_progress` (badge explorateur) | `formation_modules` + `module_progress` + `enrollments` |
+| `courses` | Table | 0 lignes |
+| `course_progress` | Table | 0 lignes |
+| `exercises.course_id` | Colonne + FK | 0 valeurs |
+| `backfill_courses_module_id()` | Fonction | Migration helper obsolète |
+| 7 politiques RLS | Policies | Auto-supprimées avec les tables |
 
-## Dépendances legacy restantes
+## Objets conservés
 
-### Code applicatif : **ZÉRO** ✅
+| Objet | Raison |
+|---|---|
+| `exercises` | Table active (colonne `course_id` retirée) |
+| `document_templates.title/html_body/status` | Colonnes legacy encore synchronisées dans `DocTemplatesTab.tsx` |
+| Routes redirect `/apprenant/cours` → `/apprenant/modules` | Bookmarks utilisateurs (supprimable J+30) |
+| Routes redirect `/admin/cours` → `/admin/modules` | Bookmarks utilisateurs (supprimable J+30) |
 
-Aucun fichier `.tsx` ou `.ts` ne référence plus `courses` ni `course_progress` (hors `types.ts` auto-généré).
+## Vérifications post-déploiement
 
-### Redirects conservés (bookmarks)
-
-| Route | Vers | Supprimable à |
-|---|---|---|
-| `/apprenant/cours` | `/apprenant/modules` | J+30 |
-| `/admin/cours` | `/admin/modules` | J+30 |
-
-### Tables BD encore présentes (inutilisées)
-
-| Table | Dépendances code | Dépendances BD |
-|---|---|---|
-| `courses` | ❌ Aucune | FK: `exercises.course_id`, `course_progress.course_id`, `courses.module_id` |
-| `course_progress` | ❌ Aucune | FK: `course_progress.course_id`, `course_progress.enrollment_id` |
-
-### Colonnes legacy `document_templates`
-
-| Colonne | Encore sync dans | Supprimable quand |
-|---|---|---|
-| `title` | `DocTemplatesTab.tsx` | Quand front utilise uniquement `name` |
-| `html_body` | `DocTemplatesTab.tsx` | Quand front utilise uniquement `template_body` |
-| `status` | `DocTemplatesTab.tsx` | Quand front utilise uniquement `is_active` |
-
----
-
-## Phase 3 — Plan de suppression BD sécurisé
-
-### Prérequis
-
-- [x] Aucun code applicatif ne référence `courses` ou `course_progress`
-- [ ] Vérifier qu'aucune edge function ne requête ces tables
-- [ ] Archiver les données si nécessaire (export CSV ou copie)
-- [ ] Vérifier les données en environnement Live avant publication
-
-### Ordre d'exécution
-
-```sql
--- Étape 1 : Retirer FK vers courses
-ALTER TABLE course_progress DROP CONSTRAINT IF EXISTS course_progress_course_id_fkey;
-ALTER TABLE course_progress DROP CONSTRAINT IF EXISTS course_progress_enrollment_id_fkey;
-ALTER TABLE exercises DROP CONSTRAINT IF EXISTS exercises_course_id_fkey;
-
--- Étape 2 : Supprimer course_progress (plus aucun usage)
-DROP TABLE IF EXISTS course_progress;
-
--- Étape 3 : Rendre exercises.course_id nullable orphelin (ou le supprimer)
--- ALTER TABLE exercises DROP COLUMN IF EXISTS course_id;
-
--- Étape 4 : Supprimer courses
--- DROP TABLE IF EXISTS courses;
--- ⚠️ Seulement après confirmation que exercises.course_id est retiré
-
--- Étape 5 (optionnel) : Nettoyer colonnes legacy document_templates
--- ALTER TABLE document_templates DROP COLUMN IF EXISTS title;
--- ALTER TABLE document_templates DROP COLUMN IF EXISTS html_body;  
--- ALTER TABLE document_templates DROP COLUMN IF EXISTS status;
-```
-
-### Risques
-
-- `exercises.course_id` : colonne nullable, FK active → doit être supprimée avant `DROP TABLE courses`
-- Données historiques : exporter avant suppression si nécessaire
-- Environnement Live : vérifier présence de données avant publication du schéma
+- [ ] Confirmer que les pages formateur/Dashboard et formateur/Apprenants fonctionnent
+- [ ] Confirmer que admin/Configuration affiche les stats modules
+- [ ] Confirmer que le badge explorateur (useGamification) se débloque correctement
+- [ ] Confirmer que la page admin/Documents fonctionne normalement
+- [ ] Vérifier l'absence d'erreurs console liées à `courses` ou `course_progress`
