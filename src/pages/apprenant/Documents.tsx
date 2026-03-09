@@ -34,12 +34,18 @@ export default function ApprenantDocuments() {
   useEffect(() => {
     if (!user) return;
     const fetch = async () => {
-      const [{ data: d }, { data: t }] = await Promise.all([
+      const [{ data: d }, { data: t }, { data: c }] = await Promise.all([
         supabase.from("documents").select("*").eq("user_id", user.id).order("created_at", { ascending: false }),
         supabase.from("document_templates").select("id, title, key"),
+        supabase.from("learner_doc_checklist")
+          .select(`
+            id, status, rejection_reason,
+            requirement:formation_doc_requirements(label, is_blocking)
+          `)
       ]);
       setDocs((d as any[]) ?? []);
       setTemplates((t as any[]) ?? []);
+      setChecklist((c as any[]) ?? []);
       setLoading(false);
     };
     fetch();
