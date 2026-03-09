@@ -33,6 +33,7 @@ const COMPACT_KEY = "sidebar_compact";
 export function useSidebarSections(): SidebarSection[] {
   const unreadCount = useUnreadNotifications();
   const failedDocs = useFailedDocJobsCount();
+  const pendingDocs = usePendingChecklistCount();
 
   return [
     {
