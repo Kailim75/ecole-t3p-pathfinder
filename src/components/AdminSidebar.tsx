@@ -9,7 +9,7 @@ import {
   Car, LogOut, BookOpen, FileText, FolderOpen, Palette,
   LayoutDashboard, Users, BarChart3, Bell, GraduationCap,
   ClipboardList, Calendar, CheckSquare, Star, Building2,
-  ChevronDown, ChevronRight, PanelLeftClose, PanelLeft, Route,
+  ChevronDown, ChevronRight, PanelLeftClose, PanelLeft,
   Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -56,15 +56,8 @@ export function useSidebarSections(): SidebarSection[] {
       title: "Pédagogie",
       defaultOpen: true,
       items: [
-        {
-          label: "Parcours",
-          href: "#parcours",
-          icon: <Route className="w-5 h-5 shrink-0" />,
-          children: [
-            { label: "Modules", href: "/admin/modules", icon: <BookOpen className="w-5 h-5 shrink-0" /> },
-            { label: "Leçons", href: "/admin/lecons", icon: <FileText className="w-5 h-5 shrink-0" /> },
-          ],
-        },
+        { label: "Modules", href: "/admin/modules", icon: <BookOpen className="w-5 h-5 shrink-0" /> },
+        { label: "Éditeur de cours", href: "/admin/lecons", icon: <FileText className="w-5 h-5 shrink-0" /> },
         { label: "Import IA", href: "/admin/import", icon: <Sparkles className="w-5 h-5 shrink-0" /> },
         { label: "Positionnement", href: "/admin/positionnement", icon: <ClipboardList className="w-5 h-5 shrink-0" /> },
         { label: "Évaluations", href: "/admin/evaluations", icon: <Star className="w-5 h-5 shrink-0" /> },
