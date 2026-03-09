@@ -73,6 +73,7 @@ interface FormationItem {
 
 export default function AdminUtilisateurs() {
   const { orgId, session } = useAuth();
+  const navigate = useNavigate();
   const [users, setUsers] = useState<UserRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
