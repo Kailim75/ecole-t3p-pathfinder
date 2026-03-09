@@ -357,23 +357,42 @@ export function useEvaluateBadges() {
         { key: "perseverant", condition: errReviews >= 5 },
       ];
 
-      // Explorer badge
+      // Explorer badge — uses canonical modules + module_progress
       const { data: profile } = await supabase
         .from("profiles").select("formation_type").eq("user_id", user.id).maybeSingle();
       if (profile?.formation_type) {
-        const { data: modules } = await supabase
-          .from("courses").select("module").eq("formation_type", profile.formation_type);
-        const uniqueModules = new Set((modules ?? []).map((m: any) => m.module));
-        if (uniqueModules.size > 0) {
-          const attemptModules = new Set(allAttempts.map((a: any) => a.module).filter(Boolean));
-          const { data: courseProgress } = await supabase
-            .from("course_progress").select("course_id").eq("user_id", user.id);
-          if (courseProgress && courseProgress.length > 0) {
-            const { data: courses } = await supabase
-              .from("courses").select("module").in("id", courseProgress.map((cp: any) => cp.course_id));
-            (courses ?? []).forEach((c: any) => attemptModules.add(c.module));
+        // Get user's enrollment to find their modules
+        const { data: enrollment } = await supabase
+          .from("enrollments").select("id").eq("user_id", user.id).limit(1).maybeSingle();
+
+        if (enrollment) {
+          // Get all required modules for the enrollment via formation_modules
+          const { data: fmLinks } = await supabase
+            .from("formation_modules")
+            .select("module_id")
+            .eq("formation_id", (await supabase.from("enrollments").select("formation_id").eq("id", enrollment.id).single()).data?.formation_id ?? "");
+
+          const requiredModuleIds = new Set((fmLinks ?? []).map((fm: any) => fm.module_id));
+
+          if (requiredModuleIds.size > 0) {
+            // Get progress for those modules
+            const { data: modProgress } = await supabase
+              .from("module_progress")
+              .select("module_id, progress_percent")
+              .eq("enrollment_id", enrollment.id);
+
+            const visitedModules = new Set(
+              (modProgress ?? []).filter((mp: any) => (mp.progress_percent ?? 0) > 0).map((mp: any) => mp.module_id)
+            );
+
+            // Also count modules covered by quiz attempts
+            const attemptModules = new Set(allAttempts.map((a: any) => a.module).filter(Boolean));
+
+            badgesToCheck.push({
+              key: "explorateur",
+              condition: [...requiredModuleIds].every((mid) => visitedModules.has(mid)) || attemptModules.size >= requiredModuleIds.size,
+            });
           }
-          badgesToCheck.push({ key: "explorateur", condition: [...uniqueModules].every((m) => attemptModules.has(m)) });
         }
       }
 

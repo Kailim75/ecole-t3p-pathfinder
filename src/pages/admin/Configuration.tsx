@@ -23,7 +23,7 @@ interface FormationConfig {
   enabled: boolean;
   modules: number;
   questions: number;
-  courses: number;
+  submodules: number;
 }
 
 interface UserStats {
@@ -38,7 +38,7 @@ export default function AdminConfiguration() {
   const [formations, setFormations] = useState<FormationConfig[]>([]);
   const [userStats, setUserStats] = useState<UserStats[]>([]);
   const [totalQuestions, setTotalQuestions] = useState(0);
-  const [totalCourses, setTotalCourses] = useState(0);
+  const [totalModules, setTotalModules] = useState(0);
   const [totalFlashcards, setTotalFlashcards] = useState(0);
   const [totalSubmodules, setTotalSubmodules] = useState(0);
 
@@ -52,13 +52,13 @@ export default function AdminConfiguration() {
 
     // Fetch counts per formation type
     const [
-      { data: courses },
+      { data: modules },
       { data: questions },
       { data: flashcards },
       { data: submodules },
       { data: roles },
     ] = await Promise.all([
-      supabase.from("courses").select("id, formation_type"),
+      supabase.from("modules").select("id, module_type, is_published"),
       supabase.from("qcm_questions").select("id, exam_id"),
       supabase.from("flashcards").select("id, formation_type"),
       supabase.from("submodules").select("id, formation_type, module"),
@@ -78,26 +78,25 @@ export default function AdminConfiguration() {
     (exams ?? []).forEach(e => examFormationMap.set(e.id, e.formation_type));
 
     const formationConfigs: FormationConfig[] = formationTypes.map(ft => {
-      const ftCourses = (courses ?? []).filter(c => c.formation_type === ft).length;
+      const ftSubmodules = (submodules ?? []).filter(s => s.formation_type === ft);
       const ftQuestions = (questions ?? []).filter(q => {
         const examFt = examFormationMap.get(q.exam_id);
         return examFt === ft;
       }).length;
-      const ftModules = new Set((submodules ?? []).filter(s => s.formation_type === ft).map(s => s.module)).size;
+      const ftModules = new Set(ftSubmodules.map(s => s.module)).size;
 
       return {
         type: ft,
         label: formationLabels[ft],
-        enabled: ftCourses > 0 || ftQuestions > 0,
+        enabled: ftSubmodules.length > 0 || ftQuestions > 0,
         modules: ftModules,
         questions: ftQuestions,
-        courses: ftCourses,
+        submodules: ftSubmodules.length,
       };
     });
 
     setFormations(formationConfigs);
-    setTotalQuestions((questions ?? []).length);
-    setTotalCourses((courses ?? []).length);
+    setTotalModules((modules ?? []).length);
     setTotalFlashcards((flashcards ?? []).length);
     setTotalSubmodules((submodules ?? []).length);
 
@@ -180,8 +179,8 @@ export default function AdminConfiguration() {
                   <BookOpen className="w-5 h-5 text-primary" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold">{totalCourses}</p>
-                  <p className="text-xs text-muted-foreground">Cours</p>
+                  <p className="text-2xl font-bold">{totalModules}</p>
+                  <p className="text-xs text-muted-foreground">Modules</p>
                 </div>
               </div>
             </CardContent>
@@ -276,8 +275,8 @@ export default function AdminConfiguration() {
                 </div>
                 <div className="grid grid-cols-3 gap-4 text-sm">
                   <div>
-                    <p className="text-muted-foreground text-xs">Cours</p>
-                    <p className="font-medium">{f.courses}</p>
+                    <p className="text-muted-foreground text-xs">Sous-modules</p>
+                    <p className="font-medium">{f.submodules}</p>
                   </div>
                   <div>
                     <p className="text-muted-foreground text-xs">Modules</p>
