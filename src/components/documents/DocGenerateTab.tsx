@@ -2,15 +2,15 @@ import { useEffect, useState, useMemo, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
-import { FileText, Users, User, Loader2, RefreshCw, RotateCcw } from "lucide-react";
+import { FileText, Users, User, Loader2, RefreshCw, RotateCcw, Wand2, Clock, Inbox } from "lucide-react";
 import {
-  createGenerationJob, autoFailStaleJobs, retryJob, tplName,
+  createGenerationJob, autoFailStaleJobs, retryJob,
 } from "@/lib/document-generation";
 import MissingFieldsModal from "./MissingFieldsModal";
 import JobStatusFilters from "./JobStatusFilters";
@@ -23,10 +23,10 @@ const jobStatusLabels: Record<string, string> = {
   queued: "En attente", processing: "En cours", generated: "Généré", failed: "Échec",
 };
 const jobStatusColors: Record<string, string> = {
-  queued: "bg-warning/10 text-warning border-warning/20",
-  processing: "bg-info/10 text-info border-info/20",
-  generated: "bg-success/10 text-success border-success/20",
-  failed: "bg-destructive/10 text-destructive border-destructive/20",
+  queued: "bg-warning/10 text-warning border-warning/30",
+  processing: "bg-info/10 text-info border-info/30",
+  generated: "bg-success/10 text-success border-success/30",
+  failed: "bg-destructive/10 text-destructive border-destructive/30",
 };
 
 export default function DocGenerateTab() {
@@ -37,7 +37,6 @@ export default function DocGenerateTab() {
   const [jobs, setJobs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [orgId, setOrgId] = useState("");
-
   const [selectedTemplate, setSelectedTemplate] = useState("");
   const [mode, setMode] = useState<"individual" | "batch">("individual");
   const [selectedUser, setSelectedUser] = useState("");
@@ -46,7 +45,6 @@ export default function DocGenerateTab() {
   const [progress, setProgress] = useState(0);
   const [sendAfter, setSendAfter] = useState(false);
   const [jobFilter, setJobFilter] = useState("all");
-
   const [missingOpen, setMissingOpen] = useState(false);
   const [missingFields, setMissingFields] = useState<string[]>([]);
   const [pendingInput, setPendingInput] = useState<any>(null);
@@ -160,113 +158,180 @@ export default function DocGenerateTab() {
     fetchAll();
   };
 
-  if (loading) return <div className="space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16" />)}</div>;
+  if (loading) return (
+    <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
+      <div className="lg:col-span-2 space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-14 rounded-lg" />)}</div>
+      <div className="lg:col-span-3 space-y-3">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-12 rounded-lg" />)}</div>
+    </div>
+  );
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader className="pb-3"><CardTitle className="text-base">Générer des documents</CardTitle></CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <p className="text-sm font-medium mb-1.5">Template</p>
-            <Select value={selectedTemplate} onValueChange={setSelectedTemplate}>
-              <SelectTrigger><SelectValue placeholder="Choisir un template..." /></SelectTrigger>
-              <SelectContent>
-                {templates.map(t => <SelectItem key={t.id} value={t.id}>{t.name || t.title} ({t.key})</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex gap-2">
-            <Button variant={mode === "individual" ? "default" : "outline"} size="sm" onClick={() => setMode("individual")}>
-              <User className="w-4 h-4 mr-1" />Individuel
-            </Button>
-            <Button variant={mode === "batch" ? "default" : "outline"} size="sm" onClick={() => setMode("batch")}>
-              <Users className="w-4 h-4 mr-1" />Par cohorte
-            </Button>
-          </div>
-          {mode === "individual" ? (
+    <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
+      {/* Left: Generation panel */}
+      <div className="lg:col-span-2">
+        <Card className="shadow-sm">
+          <CardHeader className="pb-3 space-y-1">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
+                <Wand2 className="w-3.5 h-3.5 text-primary" />
+              </div>
+              <CardTitle className="text-sm font-semibold">Générer un document</CardTitle>
+            </div>
+            <CardDescription className="text-xs">Sélectionnez un template et une cible</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {/* Template Select */}
             <div>
-              <p className="text-sm font-medium mb-1.5">Apprenant</p>
-              <Select value={selectedUser} onValueChange={setSelectedUser}>
-                <SelectTrigger><SelectValue placeholder="Choisir..." /></SelectTrigger>
+              <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Template</label>
+              <Select value={selectedTemplate} onValueChange={setSelectedTemplate}>
+                <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Choisir un template..." /></SelectTrigger>
                 <SelectContent>
-                  {profiles.map(p => (
-                    <SelectItem key={p.user_id} value={p.user_id}>
-                      {p.first_name} {p.last_name} {p.formation_type ? `(${p.formation_type.toUpperCase()})` : ""}
-                    </SelectItem>
-                  ))}
+                  {templates.map(t => <SelectItem key={t.id} value={t.id}>{t.name || t.title} <span className="text-muted-foreground">({t.key})</span></SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
-          ) : (
-            <div>
-              <p className="text-sm font-medium mb-1.5">Cohorte</p>
-              <Select value={selectedCohort} onValueChange={setSelectedCohort}>
-                <SelectTrigger><SelectValue placeholder="Choisir..." /></SelectTrigger>
-                <SelectContent>
-                  {cohorts.map(c => <SelectItem key={c.id} value={c.id}>{c.name} ({c.formation_type.toUpperCase()})</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-          <div className="flex items-center gap-2">
-            <input type="checkbox" id="send-after" checked={sendAfter} onChange={e => setSendAfter(e.target.checked)} className="rounded" />
-            <label htmlFor="send-after" className="text-sm">Envoyer notification après génération</label>
-          </div>
-          {generating && (
-            <div className="space-y-2">
-              <Progress value={progress} className="h-2" />
-              <p className="text-xs text-muted-foreground">{progress}%</p>
-            </div>
-          )}
-          <Button onClick={handleGenerate} disabled={generating || !selectedTemplate}>
-            {generating ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <FileText className="w-4 h-4 mr-1" />}
-            Générer
-          </Button>
-        </CardContent>
-      </Card>
 
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base">Historique des jobs</CardTitle>
-            <div className="flex gap-2">
-              {failedCount > 0 && (
-                <Button size="sm" variant="outline" onClick={handleRetryAll}>
-                  <RotateCcw className="w-4 h-4 mr-1" />Relancer ({failedCount})
-                </Button>
-              )}
-              <Button size="sm" variant="ghost" onClick={fetchAll}><RefreshCw className="w-4 h-4" /></Button>
+            {/* Mode Toggle */}
+            <div className="flex gap-1.5 p-1 bg-muted rounded-lg">
+              <button
+                onClick={() => setMode("individual")}
+                className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${mode === "individual" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                <User className="w-3.5 h-3.5" />Individuel
+              </button>
+              <button
+                onClick={() => setMode("batch")}
+                className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${mode === "batch" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                <Users className="w-3.5 h-3.5" />Cohorte
+              </button>
             </div>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <JobStatusFilters value={jobFilter} onChange={setJobFilter} counts={jobCounts} />
-          {filteredJobs.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">Aucun job</p>
-          ) : (
-            <div className="space-y-2 max-h-[400px] overflow-y-auto">
-              {filteredJobs.map(j => (
-                <div key={j.id} className="flex items-center justify-between p-3 border rounded-lg">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className={jobStatusColors[j.status] ?? ""}>{jobStatusLabels[j.status] ?? j.status}</Badge>
-                      <span className="text-xs text-muted-foreground">{new Date(j.created_at).toLocaleString("fr-FR")}</span>
-                      {j.retry_count > 0 && <span className="text-xs text-muted-foreground">({j.retry_count} retry)</span>}
-                    </div>
-                    {j.error_message && <p className="text-xs text-destructive mt-1">{j.error_message}</p>}
-                  </div>
-                  {j.status === "failed" && (
-                    <Button size="sm" variant="ghost" onClick={async () => { await retryJob(j.id); fetchAll(); }}>
-                      <RotateCcw className="w-3.5 h-3.5" />
-                    </Button>
-                  )}
+
+            {/* Target Select */}
+            {mode === "individual" ? (
+              <div>
+                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Apprenant</label>
+                <Select value={selectedUser} onValueChange={setSelectedUser}>
+                  <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Choisir..." /></SelectTrigger>
+                  <SelectContent>
+                    {profiles.map(p => (
+                      <SelectItem key={p.user_id} value={p.user_id}>
+                        {p.first_name} {p.last_name} {p.formation_type ? `(${p.formation_type.toUpperCase()})` : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : (
+              <div>
+                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Cohorte</label>
+                <Select value={selectedCohort} onValueChange={setSelectedCohort}>
+                  <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Choisir..." /></SelectTrigger>
+                  <SelectContent>
+                    {cohorts.map(c => <SelectItem key={c.id} value={c.id}>{c.name} ({c.formation_type.toUpperCase()})</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {/* Options */}
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={sendAfter} onChange={e => setSendAfter(e.target.checked)} className="rounded border-border" />
+              <span className="text-xs text-muted-foreground">Notifier après génération</span>
+            </label>
+
+            {/* Progress */}
+            {generating && (
+              <div className="space-y-1.5">
+                <Progress value={progress} className="h-1.5" />
+                <p className="text-[10px] text-muted-foreground text-right">{progress}%</p>
+              </div>
+            )}
+
+            {/* Generate Button */}
+            <Button onClick={handleGenerate} disabled={generating || !selectedTemplate} className="w-full h-9 text-sm">
+              {generating ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Wand2 className="w-4 h-4 mr-1.5" />}
+              Générer
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Right: Jobs history */}
+      <div className="lg:col-span-3">
+        <Card className="shadow-sm h-full">
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-accent flex items-center justify-center">
+                  <Clock className="w-3.5 h-3.5 text-accent-foreground" />
                 </div>
-              ))}
+                <div>
+                  <CardTitle className="text-sm font-semibold">Jobs récents</CardTitle>
+                  <p className="text-xs text-muted-foreground">{jobs.length} job(s) • {failedCount} échec(s)</p>
+                </div>
+              </div>
+              <div className="flex gap-1.5">
+                {failedCount > 0 && (
+                  <Button size="sm" variant="outline" onClick={handleRetryAll} className="h-7 text-xs px-2.5">
+                    <RotateCcw className="w-3 h-3 mr-1" />Relancer tout
+                  </Button>
+                )}
+                <Button size="sm" variant="ghost" onClick={fetchAll} className="h-7 w-7 p-0">
+                  <RefreshCw className="w-3.5 h-3.5" />
+                </Button>
+              </div>
             </div>
-          )}
-        </CardContent>
-      </Card>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <JobStatusFilters value={jobFilter} onChange={setJobFilter} counts={jobCounts} />
+            {filteredJobs.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-10 text-center">
+                <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center mb-3">
+                  <Inbox className="w-5 h-5 text-muted-foreground" />
+                </div>
+                <p className="text-sm font-medium text-muted-foreground">Aucun job à afficher</p>
+                <p className="text-xs text-muted-foreground/70 mt-0.5">Lancez une génération pour voir l'historique</p>
+              </div>
+            ) : (
+              <div className="space-y-1.5 max-h-[420px] overflow-y-auto pr-1">
+                {filteredJobs.map(j => (
+                  <div key={j.id} className="flex items-center justify-between p-2.5 rounded-lg border bg-card hover:bg-accent/30 transition-colors group">
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                      <div className={`w-1.5 h-8 rounded-full shrink-0 ${
+                        j.status === "generated" ? "bg-success" :
+                        j.status === "failed" ? "bg-destructive" :
+                        j.status === "processing" ? "bg-info" : "bg-warning"
+                      }`} />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline" className={`text-[10px] px-1.5 py-0 h-5 font-medium ${jobStatusColors[j.status] ?? ""}`}>
+                            {jobStatusLabels[j.status] ?? j.status}
+                          </Badge>
+                          <span className="text-[11px] text-muted-foreground tabular-nums">
+                            {new Date(j.created_at).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                          </span>
+                          {j.retry_count > 0 && (
+                            <span className="text-[10px] text-muted-foreground/60">retry ×{j.retry_count}</span>
+                          )}
+                        </div>
+                        {j.error_message && (
+                          <p className="text-[11px] text-destructive mt-0.5 truncate max-w-[300px]">{j.error_message}</p>
+                        )}
+                      </div>
+                    </div>
+                    {j.status === "failed" && (
+                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0 opacity-0 group-hover:opacity-100 transition-opacity" onClick={async () => { await retryJob(j.id); fetchAll(); }}>
+                        <RotateCcw className="w-3.5 h-3.5" />
+                      </Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
 
       <MissingFieldsModal open={missingOpen} onOpenChange={setMissingOpen} missingFields={missingFields} isAdmin={true} onForceGenerate={handleForceGenerate} />
     </div>
