@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
 import { useFailedDocJobsCount } from "@/hooks/useFailedDocJobsCount";
+import { usePendingChecklistCount } from "@/hooks/usePendingChecklistCount";
 import {
   Car, LogOut, BookOpen, FileText, FolderOpen, Palette,
   LayoutDashboard, Users, BarChart3, Bell, GraduationCap,

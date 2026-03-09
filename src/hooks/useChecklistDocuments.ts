@@ -29,7 +29,7 @@ export function useChecklistDocuments() {
     const { data, error } = await supabase
       .from("learner_doc_checklist")
       .select(`
-        id, status, rejection_reason, org_id, storage_path,
+        id, status, rejection_reason, org_id, storage_path, submitted_at,
         requirement:formation_doc_requirements(label, is_blocking)
       `)
       .order("created_at", { ascending: true });

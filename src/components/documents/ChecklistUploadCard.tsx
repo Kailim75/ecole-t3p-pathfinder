@@ -78,10 +78,15 @@ export function ChecklistUploadCard({ item, uploading, onUpload }: Props) {
               <Badge variant="outline" className={config.badgeClass}>
                 {config.label}
               </Badge>
+              {item.submitted_at && item.status !== "pending" && (
+                <span className="text-[11px] text-muted-foreground">
+                  Envoyé le {new Date(item.submitted_at).toLocaleDateString("fr-FR")}
+                </span>
+              )}
             </div>
             {item.status === "rejected" && item.rejection_reason && (
               <p className="text-xs text-destructive mt-2 bg-destructive/10 p-2 rounded">
-                Motif : {item.rejection_reason}
+                Motif du rejet : {item.rejection_reason}
               </p>
             )}
           </div>
