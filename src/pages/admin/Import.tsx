@@ -229,7 +229,7 @@ export default function AdminImport() {
           question: row.question, prompt: row.question, explanation: row.explanation || null,
           options: [row.choice_a, row.choice_b, row.choice_c, row.choice_d].filter(Boolean),
           correct_answer: 0, // legacy field, actual correctness in qcm_choices
-          status: "active",
+          status: "published",
         } as any).select("id").single();
         if (qErr) { console.error(qErr); continue; }
 

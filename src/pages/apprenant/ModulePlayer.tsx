@@ -96,16 +96,18 @@ export default function ModulePlayer() {
       }
 
       // Quiz
-      const { data: quizData } = await supabase.from("qcm_quizzes" as any).select("id, title, pass_score").eq("module_id", moduleId).eq("is_published", true).limit(1).maybeSingle();
+      // qcm_quizzes not in generated types — cast through unknown
+      const { data: quizData } = await (supabase.from("qcm_quizzes" as any) as any).select("id, title, pass_score").eq("module_id", moduleId).eq("is_published", true).limit(1).maybeSingle() as { data: { id: string; title: string; pass_score: number } | null };
       if (quizData) {
         const { count: qCount } = await supabase.from("qcm_questions").select("id", { count: "exact", head: true }).eq("module_id", moduleId).eq("status", "published");
-        const { data: attempts } = await supabase.from("qcm_attempts" as any).select("id, score").eq("quiz_id", (quizData as any).id).eq("user_id", user.id).not("completed_at", "is", null);
-        const scores = (attempts ?? []).map((a: any) => a.score).filter((s: any) => s !== null);
+        // qcm_attempts uses exam_id to store quiz_id (by design via start_qcm_attempt RPC)
+        const { data: attempts } = await supabase.from("qcm_attempts").select("id, score").eq("exam_id", quizData.id).eq("user_id", user.id).not("completed_at", "is", null);
+        const scores = (attempts ?? []).map(a => a.score).filter((s): s is number => s !== null);
         setQuiz({
-          id: (quizData as any).id,
-          title: (quizData as any).title,
+          id: quizData.id,
+          title: quizData.title,
           question_count: qCount ?? 0,
-          pass_score: (quizData as any).pass_score,
+          pass_score: quizData.pass_score,
           best_score: scores.length > 0 ? Math.max(...scores) : null,
           attempts: attempts?.length ?? 0,
         });

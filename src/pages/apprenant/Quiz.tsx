@@ -97,7 +97,7 @@ export default function ApprenantQuiz() {
     setActiveQuiz(quiz);
     setFinalScore(null); setFinalAnswers({}); setCorrectCount(0);
 
-    const { data: qData } = await supabase.from("qcm_questions").select("id, prompt, question, explanation").eq("quiz_id", quiz.id).eq("status", "active");
+    const { data: qData } = await supabase.from("qcm_questions").select("id, prompt, question, explanation").eq("quiz_id", quiz.id).eq("status", "published");
     if (!qData?.length) { toast.error("Aucune question disponible"); return; }
 
     const shuffled = qData.sort(() => Math.random() - 0.5);
