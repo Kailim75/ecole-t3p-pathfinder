@@ -362,9 +362,14 @@ export default function AdminModules() {
                   <TableCell>{mod.order_index}</TableCell>
                   <TableCell>
                     {mod.has_pdf ? (
-                      <Badge variant="outline" className="gap-1 text-primary border-primary/30 bg-primary/5">
-                        <FileText className="w-3 h-3" /> PDF
-                      </Badge>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="gap-1 h-7 px-2 text-primary hover:text-primary hover:bg-primary/10"
+                        onClick={() => handlePdfPreview(mod)}
+                      >
+                        <FileText className="w-3 h-3" /> Voir PDF
+                      </Button>
                     ) : (
                       <span className="text-xs text-muted-foreground">—</span>
                     )}
