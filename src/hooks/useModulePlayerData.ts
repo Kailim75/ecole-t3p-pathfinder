@@ -67,6 +67,13 @@ export function useModulePlayerData(moduleId: string | undefined): ModulePlayerD
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [watermarkText, setWatermarkText] = useState("");
 
+  const toAbsoluteStorageUrl = useCallback((signedUrl: string) => {
+    if (signedUrl.startsWith("http://") || signedUrl.startsWith("https://")) return signedUrl;
+    const base = (import.meta.env.VITE_SUPABASE_URL ?? "").replace(/\/$/, "");
+    const path = signedUrl.startsWith("/") ? signedUrl : `/${signedUrl}`;
+    return `${base}/storage/v1${path}`;
+  }, []);
+
   const getPublishedCourseAsset = async (mid: string) => {
     const { data: primary } = await supabase
       .from("module_assets")
@@ -101,7 +108,7 @@ export function useModulePlayerData(moduleId: string | undefined): ModulePlayerD
         .from("course-pdfs")
         .createSignedUrl(asset.storage_path, 300);
       if (error || !signedData?.signedUrl) throw error ?? new Error("signed_url_unavailable");
-      setPdfUrl(signedData.signedUrl);
+      setPdfUrl(toAbsoluteStorageUrl(signedData.signedUrl));
       if (orgId) {
         await supabase.from("audit_content_access").insert({
           org_id: orgId, user_id: user.id, module_id: moduleId,
@@ -124,14 +131,14 @@ export function useModulePlayerData(moduleId: string | undefined): ModulePlayerD
       const asset = await getPublishedCourseAsset(moduleId);
       if (!asset?.storage_path) return;
       const { data, error } = await supabase.storage.from("course-pdfs").createSignedUrl(asset.storage_path, 60);
-      if (error) return;
+      if (error || !data?.signedUrl) return;
       await supabase.from("audit_content_access").insert({
         org_id: orgId, user_id: user.id, module_id: moduleId,
         asset_id: asset.id, action: "download",
       });
-      window.open(data.signedUrl, "_blank");
+      window.open(toAbsoluteStorageUrl(data.signedUrl), "_blank");
     } catch { /* non-critical */ }
-  }, [moduleId, orgId, user]);
+  }, [moduleId, orgId, user, toAbsoluteStorageUrl]);
 
   const markLessonCompleted = useCallback(async (lessonId: string) => {
     if (!enrollmentId || !moduleId || !orgId || !user) return;
