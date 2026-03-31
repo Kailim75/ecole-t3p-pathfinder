@@ -81,11 +81,19 @@ export default function ApprenantCertificats() {
         }));
 
         // Check exam
-        const { data: examAttempts } = await supabase.from("exam_attempts" as any).select("score, exams(pass_score)").eq("user_id", user.id).eq("status", "finished");
-        const examData = (examAttempts ?? []) as any[];
-        const passedExam = examData.some((a: any) => a.score >= (a.exams?.pass_score ?? 70));
-        const bestScore = examData.length ? Math.max(...examData.map((a: any) => a.score ?? 0)) : null;
-        const passScore = examData.length ? (examData[0]?.exams?.pass_score ?? 70) : null;
+        const { data: examAttempts } = await supabase.from("exam_attempts").select("score, exam_id").eq("user_id", user.id).eq("status", "finished");
+        
+        // Get pass scores for the formation's exams
+        const { data: formationExams } = await supabase.from("exams").select("id, pass_score").eq("formation_id", enrollment.formation_id);
+        const passScoreMap = new Map((formationExams ?? []).map(e => [e.id, e.pass_score]));
+        
+        const examData = examAttempts ?? [];
+        const passedExam = examData.some((a) => {
+          const passScore = passScoreMap.get(a.exam_id) ?? 70;
+          return (a.score ?? 0) >= passScore;
+        });
+        const bestScore = examData.length ? Math.max(...examData.map((a) => a.score ?? 0)) : null;
+        const passScore = formationExams?.length ? (formationExams[0]?.pass_score ?? 70) : null;
 
         setEligibility({
           modules_total: required.length,
