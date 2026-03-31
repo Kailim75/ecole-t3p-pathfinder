@@ -9,7 +9,7 @@ import {
   ArrowLeft, CheckCircle2, ShieldAlert, 
   FileText, Download, ChevronRight, Layers, Clock, 
   Brain, Sparkles, Target, Trophy, BookOpen, 
-  Play, Eye, ChevronDown, ChevronUp
+  Play, Eye, ChevronDown, ChevronUp, ExternalLink
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -39,6 +39,7 @@ export default function ModulePlayer() {
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [hasPdf, setHasPdf] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
   const [watermarkText, setWatermarkText] = useState("");
   const [pdfFullscreen, setPdfFullscreen] = useState(false);
 
@@ -50,6 +51,73 @@ export default function ModulePlayer() {
 
   // Expandable sections
   const [showQuizSection, setShowQuizSection] = useState(false);
+
+  const getPublishedCourseAsset = async (targetModuleId: string) => {
+    const { data: primary } = await supabase
+      .from("module_assets")
+      .select("id, storage_path")
+      .eq("module_id", targetModuleId)
+      .eq("asset_type", "course_pdf")
+      .eq("is_primary", true)
+      .eq("status", "published")
+      .maybeSingle();
+
+    if (primary?.storage_path) return primary;
+
+    const { data: fallback } = await supabase
+      .from("module_assets")
+      .select("id, storage_path")
+      .eq("module_id", targetModuleId)
+      .eq("asset_type", "course_pdf")
+      .eq("status", "published")
+      .order("updated_at", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    return fallback ?? null;
+  };
+
+  const loadPdfPreview = async (targetModuleId: string, targetOrgId?: string | null) => {
+    if (!user) return;
+
+    setPdfLoading(true);
+    setPdfError(null);
+    try {
+      const asset = await getPublishedCourseAsset(targetModuleId);
+      setHasPdf(!!asset?.storage_path);
+
+      if (!asset?.storage_path) {
+        setPdfUrl(null);
+        return;
+      }
+
+      const { data: signedData, error } = await supabase.storage
+        .from("course-pdfs")
+        .createSignedUrl(asset.storage_path, 300);
+
+      if (error || !signedData?.signedUrl) {
+        throw error ?? new Error("signed_url_unavailable");
+      }
+
+      setPdfUrl(signedData.signedUrl);
+
+      if (targetOrgId) {
+        await supabase.from("audit_content_access").insert({
+          org_id: targetOrgId,
+          user_id: user.id,
+          module_id: targetModuleId,
+          asset_id: asset.id,
+          action: "open",
+        });
+      }
+    } catch {
+      setPdfUrl(null);
+      setPdfError("Le cours est importé, mais l'aperçu PDF n'a pas pu se charger.");
+    } finally {
+      setPdfLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (!user || !moduleId) return;
@@ -80,27 +148,8 @@ export default function ModulePlayer() {
       const userName = profile ? `${profile.first_name ?? ""} ${profile.last_name ?? ""}`.trim() : "";
       setWatermarkText(`Ecole T3P • ${userName} • ${user.email ?? ""} • ${new Date().toLocaleDateString("fr-FR")}`);
 
-      // PDF asset
-      const { data: asset } = await supabase.from("module_assets").select("id, storage_path").eq("module_id", moduleId).eq("asset_type", "course_pdf").eq("is_primary", true).eq("status", "published").maybeSingle();
-      setHasPdf(!!asset?.storage_path);
-
-      // Auto-load PDF if available
-      if (asset?.storage_path) {
-        try {
-          const { data: signedData, error } = await supabase.storage.from("course-pdfs").createSignedUrl(asset.storage_path, 300);
-          if (!error && signedData) {
-            setPdfUrl(signedData.signedUrl);
-            // Audit log - audit_content_access is in generated types
-            await supabase.from("audit_content_access").insert({
-              org_id: enrollment.org_id!,
-              user_id: user.id,
-              module_id: moduleId,
-              asset_id: asset.id,
-              action: "open",
-            });
-          }
-        } catch { /* signed URL failure is non-critical */ }
-      }
+      // PDF asset + preview
+      await loadPdfPreview(moduleId, enrollment.org_id);
 
       // Quiz
       const { data: quizData } = await supabase.from("qcm_quizzes")
@@ -144,7 +193,7 @@ export default function ModulePlayer() {
   const handleDownload = async () => {
     if (!moduleId || !orgId) return;
     try {
-      const { data: asset } = await supabase.from("module_assets").select("id, storage_path").eq("module_id", moduleId).eq("asset_type", "course_pdf").eq("is_primary", true).eq("status", "published").single();
+      const asset = await getPublishedCourseAsset(moduleId);
       if (!asset?.storage_path) return;
       const { data, error } = await supabase.storage.from("course-pdfs").createSignedUrl(asset.storage_path, 60);
       if (error) return;
@@ -326,6 +375,16 @@ export default function ModulePlayer() {
                   <Eye className="w-3.5 h-3.5" /> 
                   {pdfFullscreen ? "Quitter plein écran" : "Plein écran"}
                 </Button>
+                {pdfUrl && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 text-xs"
+                    onClick={() => window.open(pdfUrl, "_blank")}
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" /> Ouvrir
+                  </Button>
+                )}
               </div>
             </div>
             
@@ -362,17 +421,11 @@ export default function ModulePlayer() {
                 <div className="w-16 h-16 rounded-2xl bg-muted/50 flex items-center justify-center mb-4">
                   <FileText className="w-8 h-8 text-muted-foreground" />
                 </div>
-                <p className="text-sm text-muted-foreground mb-3">Impossible de charger le PDF</p>
+                <p className="text-sm text-muted-foreground mb-3">{pdfError ?? "Impossible de charger le PDF"}</p>
                 <Button variant="outline" size="sm" onClick={async () => {
-                  setPdfLoading(true);
-                  try {
-                    const { data: asset } = await supabase.from("module_assets").select("id, storage_path").eq("module_id", moduleId!).eq("asset_type", "course_pdf").eq("is_primary", true).eq("status", "published").single();
-                    if (!asset?.storage_path) throw new Error();
-                    const { data, error } = await supabase.storage.from("course-pdfs").createSignedUrl(asset.storage_path, 300);
-                    if (error) throw error;
-                    setPdfUrl(data.signedUrl);
-                  } catch { toast.error("Erreur de chargement"); }
-                  setPdfLoading(false);
+                  if (!moduleId) return;
+                  await loadPdfPreview(moduleId, orgId);
+                  if (!pdfUrl) toast.error("Erreur de chargement");
                 }}>
                   Réessayer
                 </Button>
