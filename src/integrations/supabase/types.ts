@@ -3664,6 +3664,7 @@ export type Database = {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["app_role"]
       }
+      grade_exam_attempt: { Args: { p_attempt_id: string }; Returns: Json }
       grade_qcm_attempt: { Args: { p_attempt_id: string }; Returns: Json }
       has_org_role: {
         Args: { _org_id: string; _role: string; _user_id: string }
