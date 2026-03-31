@@ -71,7 +71,7 @@ export default function AdminModules() {
       supabase.from("modules").select("id, code, title, description, order_index, module_type, is_published").eq("org_id", orgId).order("order_index"),
       supabase.from("formation_modules").select("module_id, formation_id").eq("org_id", orgId),
       supabase.from("formations").select("id, code, name").eq("org_id", orgId).order("code"),
-      supabase.from("module_assets").select("module_id").eq("org_id", orgId).eq("asset_type", "course_pdf"),
+      supabase.from("module_assets").select("module_id, storage_path").eq("org_id", orgId).eq("asset_type", "course_pdf"),
     ]);
 
     setFormations(formRes.data ?? []);
