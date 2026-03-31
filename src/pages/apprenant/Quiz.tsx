@@ -107,13 +107,17 @@ export default function ApprenantQuiz() {
 
     const shuffled = qData.sort(() => Math.random() - 0.5);
     const questionIds = shuffled.map(q => q.id);
-    const { data: choicesData } = await supabase.from("qcm_choices" as any).select("id, question_id, label, is_correct, order_index").in("question_id", questionIds).order("order_index");
+    // qcm_choices not in generated types — typed cast
+    const { data: choicesData } = await (supabase.from("qcm_choices" as any) as any)
+      .select("id, question_id, label, is_correct, order_index")
+      .in("question_id", questionIds)
+      .order("order_index") as { data: Array<{ id: string; question_id: string; label: string; is_correct: boolean; order_index: number }> | null };
 
     const choicesByQ = new Map<string, { id: string; label: string; is_correct: boolean }[]>();
     for (const c of choicesData ?? []) {
-      const list = choicesByQ.get((c as any).question_id) || [];
-      list.push({ id: (c as any).id, label: (c as any).label, is_correct: (c as any).is_correct });
-      choicesByQ.set((c as any).question_id, list);
+      const list = choicesByQ.get(c.question_id) || [];
+      list.push({ id: c.id, label: c.label, is_correct: c.is_correct });
+      choicesByQ.set(c.question_id, list);
     }
 
     const qs: QcmQuestion[] = shuffled.map(q => {
