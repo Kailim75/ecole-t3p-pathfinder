@@ -169,6 +169,14 @@ export default function AdminImport() {
     setImporting(false);
     toast({ title: `${toImport.length} PDF importé(s)` });
   };
+  const fileToDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
   const handlePreview = async (f: FileClassification) => {
     if (previewFileId === f.file_temp_id) {
       setPreviewFileId(null);
@@ -176,26 +184,27 @@ export default function AdminImport() {
       return;
     }
     setPreviewFileId(f.file_temp_id);
+    setPreviewLoading(true);
 
-    if (f.status === "done" && f.selected_module_id) {
-      // File uploaded to storage — get signed URL
-      setPreviewLoading(true);
-      try {
+    try {
+      if (f.status === "done" && f.selected_module_id) {
         const mod = modules.find((m) => m.id === f.selected_module_id);
         if (!mod) throw new Error();
         const storagePath = `org/${orgId}/modules/${mod.code}/${f.file.name}`;
         const { data, error } = await supabase.storage.from("course-pdfs").createSignedUrl(storagePath, 300);
-        if (error || !data?.signedUrl) throw error;
-        setPreviewUrl(data.signedUrl);
-      } catch {
-        // Fallback: use local blob
-        setPreviewUrl(URL.createObjectURL(f.file));
+        if (!error && data?.signedUrl) {
+          setPreviewUrl(data.signedUrl);
+          setPreviewLoading(false);
+          return;
+        }
       }
-      setPreviewLoading(false);
-    } else {
-      // Not yet uploaded — use local blob
-      setPreviewUrl(URL.createObjectURL(f.file));
+      // Convert local file to data URL (works in all browsers/sandboxes)
+      const dataUrl = await fileToDataUrl(f.file);
+      setPreviewUrl(dataUrl);
+    } catch {
+      setPreviewUrl(null);
     }
+    setPreviewLoading(false);
   };
 
   // ── QCM handlers ──
@@ -435,26 +444,22 @@ export default function AdminImport() {
                               <Loader2 className="w-5 h-5 animate-spin text-primary" />
                             </div>
                           ) : previewUrl ? (
-                             <div className="relative">
-                              <object
-                                data={previewUrl}
+                            <div className="relative">
+                              <embed
+                                src={previewUrl}
                                 type="application/pdf"
                                 className="w-full h-[50vh] border-0"
                                 title={`Aperçu ${f.file.name}`}
-                              >
-                                <div className="flex flex-col items-center justify-center h-40 bg-muted/20 gap-2">
-                                  <p className="text-sm text-muted-foreground">Votre navigateur ne supporte pas l'aperçu PDF intégré.</p>
-                                  <Button size="sm" variant="secondary" className="gap-1.5" onClick={() => window.open(previewUrl, "_blank")}>
-                                    <ExternalLink className="w-3.5 h-3.5" /> Ouvrir le PDF
-                                  </Button>
-                                </div>
-                              </object>
+                              />
                               <div className="absolute top-2 right-2">
                                 <Button
                                   size="sm"
                                   variant="secondary"
                                   className="gap-1.5 text-xs shadow"
-                                  onClick={() => window.open(previewUrl, "_blank")}
+                                  onClick={() => {
+                                    const w = window.open("", "_blank");
+                                    if (w) { w.document.write(`<embed src="${previewUrl}" type="application/pdf" width="100%" height="100%" />`); w.document.title = f.file.name; }
+                                  }}
                                 >
                                   <ExternalLink className="w-3.5 h-3.5" /> Ouvrir
                                 </Button>
