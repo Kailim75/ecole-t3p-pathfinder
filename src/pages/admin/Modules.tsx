@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
-import { Plus, Pencil, Trash2, AlertTriangle, Eye, EyeOff, FileText } from "lucide-react";
+import { Plus, Pencil, Trash2, AlertTriangle, Eye, EyeOff, FileText, Loader2, ExternalLink } from "lucide-react";
 
 interface Formation {
   id: string;
@@ -33,6 +33,7 @@ interface ModuleRow {
   is_published: boolean;
   formation_ids: string[];
   has_pdf: boolean;
+  pdf_storage_path: string | null;
 }
 
 const INITIAL_CODES = ["taxi_initial", "vtc_initial", "vmdtr_initial"];
@@ -52,6 +53,12 @@ export default function AdminModules() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingModule, setEditingModule] = useState<ModuleRow | null>(null);
 
+  // PDF preview state
+  const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
+  const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string | null>(null);
+  const [pdfPreviewTitle, setPdfPreviewTitle] = useState("");
+  const [pdfPreviewLoading, setPdfPreviewLoading] = useState(false);
+
   // Form state
   const [code, setCode] = useState("");
   const [title, setTitle] = useState("");
@@ -70,7 +77,7 @@ export default function AdminModules() {
       supabase.from("modules").select("id, code, title, description, order_index, module_type, is_published").eq("org_id", orgId).order("order_index"),
       supabase.from("formation_modules").select("module_id, formation_id").eq("org_id", orgId),
       supabase.from("formations").select("id, code, name").eq("org_id", orgId).order("code"),
-      supabase.from("module_assets").select("module_id").eq("org_id", orgId).eq("asset_type", "course_pdf"),
+      supabase.from("module_assets").select("module_id, storage_path").eq("org_id", orgId).eq("asset_type", "course_pdf"),
     ]);
 
     setFormations(formRes.data ?? []);
@@ -83,12 +90,17 @@ export default function AdminModules() {
     }
 
     const pdfModuleIds = new Set((assetsRes.data ?? []).map((a: any) => a.module_id));
+    const pdfPathMap = new Map<string, string>();
+    for (const a of assetsRes.data ?? []) {
+      pdfPathMap.set((a as any).module_id, (a as any).storage_path);
+    }
 
     setModules(
       (modRes.data ?? []).map((m: any) => ({
         ...m,
         formation_ids: fmMap.get(m.id) || [],
         has_pdf: pdfModuleIds.has(m.id),
+        pdf_storage_path: pdfPathMap.get(m.id) ?? null,
       }))
     );
     setLoading(false);
@@ -244,6 +256,32 @@ export default function AdminModules() {
     setDeleting(false);
   };
 
+  const handlePdfPreview = async (mod: ModuleRow) => {
+    if (!mod.pdf_storage_path) return;
+    setPdfPreviewTitle(mod.title);
+    setPdfPreviewOpen(true);
+    setPdfPreviewLoading(true);
+    setPdfPreviewUrl(null);
+    try {
+      const { data, error } = await supabase.storage
+        .from("course-pdfs")
+        .createSignedUrl(mod.pdf_storage_path, 600);
+      if (error) throw error;
+      const signedUrl = (data as any)?.signedUrl ?? (data as any)?.signedURL;
+      if (!signedUrl) throw new Error("URL introuvable");
+      // Fetch as blob to bypass Chrome cross-origin iframe restrictions
+      const resp = await fetch(signedUrl.startsWith("http") ? signedUrl : `${import.meta.env.VITE_SUPABASE_URL}/storage/v1${signedUrl}`);
+      if (!resp.ok) throw new Error("Téléchargement échoué");
+      const blob = await resp.blob();
+      setPdfPreviewUrl(URL.createObjectURL(blob));
+    } catch (err: any) {
+      toast.error("Impossible de charger le PDF : " + (err.message || "erreur inconnue"));
+      setPdfPreviewOpen(false);
+    } finally {
+      setPdfPreviewLoading(false);
+    }
+  };
+
   const formationName = (id: string) => formations.find((f) => f.id === id)?.name ?? id;
   const formationCode = (id: string) => formations.find((f) => f.id === id)?.code ?? "";
 
@@ -324,9 +362,14 @@ export default function AdminModules() {
                   <TableCell>{mod.order_index}</TableCell>
                   <TableCell>
                     {mod.has_pdf ? (
-                      <Badge variant="outline" className="gap-1 text-primary border-primary/30 bg-primary/5">
-                        <FileText className="w-3 h-3" /> PDF
-                      </Badge>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="gap-1 h-7 px-2 text-primary hover:text-primary hover:bg-primary/10"
+                        onClick={() => handlePdfPreview(mod)}
+                      >
+                        <FileText className="w-3 h-3" /> Voir PDF
+                      </Button>
                     ) : (
                       <span className="text-xs text-muted-foreground">—</span>
                     )}
@@ -467,6 +510,54 @@ export default function AdminModules() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* PDF Preview Dialog */}
+      <Dialog open={pdfPreviewOpen} onOpenChange={(open) => {
+        if (!open && pdfPreviewUrl) {
+          URL.revokeObjectURL(pdfPreviewUrl);
+          setPdfPreviewUrl(null);
+        }
+        setPdfPreviewOpen(open);
+      }}>
+        <DialogContent className="max-w-4xl h-[85vh] flex flex-col p-0">
+          <DialogHeader className="px-6 pt-6 pb-2">
+            <DialogTitle className="flex items-center gap-2">
+              <FileText className="w-5 h-5 text-primary" />
+              {pdfPreviewTitle}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="flex-1 min-h-0 px-6 pb-6">
+            {pdfPreviewLoading ? (
+              <div className="flex items-center justify-center h-full">
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                <span className="ml-3 text-muted-foreground">Chargement du PDF…</span>
+              </div>
+            ) : pdfPreviewUrl ? (
+              <div className="h-full flex flex-col gap-2">
+                <div className="flex justify-end">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-1.5 text-xs"
+                    onClick={() => window.open(pdfPreviewUrl, "_blank")}
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" /> Ouvrir dans un nouvel onglet
+                  </Button>
+                </div>
+                <iframe
+                  src={pdfPreviewUrl}
+                  className="flex-1 w-full rounded-lg border border-border"
+                  title={`Aperçu ${pdfPreviewTitle}`}
+                />
+              </div>
+            ) : (
+              <div className="flex items-center justify-center h-full text-muted-foreground">
+                Aperçu indisponible
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </AppLayout>
   );
 }
