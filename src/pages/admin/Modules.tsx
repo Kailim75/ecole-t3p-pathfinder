@@ -32,6 +32,7 @@ interface ModuleRow {
   module_type: string;
   is_published: boolean;
   formation_ids: string[];
+  has_pdf: boolean;
 }
 
 const INITIAL_CODES = ["taxi_initial", "vtc_initial", "vmdtr_initial"];
