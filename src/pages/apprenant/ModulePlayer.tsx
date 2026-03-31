@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -26,8 +26,9 @@ export default function ModulePlayer() {
   const { moduleId } = useParams<{ moduleId: string }>();
   const navigate = useNavigate();
   const data = useModulePlayerData(moduleId);
-  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
 
+  const searchParams = new URLSearchParams(location.search);
   const urlTab = searchParams.get("tab");
   const initialTab = isValidTab(urlTab) ? urlTab : "lessons";
 
@@ -47,11 +48,19 @@ export default function ModulePlayer() {
   const hasPdfContent = data.hasPdf;
   const hasQuiz = !!data.quiz;
 
+  const updateTab = (tab: PlayerTab) => {
+    const params = new URLSearchParams(location.search);
+    if (tab === "lessons") params.delete("tab");
+    else params.set("tab", tab);
+    const search = params.toString();
+    navigate({ search: search ? `?${search}` : "" }, { replace: true });
+  };
+
   useEffect(() => {
     if (isValidTab(urlTab) && urlTab !== activeTab) {
       setActiveTab(urlTab);
     }
-  }, [urlTab, activeTab]);
+  }, [urlTab]);
 
   useEffect(() => {
     const availableTabs: PlayerTab[] = [];
@@ -63,13 +72,9 @@ export default function ModulePlayer() {
     if (!availableTabs.includes(activeTab)) {
       const nextTab = availableTabs[0];
       setActiveTab(nextTab);
-
-      const nextParams = new URLSearchParams(searchParams);
-      if (nextTab === "lessons") nextParams.delete("tab");
-      else nextParams.set("tab", nextTab);
-      setSearchParams(nextParams, { replace: true });
+      updateTab(nextTab);
     }
-  }, [hasLessons, hasPdfContent, hasQuiz, activeTab, searchParams, setSearchParams]);
+  }, [hasLessons, hasPdfContent, hasQuiz, activeTab]);
 
   useEffect(() => {
     if (activeTab === "pdf" && hasPdfContent && !data.pdfUrl && !data.pdfLoading) {
@@ -79,12 +84,8 @@ export default function ModulePlayer() {
 
   const handleTabChange = (tab: string) => {
     if (!isValidTab(tab)) return;
-
     setActiveTab(tab);
-    const nextParams = new URLSearchParams(searchParams);
-    if (tab === "lessons") nextParams.delete("tab");
-    else nextParams.set("tab", tab);
-    setSearchParams(nextParams, { replace: true });
+    updateTab(tab);
   };
 
   if (data.loading) {
