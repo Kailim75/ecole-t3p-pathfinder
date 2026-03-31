@@ -108,7 +108,13 @@ export function useModulePlayerData(moduleId: string | undefined): ModulePlayerD
         .from("course-pdfs")
         .createSignedUrl(asset.storage_path, 300);
       if (error || !signedData?.signedUrl) throw error ?? new Error("signed_url_unavailable");
-      setPdfUrl(toAbsoluteStorageUrl(signedData.signedUrl));
+      const absoluteUrl = toAbsoluteStorageUrl(signedData.signedUrl);
+      // Fetch as blob to avoid Chrome cross-origin iframe blocking
+      const resp = await fetch(absoluteUrl);
+      if (!resp.ok) throw new Error("pdf_fetch_failed");
+      const blob = await resp.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      setPdfUrl(blobUrl);
       if (orgId) {
         await supabase.from("audit_content_access").insert({
           org_id: orgId, user_id: user.id, module_id: moduleId,
