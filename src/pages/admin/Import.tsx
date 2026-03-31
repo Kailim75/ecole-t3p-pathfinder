@@ -435,12 +435,20 @@ export default function AdminImport() {
                               <Loader2 className="w-5 h-5 animate-spin text-primary" />
                             </div>
                           ) : previewUrl ? (
-                            <div className="relative">
-                              <iframe
-                                src={previewUrl}
+                             <div className="relative">
+                              <object
+                                data={previewUrl}
+                                type="application/pdf"
                                 className="w-full h-[50vh] border-0"
                                 title={`Aperçu ${f.file.name}`}
-                              />
+                              >
+                                <div className="flex flex-col items-center justify-center h-40 bg-muted/20 gap-2">
+                                  <p className="text-sm text-muted-foreground">Votre navigateur ne supporte pas l'aperçu PDF intégré.</p>
+                                  <Button size="sm" variant="secondary" className="gap-1.5" onClick={() => window.open(previewUrl, "_blank")}>
+                                    <ExternalLink className="w-3.5 h-3.5" /> Ouvrir le PDF
+                                  </Button>
+                                </div>
+                              </object>
                               <div className="absolute top-2 right-2">
                                 <Button
                                   size="sm"
