@@ -127,35 +127,37 @@ export default function ApprenantExamens() {
     }
   };
 
-  // ── Submit handler — saves detailed answers + server grading ──
+  // ── Submit handler — server-side grading via grade_exam_attempt RPC ──
   const handleSubmit = async (answers: AnswersMap) => {
-    // Client-side scoring for immediate feedback (server is source of truth for exam_attempts)
-    let correct = 0;
+    if (!attemptId) return;
+
+    // 1. Build answers payload
+    const answersPayload: Record<string, string[]> = {};
     for (const q of questions) {
-      const a = new Set(answers[q.id] ?? []);
-      const c = new Set(q.correct_choice_ids ?? []);
-      if (a.size === c.size && [...a].every(id => c.has(id))) correct++;
+      answersPayload[q.id] = answers[q.id] ?? [];
     }
-    const score = Math.round((correct / questions.length) * 100);
+
+    // 2. Save answers to the attempt row
+    await supabase.from("exam_attempts").update({
+      answers: answersPayload as unknown as Json,
+    }).eq("id", attemptId);
+
+    // 3. Call server-side grading RPC (authoritative score)
+    const { data: gradeResult, error: gradeError } = await supabase.rpc("grade_exam_attempt", { p_attempt_id: attemptId });
+
+    if (gradeError) {
+      toast.error("Erreur lors de la correction : " + gradeError.message);
+      return;
+    }
+
+    const result = gradeResult as { score: number; correct: number; total: number; details: unknown[] } | null;
+    const score = result?.score ?? 0;
+    const correct = result?.correct ?? 0;
+
     setFinalScore(score);
     setFinalAnswers(answers);
     setCorrectCount(correct);
     setState("result");
-
-    if (attemptId) {
-      // Build detailed answers payload for persistence
-      const answersPayload: Record<string, string[]> = {};
-      for (const q of questions) {
-        answersPayload[q.id] = answers[q.id] ?? [];
-      }
-
-      await supabase.from("exam_attempts").update({
-        score,
-        status: "finished",
-        finished_at: new Date().toISOString(),
-        answers: answersPayload as unknown as Json,
-      }).eq("id", attemptId);
-    }
 
     // Auto-check certificate eligibility if passed
     if (score >= (activeExam?.pass_score ?? 70)) {
