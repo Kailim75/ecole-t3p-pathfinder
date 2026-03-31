@@ -66,10 +66,11 @@ export default function AdminModules() {
     if (!orgId) return;
     setLoading(true);
 
-    const [modRes, fmRes, formRes] = await Promise.all([
+    const [modRes, fmRes, formRes, assetsRes] = await Promise.all([
       supabase.from("modules").select("id, code, title, description, order_index, module_type, is_published").eq("org_id", orgId).order("order_index"),
       supabase.from("formation_modules").select("module_id, formation_id").eq("org_id", orgId),
       supabase.from("formations").select("id, code, name").eq("org_id", orgId).order("code"),
+      supabase.from("module_assets").select("module_id").eq("org_id", orgId).eq("asset_type", "course_pdf"),
     ]);
 
     setFormations(formRes.data ?? []);
