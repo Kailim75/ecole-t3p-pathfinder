@@ -456,9 +456,8 @@ export default function AdminImport() {
                             </div>
                           ) : previewUrl ? (
                             <div className="relative">
-                              <embed
-                                src={previewUrl}
-                                type="application/pdf"
+                              <iframe
+                                src={`https://mozilla.github.io/pdf.js/web/viewer.html?file=${encodeURIComponent(previewUrl)}`}
                                 className="w-full h-[50vh] border-0"
                                 title={`Aperçu ${f.file.name}`}
                               />
@@ -467,10 +466,7 @@ export default function AdminImport() {
                                   size="sm"
                                   variant="secondary"
                                   className="gap-1.5 text-xs shadow"
-                                  onClick={() => {
-                                    const w = window.open("", "_blank");
-                                    if (w) { w.document.write(`<embed src="${previewUrl}" type="application/pdf" width="100%" height="100%" />`); w.document.title = f.file.name; }
-                                  }}
+                                  onClick={() => window.open(previewUrl, "_blank")}
                                 >
                                   <ExternalLink className="w-3.5 h-3.5" /> Ouvrir
                                 </Button>
