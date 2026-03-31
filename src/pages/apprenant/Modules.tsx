@@ -258,6 +258,7 @@ export default function ApprenantModules() {
             {modules.map((mod, idx) => {
               const config = getStatusConfig(mod.status);
               const StatusIcon = config.icon;
+              const isNext = mod.status === "in_progress";
               const isLocked = mod.status === "locked";
               const isAccessible = !isLocked;
 
