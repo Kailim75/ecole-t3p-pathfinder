@@ -168,6 +168,10 @@ export default function AdminImport() {
     for (const pf of toImport) {
       setPdfFiles((prev) => prev.map((f) => f.file_temp_id === pf.file_temp_id ? { ...f, status: "uploading" } : f));
       try {
+        // Double-check: reject non-PDF before upload
+        if (pf.file.type !== "application/pdf" && !pf.file.name.toLowerCase().endsWith(".pdf")) {
+          throw new Error("Ce fichier n'est pas un PDF valide");
+        }
         const mod = modules.find((m) => m.id === pf.selected_module_id)!;
         const storagePath = `org/${orgId}/modules/${mod.code}/${pf.file.name}`;
         const { error: upErr } = await supabase.storage.from("course-pdfs").upload(storagePath, pf.file, { contentType: "application/pdf", upsert: true });
