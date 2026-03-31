@@ -169,6 +169,14 @@ export default function AdminImport() {
     setImporting(false);
     toast({ title: `${toImport.length} PDF importé(s)` });
   };
+  const fileToDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
   const handlePreview = async (f: FileClassification) => {
     if (previewFileId === f.file_temp_id) {
       setPreviewFileId(null);
@@ -176,26 +184,27 @@ export default function AdminImport() {
       return;
     }
     setPreviewFileId(f.file_temp_id);
+    setPreviewLoading(true);
 
-    if (f.status === "done" && f.selected_module_id) {
-      // File uploaded to storage — get signed URL
-      setPreviewLoading(true);
-      try {
+    try {
+      if (f.status === "done" && f.selected_module_id) {
         const mod = modules.find((m) => m.id === f.selected_module_id);
         if (!mod) throw new Error();
         const storagePath = `org/${orgId}/modules/${mod.code}/${f.file.name}`;
         const { data, error } = await supabase.storage.from("course-pdfs").createSignedUrl(storagePath, 300);
-        if (error || !data?.signedUrl) throw error;
-        setPreviewUrl(data.signedUrl);
-      } catch {
-        // Fallback: use local blob
-        setPreviewUrl(URL.createObjectURL(f.file));
+        if (!error && data?.signedUrl) {
+          setPreviewUrl(data.signedUrl);
+          setPreviewLoading(false);
+          return;
+        }
       }
-      setPreviewLoading(false);
-    } else {
-      // Not yet uploaded — use local blob
-      setPreviewUrl(URL.createObjectURL(f.file));
+      // Convert local file to data URL (works in all browsers/sandboxes)
+      const dataUrl = await fileToDataUrl(f.file);
+      setPreviewUrl(dataUrl);
+    } catch {
+      setPreviewUrl(null);
     }
+    setPreviewLoading(false);
   };
 
   // ── QCM handlers ──
