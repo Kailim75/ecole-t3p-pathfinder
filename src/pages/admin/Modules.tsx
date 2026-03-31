@@ -323,6 +323,15 @@ export default function AdminModules() {
                   </TableCell>
                   <TableCell>{mod.order_index}</TableCell>
                   <TableCell>
+                    {mod.has_pdf ? (
+                      <Badge variant="outline" className="gap-1 text-primary border-primary/30 bg-primary/5">
+                        <FileText className="w-3 h-3" /> PDF
+                      </Badge>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">—</span>
+                    )}
+                  </TableCell>
+                  <TableCell>
                     <Badge variant={mod.is_published ? "success" : "warning"}>
                       {mod.is_published ? "Actif" : "Inactif"}
                     </Badge>
