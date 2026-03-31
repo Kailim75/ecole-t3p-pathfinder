@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
-import { Plus, Pencil, Trash2, AlertTriangle, Eye, EyeOff } from "lucide-react";
+import { Plus, Pencil, Trash2, AlertTriangle, Eye, EyeOff, FileText } from "lucide-react";
 
 interface Formation {
   id: string;
@@ -32,6 +32,7 @@ interface ModuleRow {
   module_type: string;
   is_published: boolean;
   formation_ids: string[];
+  has_pdf: boolean;
 }
 
 const INITIAL_CODES = ["taxi_initial", "vtc_initial", "vmdtr_initial"];
@@ -65,10 +66,11 @@ export default function AdminModules() {
     if (!orgId) return;
     setLoading(true);
 
-    const [modRes, fmRes, formRes] = await Promise.all([
+    const [modRes, fmRes, formRes, assetsRes] = await Promise.all([
       supabase.from("modules").select("id, code, title, description, order_index, module_type, is_published").eq("org_id", orgId).order("order_index"),
       supabase.from("formation_modules").select("module_id, formation_id").eq("org_id", orgId),
       supabase.from("formations").select("id, code, name").eq("org_id", orgId).order("code"),
+      supabase.from("module_assets").select("module_id").eq("org_id", orgId).eq("asset_type", "course_pdf"),
     ]);
 
     setFormations(formRes.data ?? []);
@@ -80,10 +82,13 @@ export default function AdminModules() {
       fmMap.set(fm.module_id, arr);
     }
 
+    const pdfModuleIds = new Set((assetsRes.data ?? []).map((a: any) => a.module_id));
+
     setModules(
       (modRes.data ?? []).map((m: any) => ({
         ...m,
         formation_ids: fmMap.get(m.id) || [],
+        has_pdf: pdfModuleIds.has(m.id),
       }))
     );
     setLoading(false);
@@ -282,6 +287,7 @@ export default function AdminModules() {
                 <TableHead>Type</TableHead>
                 <TableHead>Formations</TableHead>
                 <TableHead>Ordre</TableHead>
+                <TableHead>PDF</TableHead>
                 <TableHead>Statut</TableHead>
                 <TableHead />
               </TableRow>
@@ -316,6 +322,15 @@ export default function AdminModules() {
                     </div>
                   </TableCell>
                   <TableCell>{mod.order_index}</TableCell>
+                  <TableCell>
+                    {mod.has_pdf ? (
+                      <Badge variant="outline" className="gap-1 text-primary border-primary/30 bg-primary/5">
+                        <FileText className="w-3 h-3" /> PDF
+                      </Badge>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">—</span>
+                    )}
+                  </TableCell>
                   <TableCell>
                     <Badge variant={mod.is_published ? "success" : "warning"}>
                       {mod.is_published ? "Actif" : "Inactif"}

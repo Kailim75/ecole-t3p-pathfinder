@@ -121,7 +121,20 @@ export default function AdminImport() {
 
   // ── PDF handlers ──
   const handlePdfFiles = useCallback(async (fileList: FileList | File[]) => {
-    const newFiles: FileClassification[] = Array.from(fileList).map((f) => ({
+    const allFiles = Array.from(fileList);
+    const rejected = allFiles.filter((f) => f.type !== "application/pdf" && !f.name.toLowerCase().endsWith(".pdf"));
+    const accepted = allFiles.filter((f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"));
+
+    if (rejected.length > 0) {
+      toast({
+        title: `${rejected.length} fichier(s) rejeté(s)`,
+        description: `Seuls les fichiers PDF sont acceptés. Fichiers ignorés : ${rejected.map((f) => f.name).join(", ")}`,
+        variant: "destructive",
+      });
+    }
+    if (!accepted.length) return;
+
+    const newFiles: FileClassification[] = accepted.map((f) => ({
       file_temp_id: crypto.randomUUID(), file: f, kind: "course_pdf" as const,
       module_code: null, formation_code: null, title: f.name.replace(/\.[^.]+$/, ""),
       confidence: 0, warnings: [], suggested_actions: { replace_existing: true, publish: true },
@@ -155,6 +168,10 @@ export default function AdminImport() {
     for (const pf of toImport) {
       setPdfFiles((prev) => prev.map((f) => f.file_temp_id === pf.file_temp_id ? { ...f, status: "uploading" } : f));
       try {
+        // Double-check: reject non-PDF before upload
+        if (pf.file.type !== "application/pdf" && !pf.file.name.toLowerCase().endsWith(".pdf")) {
+          throw new Error("Ce fichier n'est pas un PDF valide");
+        }
         const mod = modules.find((m) => m.id === pf.selected_module_id)!;
         const storagePath = `org/${orgId}/modules/${mod.code}/${pf.file.name}`;
         const { error: upErr } = await supabase.storage.from("course-pdfs").upload(storagePath, pf.file, { contentType: "application/pdf", upsert: true });
