@@ -456,11 +456,19 @@ export default function AdminImport() {
                             </div>
                           ) : previewUrl ? (
                             <div className="relative">
-                              <iframe
-                                src={`https://mozilla.github.io/pdf.js/web/viewer.html?file=${encodeURIComponent(previewUrl)}`}
-                                className="w-full h-[50vh] border-0"
-                                title={`Aperçu ${f.file.name}`}
-                              />
+                              {previewUrl.startsWith("data:") ? (
+                                <embed
+                                  src={previewUrl}
+                                  type="application/pdf"
+                                  className="w-full h-[50vh] border-0"
+                                />
+                              ) : (
+                                <iframe
+                                  src={`https://mozilla.github.io/pdf.js/web/viewer.html?file=${encodeURIComponent(previewUrl)}`}
+                                  className="w-full h-[50vh] border-0"
+                                  title={`Aperçu ${f.file.name}`}
+                                />
+                              )}
                               <div className="absolute top-2 right-2">
                                 <Button
                                   size="sm"
