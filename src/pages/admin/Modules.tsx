@@ -82,10 +82,13 @@ export default function AdminModules() {
       fmMap.set(fm.module_id, arr);
     }
 
+    const pdfModuleIds = new Set((assetsRes.data ?? []).map((a: any) => a.module_id));
+
     setModules(
       (modRes.data ?? []).map((m: any) => ({
         ...m,
         formation_ids: fmMap.get(m.id) || [],
+        has_pdf: pdfModuleIds.has(m.id),
       }))
     );
     setLoading(false);
