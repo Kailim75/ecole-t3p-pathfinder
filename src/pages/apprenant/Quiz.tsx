@@ -62,22 +62,27 @@ export default function ApprenantQuiz() {
       const moduleIds = Array.from(moduleMap.keys());
       if (!moduleIds.length) { setLoading(false); return; }
 
-      const { data: quizData } = await supabase.from("qcm_quizzes" as any).select("id, title, module_id, is_published, pass_score, max_attempts").eq("is_published", true).in("module_id", moduleIds);
+      // qcm_quizzes not in generated types — typed cast
+      const { data: quizData } = await (supabase.from("qcm_quizzes" as any) as any)
+        .select("id, title, module_id, is_published, pass_score, max_attempts")
+        .eq("is_published", true)
+        .in("module_id", moduleIds) as { data: Array<{ id: string; title: string; module_id: string; is_published: boolean; pass_score: number; max_attempts: number }> | null };
 
-      const quizIds = (quizData ?? []).map((q: any) => q.id);
-      const { data: qCount } = quizIds.length ? await supabase.from("qcm_questions").select("quiz_id").in("quiz_id", quizIds) : { data: [] };
+      const quizIds = (quizData ?? []).map(q => q.id);
+      const { data: qCount } = quizIds.length ? await supabase.from("qcm_questions").select("quiz_id").in("quiz_id", quizIds) : { data: [] as any[] };
       const countMap = new Map<string, number>();
       for (const q of qCount ?? []) {
         const qid = (q as any).quiz_id;
         if (qid) countMap.set(qid, (countMap.get(qid) ?? 0) + 1);
       }
 
+      // qcm_attempts.exam_id stores quiz IDs (by design via start_qcm_attempt RPC)
       const { data: attempts } = await supabase.from("qcm_attempts").select("exam_id, score, completed_at").eq("user_id", user.id).not("completed_at", "is", null);
 
-      const list: QuizRow[] = (quizData ?? []).map((q: any) => {
+      const list: QuizRow[] = (quizData ?? []).map(q => {
         const mod = moduleMap.get(q.module_id);
         const userAttempts = (attempts ?? []).filter((a) => a.exam_id === q.id);
-        const scores = userAttempts.map(a => a.score).filter(Boolean) as number[];
+        const scores = userAttempts.map(a => a.score).filter((s): s is number => s !== null);
         return {
           id: q.id, title: q.title, module_code: mod?.code ?? "", module_title: mod?.title ?? "",
           is_published: q.is_published, pass_score: q.pass_score, max_attempts: q.max_attempts,
