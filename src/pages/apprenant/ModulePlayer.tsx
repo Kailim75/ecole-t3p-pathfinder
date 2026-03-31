@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
@@ -90,14 +90,26 @@ export default function ModulePlayer() {
           const { data: signedData, error } = await supabase.storage.from("course-pdfs").createSignedUrl(asset.storage_path, 300);
           if (!error && signedData) {
             setPdfUrl(signedData.signedUrl);
-            await supabase.from("audit_content_access" as any).insert({ org_id: enrollment.org_id, user_id: user.id, module_id: moduleId, asset_id: asset.id, action: "open" });
+            // Audit log - audit_content_access is in generated types
+            await supabase.from("audit_content_access").insert({
+              org_id: enrollment.org_id!,
+              user_id: user.id,
+              module_id: moduleId,
+              asset_id: asset.id,
+              action: "open",
+            });
           }
-        } catch {}
+        } catch { /* signed URL failure is non-critical */ }
       }
 
       // Quiz
-      // qcm_quizzes not in generated types — cast through unknown
-      const { data: quizData } = await (supabase.from("qcm_quizzes" as any) as any).select("id, title, pass_score").eq("module_id", moduleId).eq("is_published", true).limit(1).maybeSingle() as { data: { id: string; title: string; pass_score: number } | null };
+      const { data: quizData } = await supabase.from("qcm_quizzes")
+        .select("id, title, pass_score")
+        .eq("module_id", moduleId)
+        .eq("is_published", true)
+        .limit(1)
+        .maybeSingle();
+
       if (quizData) {
         const { count: qCount } = await supabase.from("qcm_questions").select("id", { count: "exact", head: true }).eq("module_id", moduleId).eq("status", "published");
         // qcm_attempts uses exam_id to store quiz_id (by design via start_qcm_attempt RPC)
@@ -136,9 +148,15 @@ export default function ModulePlayer() {
       if (!asset?.storage_path) return;
       const { data, error } = await supabase.storage.from("course-pdfs").createSignedUrl(asset.storage_path, 60);
       if (error) return;
-      await supabase.from("audit_content_access" as any).insert({ org_id: orgId, user_id: user!.id, module_id: moduleId, asset_id: asset.id, action: "download" });
+      await supabase.from("audit_content_access").insert({
+        org_id: orgId,
+        user_id: user!.id,
+        module_id: moduleId,
+        asset_id: asset.id,
+        action: "download",
+      });
       window.open(data.signedUrl, "_blank");
-    } catch {}
+    } catch { /* download failure is non-critical */ }
   };
 
   const allCompleted = completedLessons === lessonsCount && lessonsCount > 0;

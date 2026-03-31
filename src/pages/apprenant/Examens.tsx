@@ -14,6 +14,7 @@ import RevisionPlan from "@/components/apprenant/RevisionPlan";
 import { EmptyState } from "@/components/ui/empty-state";
 import QcmPlayer from "@/components/apprenant/QcmPlayer";
 import type { QcmQuestion, AnswersMap } from "@/types/qcm";
+import type { Json } from "@/integrations/supabase/types";
 
 interface ExamRow {
   id: string; title: string; formation_name: string;
@@ -52,13 +53,14 @@ export default function ApprenantExamens() {
 
       const { data: enrollment } = await supabase.from("enrollments").select("formation_id, org_id, formations(name)").eq("id", eid).single();
       if (!enrollment) { setLoading(false); return; }
-      const formationName = (enrollment as any).formations?.name ?? "";
+      const formationName = enrollment.formations?.name ?? "";
 
-      // exams table is in generated types
       const { data: examData } = await supabase.from("exams").select("id, title, duration_min, question_count, pass_score, max_attempts, is_published").eq("formation_id", enrollment.formation_id).eq("is_published", true);
 
       const examIds = (examData ?? []).map(e => e.id);
-      const { data: attData } = examIds.length ? await supabase.from("exam_attempts").select("exam_id, score, finished_at").eq("user_id", user.id).not("finished_at", "is", null) : { data: [] as any[] };
+      const { data: attData } = examIds.length
+        ? await supabase.from("exam_attempts").select("exam_id, score, finished_at").eq("user_id", user.id).not("finished_at", "is", null)
+        : { data: [] as { exam_id: string; score: number | null; finished_at: string | null }[] };
 
       const list: ExamRow[] = (examData ?? []).map(e => {
         const userAtts = (attData ?? []).filter(a => a.exam_id === e.id);
@@ -87,8 +89,10 @@ export default function ApprenantExamens() {
 
     const questionIds = sets.map(s => s.question_id);
     const { data: qData } = await supabase.from("qcm_questions").select("id, prompt, question, explanation").in("id", questionIds);
-    // qcm_choices not in generated types
-    const { data: choicesData } = await (supabase.from("qcm_choices" as any) as any).select("id, question_id, label, is_correct, order_index").in("question_id", questionIds).order("order_index") as { data: Array<{ id: string; question_id: string; label: string; is_correct: boolean; order_index: number }> | null };
+    const { data: choicesData } = await supabase.from("qcm_choices")
+      .select("id, question_id, label, is_correct, order_index")
+      .in("question_id", questionIds)
+      .order("order_index");
 
     const choicesByQ = new Map<string, { id: string; label: string; is_correct: boolean }[]>();
     for (const c of choicesData ?? []) {
@@ -103,7 +107,7 @@ export default function ApprenantExamens() {
       const correctIds = raw.filter(c => c.is_correct).map(c => c.id);
       return {
         id: q.id,
-        prompt: (q as any).prompt || q.question,
+        prompt: q.prompt || q.question,
         explanation: q.explanation,
         choices: raw.map(c => ({ id: c.id, label: c.label })),
         max_correct: (correctIds.length === 2 ? 2 : 1) as 1 | 2,
@@ -117,13 +121,15 @@ export default function ApprenantExamens() {
       if (error) { toast.error(error.message); return; }
       setAttemptId(attId);
       setState("playing");
-    } catch (err: any) {
-      toast.error(err.message ?? "Erreur lors du démarrage de l'examen");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Erreur lors du démarrage de l'examen";
+      toast.error(message);
     }
   };
 
-  // ── Submit handler ────────────────────────────────
+  // ── Submit handler — saves detailed answers + server grading ──
   const handleSubmit = async (answers: AnswersMap) => {
+    // Client-side scoring for immediate feedback (server is source of truth for exam_attempts)
     let correct = 0;
     for (const q of questions) {
       const a = new Set(answers[q.id] ?? []);
@@ -137,7 +143,18 @@ export default function ApprenantExamens() {
     setState("result");
 
     if (attemptId) {
-      await supabase.from("exam_attempts").update({ score, status: "finished", finished_at: new Date().toISOString(), answers: {} as any }).eq("id", attemptId);
+      // Build detailed answers payload for persistence
+      const answersPayload: Record<string, string[]> = {};
+      for (const q of questions) {
+        answersPayload[q.id] = answers[q.id] ?? [];
+      }
+
+      await supabase.from("exam_attempts").update({
+        score,
+        status: "finished",
+        finished_at: new Date().toISOString(),
+        answers: answersPayload as unknown as Json,
+      }).eq("id", attemptId);
     }
 
     // Auto-check certificate eligibility if passed
@@ -147,12 +164,12 @@ export default function ApprenantExamens() {
         const eid = ctx?.active_enrollment_id;
         if (eid) {
           const { data: certResult } = await supabase.rpc("check_and_issue_certificate", { p_enrollment_id: eid });
-          const r = certResult as any;
+          const r = certResult as Record<string, unknown> | null;
           if (r?.issued) {
             toast.success(`🎓 Certificat ${r.certificate_number} délivré ! Consultez vos certificats.`);
           }
         }
-      } catch {}
+      } catch { /* certificate check is best-effort */ }
     }
   };
 

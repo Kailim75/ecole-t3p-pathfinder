@@ -56,24 +56,24 @@ export default function ApprenantQuiz() {
       const { data: fms } = await supabase.from("formation_modules").select("module_id, modules(id, code, title)").eq("formation_id", enrollment.formation_id);
       const moduleMap = new Map<string, { code: string; title: string }>();
       for (const fm of fms ?? []) {
-        const m = (fm as any).modules;
+        const m = fm.modules;
         if (m) moduleMap.set(m.id, { code: m.code, title: m.title });
       }
       const moduleIds = Array.from(moduleMap.keys());
       if (!moduleIds.length) { setLoading(false); return; }
 
-      // qcm_quizzes not in generated types — typed cast
-      const { data: quizData } = await (supabase.from("qcm_quizzes" as any) as any)
+      const { data: quizData } = await supabase.from("qcm_quizzes")
         .select("id, title, module_id, is_published, pass_score, max_attempts")
         .eq("is_published", true)
-        .in("module_id", moduleIds) as { data: Array<{ id: string; title: string; module_id: string; is_published: boolean; pass_score: number; max_attempts: number }> | null };
+        .in("module_id", moduleIds);
 
       const quizIds = (quizData ?? []).map(q => q.id);
-      const { data: qCount } = quizIds.length ? await supabase.from("qcm_questions").select("quiz_id").in("quiz_id", quizIds) : { data: [] as any[] };
+      const { data: qCount } = quizIds.length
+        ? await supabase.from("qcm_questions").select("quiz_id").in("quiz_id", quizIds)
+        : { data: [] as { quiz_id: string | null }[] };
       const countMap = new Map<string, number>();
       for (const q of qCount ?? []) {
-        const qid = (q as any).quiz_id;
-        if (qid) countMap.set(qid, (countMap.get(qid) ?? 0) + 1);
+        if (q.quiz_id) countMap.set(q.quiz_id, (countMap.get(q.quiz_id) ?? 0) + 1);
       }
 
       // qcm_attempts.exam_id stores quiz IDs (by design via start_qcm_attempt RPC)
@@ -107,11 +107,10 @@ export default function ApprenantQuiz() {
 
     const shuffled = qData.sort(() => Math.random() - 0.5);
     const questionIds = shuffled.map(q => q.id);
-    // qcm_choices not in generated types — typed cast
-    const { data: choicesData } = await (supabase.from("qcm_choices" as any) as any)
+    const { data: choicesData } = await supabase.from("qcm_choices")
       .select("id, question_id, label, is_correct, order_index")
       .in("question_id", questionIds)
-      .order("order_index") as { data: Array<{ id: string; question_id: string; label: string; is_correct: boolean; order_index: number }> | null };
+      .order("order_index");
 
     const choicesByQ = new Map<string, { id: string; label: string; is_correct: boolean }[]>();
     for (const c of choicesData ?? []) {
@@ -125,7 +124,7 @@ export default function ApprenantQuiz() {
       const correctIds = raw.filter(c => c.is_correct).map(c => c.id);
       return {
         id: q.id,
-        prompt: (q as any).prompt || q.question,
+        prompt: q.prompt || q.question,
         explanation: q.explanation,
         choices: raw.map(c => ({ id: c.id, label: c.label })),
         max_correct: (correctIds.length === 2 ? 2 : 1) as 1 | 2,
@@ -139,31 +138,44 @@ export default function ApprenantQuiz() {
       if (error) { toast.error(error.message); return; }
       setAttemptId(attId);
       setState("playing");
-    } catch (err: any) {
-      toast.error(err.message ?? "Erreur lors du démarrage du quiz");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Erreur lors du démarrage du quiz";
+      toast.error(message);
     }
   };
 
-  // ── Submit handler ────────────────────────────────
+  // ── Submit handler — server-side grading via RPC ──
   const handleSubmit = async (answers: AnswersMap) => {
-    let correct = 0;
+    if (!attemptId) return;
+
+    // 1. Convert answers to the format expected by grade_qcm_attempt RPC:
+    //    { "question_id": ["choice_id_1", "choice_id_2"] }
+    const answersPayload: Record<string, string[]> = {};
     for (const q of questions) {
-      const a = new Set(answers[q.id] ?? []);
-      const c = new Set(q.correct_choice_ids ?? []);
-      if (a.size === c.size && [...a].every(id => c.has(id))) correct++;
+      answersPayload[q.id] = answers[q.id] ?? [];
     }
-    const score = Math.round((correct / questions.length) * 100);
+
+    // 2. Save answers to the attempt row first
+    await supabase.from("qcm_attempts").update({
+      answers: answersPayload,
+    }).eq("id", attemptId);
+
+    // 3. Call server-side grading RPC
+    const { data: gradeResult, error: gradeError } = await supabase.rpc("grade_qcm_attempt", { p_attempt_id: attemptId });
+
+    if (gradeError) {
+      toast.error("Erreur lors de la correction : " + gradeError.message);
+      return;
+    }
+
+    const result = gradeResult as { score: number; correct: number; total: number; details: unknown[] } | null;
+    const score = result?.score ?? 0;
+    const correct = result?.correct ?? 0;
+
     setFinalScore(score);
     setFinalAnswers(answers);
     setCorrectCount(correct);
     setState("result");
-
-    if (attemptId) {
-      await supabase.from("qcm_attempts").update({
-        score, correct_answers: correct, total_questions: questions.length,
-        completed_at: new Date().toISOString(),
-      } as any).eq("id", attemptId);
-    }
   };
 
   if (loading) return <AppLayout><div className="space-y-4 pb-20 md:pb-0"><Skeleton className="h-8 w-48" /><Skeleton className="h-64" /></div></AppLayout>;
