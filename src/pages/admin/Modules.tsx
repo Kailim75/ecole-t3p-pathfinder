@@ -53,6 +53,12 @@ export default function AdminModules() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingModule, setEditingModule] = useState<ModuleRow | null>(null);
 
+  // PDF preview state
+  const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
+  const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string | null>(null);
+  const [pdfPreviewTitle, setPdfPreviewTitle] = useState("");
+  const [pdfPreviewLoading, setPdfPreviewLoading] = useState(false);
+
   // Form state
   const [code, setCode] = useState("");
   const [title, setTitle] = useState("");
