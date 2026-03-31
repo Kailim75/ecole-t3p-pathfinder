@@ -79,7 +79,7 @@ export default function ModulePlayer() {
   };
 
   const loadPdfPreview = async (targetModuleId: string, targetOrgId?: string | null) => {
-    if (!user) return;
+    if (!user) return false;
 
     setPdfLoading(true);
     setPdfError(null);
@@ -89,7 +89,7 @@ export default function ModulePlayer() {
 
       if (!asset?.storage_path) {
         setPdfUrl(null);
-        return;
+        return false;
       }
 
       const { data: signedData, error } = await supabase.storage
@@ -111,9 +111,11 @@ export default function ModulePlayer() {
           action: "open",
         });
       }
+      return true;
     } catch {
       setPdfUrl(null);
       setPdfError("Le cours est importé, mais l'aperçu PDF n'a pas pu se charger.");
+      return false;
     } finally {
       setPdfLoading(false);
     }
@@ -424,8 +426,8 @@ export default function ModulePlayer() {
                 <p className="text-sm text-muted-foreground mb-3">{pdfError ?? "Impossible de charger le PDF"}</p>
                 <Button variant="outline" size="sm" onClick={async () => {
                   if (!moduleId) return;
-                  await loadPdfPreview(moduleId, orgId);
-                  if (!pdfUrl) toast.error("Erreur de chargement");
+                  const loaded = await loadPdfPreview(moduleId, orgId);
+                  if (!loaded) toast.error("Erreur de chargement");
                 }}>
                   Réessayer
                 </Button>
