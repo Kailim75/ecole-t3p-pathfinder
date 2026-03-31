@@ -84,6 +84,10 @@ export default function AdminModules() {
     }
 
     const pdfModuleIds = new Set((assetsRes.data ?? []).map((a: any) => a.module_id));
+    const pdfPathMap = new Map<string, string>();
+    for (const a of assetsRes.data ?? []) {
+      pdfPathMap.set((a as any).module_id, (a as any).storage_path);
+    }
 
     setModules(
       (modRes.data ?? []).map((m: any) => ({
