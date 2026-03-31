@@ -54,14 +54,15 @@ export default function ApprenantExamens() {
       if (!enrollment) { setLoading(false); return; }
       const formationName = (enrollment as any).formations?.name ?? "";
 
-      const { data: examData } = await supabase.from("exams" as any).select("id, title, duration_min, question_count, pass_score, max_attempts, is_published").eq("formation_id", enrollment.formation_id).eq("is_published", true);
+      // exams table is in generated types
+      const { data: examData } = await supabase.from("exams").select("id, title, duration_min, question_count, pass_score, max_attempts, is_published").eq("formation_id", enrollment.formation_id).eq("is_published", true);
 
-      const examIds = (examData ?? []).map((e: any) => e.id);
-      const { data: attData } = examIds.length ? await supabase.from("exam_attempts" as any).select("exam_id, score, finished_at").eq("user_id", user.id).not("finished_at", "is", null) : { data: [] };
+      const examIds = (examData ?? []).map(e => e.id);
+      const { data: attData } = examIds.length ? await supabase.from("exam_attempts").select("exam_id, score, finished_at").eq("user_id", user.id).not("finished_at", "is", null) : { data: [] as any[] };
 
-      const list: ExamRow[] = (examData ?? []).map((e: any) => {
-        const userAtts = (attData ?? []).filter((a: any) => a.exam_id === e.id);
-        const scores = userAtts.map((a: any) => a.score).filter(Boolean) as number[];
+      const list: ExamRow[] = (examData ?? []).map(e => {
+        const userAtts = (attData ?? []).filter(a => a.exam_id === e.id);
+        const scores = userAtts.map(a => a.score).filter((s): s is number => s !== null);
         return {
           id: e.id, title: e.title, formation_name: formationName,
           duration_min: e.duration_min, question_count: e.question_count,
@@ -81,21 +82,22 @@ export default function ApprenantExamens() {
     setActiveExam(exam);
     setFinalScore(null); setFinalAnswers({}); setCorrectCount(0);
 
-    const { data: sets } = await supabase.from("exam_question_sets" as any).select("question_id, order_index").eq("exam_id", exam.id).order("order_index");
+    const { data: sets } = await supabase.from("exam_question_sets").select("question_id, order_index").eq("exam_id", exam.id).order("order_index");
     if (!sets?.length) { toast.error("Aucune question dans cet examen"); return; }
 
-    const questionIds = sets.map((s: any) => s.question_id);
+    const questionIds = sets.map(s => s.question_id);
     const { data: qData } = await supabase.from("qcm_questions").select("id, prompt, question, explanation").in("id", questionIds);
-    const { data: choicesData } = await supabase.from("qcm_choices" as any).select("id, question_id, label, is_correct, order_index").in("question_id", questionIds).order("order_index");
+    // qcm_choices not in generated types
+    const { data: choicesData } = await (supabase.from("qcm_choices" as any) as any).select("id, question_id, label, is_correct, order_index").in("question_id", questionIds).order("order_index") as { data: Array<{ id: string; question_id: string; label: string; is_correct: boolean; order_index: number }> | null };
 
     const choicesByQ = new Map<string, { id: string; label: string; is_correct: boolean }[]>();
     for (const c of choicesData ?? []) {
-      const list = choicesByQ.get((c as any).question_id) || [];
-      list.push({ id: (c as any).id, label: (c as any).label, is_correct: (c as any).is_correct });
-      choicesByQ.set((c as any).question_id, list);
+      const list = choicesByQ.get(c.question_id) || [];
+      list.push({ id: c.id, label: c.label, is_correct: c.is_correct });
+      choicesByQ.set(c.question_id, list);
     }
 
-    const orderMap = new Map(sets.map((s: any, i: number) => [s.question_id, i]));
+    const orderMap = new Map(sets.map((s, i: number) => [s.question_id, i]));
     const qs: QcmQuestion[] = (qData ?? []).sort((a, b) => (orderMap.get(a.id) ?? 0) - (orderMap.get(b.id) ?? 0)).map(q => {
       const raw = choicesByQ.get(q.id) ?? [];
       const correctIds = raw.filter(c => c.is_correct).map(c => c.id);
@@ -135,7 +137,7 @@ export default function ApprenantExamens() {
     setState("result");
 
     if (attemptId) {
-      await supabase.from("exam_attempts" as any).update({ score, status: "finished", finished_at: new Date().toISOString(), answers: {} }).eq("id", attemptId);
+      await supabase.from("exam_attempts").update({ score, status: "finished", finished_at: new Date().toISOString(), answers: {} as any }).eq("id", attemptId);
     }
 
     // Auto-check certificate eligibility if passed

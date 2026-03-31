@@ -62,22 +62,27 @@ export default function ApprenantQuiz() {
       const moduleIds = Array.from(moduleMap.keys());
       if (!moduleIds.length) { setLoading(false); return; }
 
-      const { data: quizData } = await supabase.from("qcm_quizzes" as any).select("id, title, module_id, is_published, pass_score, max_attempts").eq("is_published", true).in("module_id", moduleIds);
+      // qcm_quizzes not in generated types — typed cast
+      const { data: quizData } = await (supabase.from("qcm_quizzes" as any) as any)
+        .select("id, title, module_id, is_published, pass_score, max_attempts")
+        .eq("is_published", true)
+        .in("module_id", moduleIds) as { data: Array<{ id: string; title: string; module_id: string; is_published: boolean; pass_score: number; max_attempts: number }> | null };
 
-      const quizIds = (quizData ?? []).map((q: any) => q.id);
-      const { data: qCount } = quizIds.length ? await supabase.from("qcm_questions").select("quiz_id").in("quiz_id", quizIds) : { data: [] };
+      const quizIds = (quizData ?? []).map(q => q.id);
+      const { data: qCount } = quizIds.length ? await supabase.from("qcm_questions").select("quiz_id").in("quiz_id", quizIds) : { data: [] as any[] };
       const countMap = new Map<string, number>();
       for (const q of qCount ?? []) {
         const qid = (q as any).quiz_id;
         if (qid) countMap.set(qid, (countMap.get(qid) ?? 0) + 1);
       }
 
+      // qcm_attempts.exam_id stores quiz IDs (by design via start_qcm_attempt RPC)
       const { data: attempts } = await supabase.from("qcm_attempts").select("exam_id, score, completed_at").eq("user_id", user.id).not("completed_at", "is", null);
 
-      const list: QuizRow[] = (quizData ?? []).map((q: any) => {
+      const list: QuizRow[] = (quizData ?? []).map(q => {
         const mod = moduleMap.get(q.module_id);
         const userAttempts = (attempts ?? []).filter((a) => a.exam_id === q.id);
-        const scores = userAttempts.map(a => a.score).filter(Boolean) as number[];
+        const scores = userAttempts.map(a => a.score).filter((s): s is number => s !== null);
         return {
           id: q.id, title: q.title, module_code: mod?.code ?? "", module_title: mod?.title ?? "",
           is_published: q.is_published, pass_score: q.pass_score, max_attempts: q.max_attempts,
@@ -97,18 +102,22 @@ export default function ApprenantQuiz() {
     setActiveQuiz(quiz);
     setFinalScore(null); setFinalAnswers({}); setCorrectCount(0);
 
-    const { data: qData } = await supabase.from("qcm_questions").select("id, prompt, question, explanation").eq("quiz_id", quiz.id).eq("status", "active");
+    const { data: qData } = await supabase.from("qcm_questions").select("id, prompt, question, explanation").eq("quiz_id", quiz.id).eq("status", "published");
     if (!qData?.length) { toast.error("Aucune question disponible"); return; }
 
     const shuffled = qData.sort(() => Math.random() - 0.5);
     const questionIds = shuffled.map(q => q.id);
-    const { data: choicesData } = await supabase.from("qcm_choices" as any).select("id, question_id, label, is_correct, order_index").in("question_id", questionIds).order("order_index");
+    // qcm_choices not in generated types — typed cast
+    const { data: choicesData } = await (supabase.from("qcm_choices" as any) as any)
+      .select("id, question_id, label, is_correct, order_index")
+      .in("question_id", questionIds)
+      .order("order_index") as { data: Array<{ id: string; question_id: string; label: string; is_correct: boolean; order_index: number }> | null };
 
     const choicesByQ = new Map<string, { id: string; label: string; is_correct: boolean }[]>();
     for (const c of choicesData ?? []) {
-      const list = choicesByQ.get((c as any).question_id) || [];
-      list.push({ id: (c as any).id, label: (c as any).label, is_correct: (c as any).is_correct });
-      choicesByQ.set((c as any).question_id, list);
+      const list = choicesByQ.get(c.question_id) || [];
+      list.push({ id: c.id, label: c.label, is_correct: c.is_correct });
+      choicesByQ.set(c.question_id, list);
     }
 
     const qs: QcmQuestion[] = shuffled.map(q => {

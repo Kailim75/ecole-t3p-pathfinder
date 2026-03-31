@@ -47,11 +47,11 @@ export function useApprenantModules() {
         .eq("user_id", user.id)
         .eq("status", "active");
 
-      const list: Enrollment[] = (enrollData ?? []).map((e: any) => ({
+      const list: Enrollment[] = (enrollData ?? []).map((e) => ({
         id: e.id,
         formation_id: e.formation_id,
-        formation_name: e.formations?.name ?? "",
-        formation_code: e.formations?.code ?? "",
+        formation_name: (e as any).formations?.name ?? "",
+        formation_code: (e as any).formations?.code ?? "",
         org_id: e.org_id,
       }));
       setEnrollments(list);
