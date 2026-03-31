@@ -183,6 +183,7 @@ export default function AdminImport() {
       setPreviewUrl(null);
       return;
     }
+
     setPreviewFileId(f.file_temp_id);
     setPreviewLoading(true);
 
@@ -190,21 +191,31 @@ export default function AdminImport() {
       if (f.status === "done" && f.selected_module_id) {
         const mod = modules.find((m) => m.id === f.selected_module_id);
         if (!mod) throw new Error();
+
         const storagePath = `org/${orgId}/modules/${mod.code}/${f.file.name}`;
-        const { data, error } = await supabase.storage.from("course-pdfs").createSignedUrl(storagePath, 300);
-        if (!error && data?.signedUrl) {
-          setPreviewUrl(data.signedUrl);
-          setPreviewLoading(false);
+        const { data, error } = await supabase.storage
+          .from("course-pdfs")
+          .createSignedUrl(storagePath, 300);
+
+        const rawSignedUrl = (data as { signedUrl?: string; signedURL?: string } | null)?.signedUrl
+          ?? (data as { signedUrl?: string; signedURL?: string } | null)?.signedURL;
+
+        if (!error && rawSignedUrl) {
+          const normalizedSignedUrl = rawSignedUrl.startsWith("http")
+            ? rawSignedUrl
+            : `${import.meta.env.VITE_SUPABASE_URL}/storage/v1${rawSignedUrl}`;
+          setPreviewUrl(normalizedSignedUrl);
           return;
         }
       }
-      // Convert local file to data URL (works in all browsers/sandboxes)
+
       const dataUrl = await fileToDataUrl(f.file);
       setPreviewUrl(dataUrl);
     } catch {
       setPreviewUrl(null);
+    } finally {
+      setPreviewLoading(false);
     }
-    setPreviewLoading(false);
   };
 
   // ── QCM handlers ──
@@ -445,21 +456,25 @@ export default function AdminImport() {
                             </div>
                           ) : previewUrl ? (
                             <div className="relative">
-                              <embed
-                                src={previewUrl}
-                                type="application/pdf"
-                                className="w-full h-[50vh] border-0"
-                                title={`Aperçu ${f.file.name}`}
-                              />
+                              {previewUrl.startsWith("data:") ? (
+                                <embed
+                                  src={previewUrl}
+                                  type="application/pdf"
+                                  className="w-full h-[50vh] border-0"
+                                />
+                              ) : (
+                                <iframe
+                                  src={`https://mozilla.github.io/pdf.js/web/viewer.html?file=${encodeURIComponent(previewUrl)}`}
+                                  className="w-full h-[50vh] border-0"
+                                  title={`Aperçu ${f.file.name}`}
+                                />
+                              )}
                               <div className="absolute top-2 right-2">
                                 <Button
                                   size="sm"
                                   variant="secondary"
                                   className="gap-1.5 text-xs shadow"
-                                  onClick={() => {
-                                    const w = window.open("", "_blank");
-                                    if (w) { w.document.write(`<embed src="${previewUrl}" type="application/pdf" width="100%" height="100%" />`); w.document.title = f.file.name; }
-                                  }}
+                                  onClick={() => window.open(previewUrl, "_blank")}
                                 >
                                   <ExternalLink className="w-3.5 h-3.5" /> Ouvrir
                                 </Button>
