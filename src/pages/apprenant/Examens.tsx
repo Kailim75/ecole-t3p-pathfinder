@@ -97,7 +97,7 @@ export default function ApprenantExamens() {
       choicesByQ.set(c.question_id, list);
     }
 
-    const orderMap = new Map(sets.map((s: any, i: number) => [s.question_id, i]));
+    const orderMap = new Map(sets.map((s, i: number) => [s.question_id, i]));
     const qs: QcmQuestion[] = (qData ?? []).sort((a, b) => (orderMap.get(a.id) ?? 0) - (orderMap.get(b.id) ?? 0)).map(q => {
       const raw = choicesByQ.get(q.id) ?? [];
       const correctIds = raw.filter(c => c.is_correct).map(c => c.id);
