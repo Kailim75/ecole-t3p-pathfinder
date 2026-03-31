@@ -33,6 +33,7 @@ interface ModuleRow {
   is_published: boolean;
   formation_ids: string[];
   has_pdf: boolean;
+  pdf_storage_path: string | null;
 }
 
 const INITIAL_CODES = ["taxi_initial", "vtc_initial", "vmdtr_initial"];
