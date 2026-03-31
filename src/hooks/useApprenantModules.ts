@@ -2,6 +2,9 @@ import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import type { Database } from "@/integrations/supabase/types";
+
+type VLearnerProgressRow = Database["public"]["Views"]["v_learner_progress"]["Row"];
 
 export interface Enrollment {
   id: string; 
@@ -50,8 +53,8 @@ export function useApprenantModules() {
       const list: Enrollment[] = (enrollData ?? []).map((e) => ({
         id: e.id,
         formation_id: e.formation_id,
-        formation_name: (e as any).formations?.name ?? "",
-        formation_code: (e as any).formations?.code ?? "",
+        formation_name: e.formations?.name ?? "",
+        formation_code: e.formations?.code ?? "",
         org_id: e.org_id,
       }));
       setEnrollments(list);
@@ -80,7 +83,7 @@ export function useApprenantModules() {
           .select("lms_strict_mode")
           .eq("id", targetEnrollment.org_id)
           .single();
-        setStrictMode((org as any)?.lms_strict_mode ?? false);
+        setStrictMode(org?.lms_strict_mode ?? false);
       }
 
       setLoading(false);
@@ -92,9 +95,8 @@ export function useApprenantModules() {
   const fetchModules = useCallback(async () => {
     if (!activeEnrollmentId || !user) return;
 
-    // Use the convergent view
     const { data: progressRows } = await supabase
-      .from("v_learner_progress" as any)
+      .from("v_learner_progress")
       .select("*")
       .eq("enrollment_id", activeEnrollmentId)
       .order("module_order");
@@ -104,7 +106,7 @@ export function useApprenantModules() {
       return;
     }
 
-    const moduleIds = progressRows.map((r: any) => r.module_id);
+    const moduleIds = progressRows.map((r) => r.module_id).filter((id): id is string => id !== null);
 
     // PDF check
     const { data: assets } = await supabase
@@ -117,27 +119,27 @@ export function useApprenantModules() {
     const pdfSet = new Set((assets ?? []).map((a) => a.module_id));
 
     // Strict mode: get quiz pass scores
-    let quizPassScores = new Map<string, number>();
+    const quizPassScores = new Map<string, number>();
     if (strictMode && moduleIds.length) {
       const { data: quizzes } = await supabase
-        .from("qcm_quizzes" as any)
+        .from("qcm_quizzes")
         .select("module_id, pass_score")
         .eq("is_published", true)
         .in("module_id", moduleIds);
       for (const q of quizzes ?? []) {
-        quizPassScores.set((q as any).module_id, (q as any).pass_score);
+        quizPassScores.set(q.module_id, q.pass_score);
       }
     }
 
-    const moduleList: ModuleItem[] = (progressRows as any[]).map((row, idx) => {
-      let status = row.module_status;
+    const moduleList: ModuleItem[] = progressRows.map((row: VLearnerProgressRow, idx: number) => {
+      let status = row.module_status ?? "locked";
       let locked_reason: string | null = null;
 
       // Strict mode locking
       if (strictMode && idx > 0) {
-        const prevRow = (progressRows as any[])[idx - 1];
+        const prevRow = progressRows[idx - 1];
         const prevCompleted = prevRow.module_status === "completed";
-        const prevPassScore = quizPassScores.get(prevRow.module_id);
+        const prevPassScore = prevRow.module_id ? quizPassScores.get(prevRow.module_id) : undefined;
         const prevBestScore = prevRow.best_quiz_score ?? 0;
         const prevQuizPassed = prevPassScore === undefined || prevBestScore >= prevPassScore;
 
@@ -151,19 +153,19 @@ export function useApprenantModules() {
       }
 
       return {
-        id: row.module_id,
-        code: row.module_code,
-        title: row.module_title,
-        description: row.module_description || null,
-        order_index: row.module_order,
+        id: row.module_id ?? "",
+        code: row.module_code ?? "",
+        title: row.module_title ?? "",
+        description: null, // v_learner_progress doesn't expose description
+        order_index: row.module_order ?? 0,
         status,
         progress_percent: row.module_progress_percent ?? 0,
-        progress_id: row.module_progress_id,
-        has_pdf: pdfSet.has(row.module_id),
+        progress_id: row.module_progress_id ?? null,
+        has_pdf: row.module_id ? pdfSet.has(row.module_id) : false,
         locked_reason,
-        total_lessons: row.total_lessons ?? 0,
-        completed_lessons: row.completed_lessons ?? 0,
-        total_quizzes: row.total_quizzes ?? 0,
+        total_lessons: Number(row.total_lessons ?? 0),
+        completed_lessons: Number(row.completed_lessons ?? 0),
+        total_quizzes: Number(row.total_quizzes ?? 0),
         best_quiz_score: row.best_quiz_score,
       };
     });
@@ -186,16 +188,16 @@ export function useApprenantModules() {
       
       // Refresh data from view
       const { data: fresh } = await supabase
-        .from("v_learner_progress" as any)
+        .from("v_learner_progress")
         .select("module_id, module_progress_id, module_status, module_progress_percent")
         .eq("enrollment_id", activeEnrollmentId);
 
-      const freshMap = new Map((fresh ?? []).map((r: any) => [r.module_id, r]));
+      const freshMap = new Map((fresh ?? []).map((r) => [r.module_id, r]));
       setModules((prev) =>
         prev.map((m) => {
           const r = freshMap.get(m.id);
           return r
-            ? { ...m, status: m.locked_reason ? "locked" : r.module_status, progress_percent: r.module_progress_percent, progress_id: r.module_progress_id }
+            ? { ...m, status: m.locked_reason ? "locked" : (r.module_status ?? m.status), progress_percent: r.module_progress_percent ?? m.progress_percent, progress_id: r.module_progress_id ?? m.progress_id }
             : m;
         })
       );
