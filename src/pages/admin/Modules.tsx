@@ -287,6 +287,7 @@ export default function AdminModules() {
                 <TableHead>Type</TableHead>
                 <TableHead>Formations</TableHead>
                 <TableHead>Ordre</TableHead>
+                <TableHead>PDF</TableHead>
                 <TableHead>Statut</TableHead>
                 <TableHead />
               </TableRow>
