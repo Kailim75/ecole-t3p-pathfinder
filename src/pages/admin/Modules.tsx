@@ -256,6 +256,32 @@ export default function AdminModules() {
     setDeleting(false);
   };
 
+  const handlePdfPreview = async (mod: ModuleRow) => {
+    if (!mod.pdf_storage_path) return;
+    setPdfPreviewTitle(mod.title);
+    setPdfPreviewOpen(true);
+    setPdfPreviewLoading(true);
+    setPdfPreviewUrl(null);
+    try {
+      const { data, error } = await supabase.storage
+        .from("course-pdfs")
+        .createSignedUrl(mod.pdf_storage_path, 600);
+      if (error) throw error;
+      const signedUrl = (data as any)?.signedUrl ?? (data as any)?.signedURL;
+      if (!signedUrl) throw new Error("URL introuvable");
+      // Fetch as blob to bypass Chrome cross-origin iframe restrictions
+      const resp = await fetch(signedUrl.startsWith("http") ? signedUrl : `${import.meta.env.VITE_SUPABASE_URL}/storage/v1${signedUrl}`);
+      if (!resp.ok) throw new Error("Téléchargement échoué");
+      const blob = await resp.blob();
+      setPdfPreviewUrl(URL.createObjectURL(blob));
+    } catch (err: any) {
+      toast.error("Impossible de charger le PDF : " + (err.message || "erreur inconnue"));
+      setPdfPreviewOpen(false);
+    } finally {
+      setPdfPreviewLoading(false);
+    }
+  };
+
   const formationName = (id: string) => formations.find((f) => f.id === id)?.name ?? id;
   const formationCode = (id: string) => formations.find((f) => f.id === id)?.code ?? "";
 
