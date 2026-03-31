@@ -408,7 +408,7 @@ Deno.serve(async (req) => {
           type: "reminder_inactive",
           title: MESSAGES.learner_inactive.title,
           message: MESSAGES.learner_inactive.message(),
-          action_url: "/apprenant/dashboard",
+          action_url: "/apprenant",
           status: "unread",
           read: false,
         });

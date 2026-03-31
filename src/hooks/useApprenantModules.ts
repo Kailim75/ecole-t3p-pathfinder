@@ -135,21 +135,28 @@ export function useApprenantModules() {
       let status = row.module_status ?? "locked";
       let locked_reason: string | null = null;
 
-      // Strict mode locking
-      if (strictMode && idx > 0) {
-        const prevRow = progressRows[idx - 1];
-        const prevCompleted = prevRow.module_status === "completed";
-        const prevPassScore = prevRow.module_id ? quizPassScores.get(prevRow.module_id) : undefined;
-        const prevBestScore = prevRow.best_quiz_score ?? 0;
-        const prevQuizPassed = prevPassScore === undefined || prevBestScore >= prevPassScore;
+      if (strictMode) {
+        // First module is always accessible
+        if (idx === 0) {
+          if (status === "locked") status = "not_started";
+        } else {
+          const prevRow = progressRows[idx - 1];
+          const prevCompleted = prevRow.module_status === "completed";
+          const prevPassScore = prevRow.module_id ? quizPassScores.get(prevRow.module_id) : undefined;
+          const prevBestScore = prevRow.best_quiz_score ?? 0;
+          const prevQuizPassed = prevPassScore === undefined || prevBestScore >= prevPassScore;
 
-        if (!prevCompleted) {
-          status = "locked";
-          locked_reason = "Terminez le module précédent";
-        } else if (!prevQuizPassed) {
-          status = "locked";
-          locked_reason = `Réussissez le quiz du module précédent (score min ${prevPassScore}%)`;
+          if (!prevCompleted) {
+            status = "locked";
+            locked_reason = "Terminez le module précédent";
+          } else if (!prevQuizPassed) {
+            status = "locked";
+            locked_reason = `Réussissez le quiz du module précédent (score min ${prevPassScore}%)`;
+          }
         }
+      } else {
+        // Non-strict: all modules are accessible
+        if (status === "locked") status = "not_started";
       }
 
       return {
