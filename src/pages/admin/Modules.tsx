@@ -510,6 +510,54 @@ export default function AdminModules() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* PDF Preview Dialog */}
+      <Dialog open={pdfPreviewOpen} onOpenChange={(open) => {
+        if (!open && pdfPreviewUrl) {
+          URL.revokeObjectURL(pdfPreviewUrl);
+          setPdfPreviewUrl(null);
+        }
+        setPdfPreviewOpen(open);
+      }}>
+        <DialogContent className="max-w-4xl h-[85vh] flex flex-col p-0">
+          <DialogHeader className="px-6 pt-6 pb-2">
+            <DialogTitle className="flex items-center gap-2">
+              <FileText className="w-5 h-5 text-primary" />
+              {pdfPreviewTitle}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="flex-1 min-h-0 px-6 pb-6">
+            {pdfPreviewLoading ? (
+              <div className="flex items-center justify-center h-full">
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                <span className="ml-3 text-muted-foreground">Chargement du PDF…</span>
+              </div>
+            ) : pdfPreviewUrl ? (
+              <div className="h-full flex flex-col gap-2">
+                <div className="flex justify-end">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-1.5 text-xs"
+                    onClick={() => window.open(pdfPreviewUrl, "_blank")}
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" /> Ouvrir dans un nouvel onglet
+                  </Button>
+                </div>
+                <iframe
+                  src={pdfPreviewUrl}
+                  className="flex-1 w-full rounded-lg border border-border"
+                  title={`Aperçu ${pdfPreviewTitle}`}
+                />
+              </div>
+            ) : (
+              <div className="flex items-center justify-center h-full text-muted-foreground">
+                Aperçu indisponible
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </AppLayout>
   );
 }
