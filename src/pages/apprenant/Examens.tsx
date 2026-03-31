@@ -137,7 +137,7 @@ export default function ApprenantExamens() {
     setState("result");
 
     if (attemptId) {
-      await supabase.from("exam_attempts" as any).update({ score, status: "finished", finished_at: new Date().toISOString(), answers: {} }).eq("id", attemptId);
+      await supabase.from("exam_attempts").update({ score, status: "finished", finished_at: new Date().toISOString(), answers: {} as any }).eq("id", attemptId);
     }
 
     // Auto-check certificate eligibility if passed
