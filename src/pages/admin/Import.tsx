@@ -121,7 +121,20 @@ export default function AdminImport() {
 
   // ── PDF handlers ──
   const handlePdfFiles = useCallback(async (fileList: FileList | File[]) => {
-    const newFiles: FileClassification[] = Array.from(fileList).map((f) => ({
+    const allFiles = Array.from(fileList);
+    const rejected = allFiles.filter((f) => f.type !== "application/pdf" && !f.name.toLowerCase().endsWith(".pdf"));
+    const accepted = allFiles.filter((f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"));
+
+    if (rejected.length > 0) {
+      toast({
+        title: `${rejected.length} fichier(s) rejeté(s)`,
+        description: `Seuls les fichiers PDF sont acceptés. Fichiers ignorés : ${rejected.map((f) => f.name).join(", ")}`,
+        variant: "destructive",
+      });
+    }
+    if (!accepted.length) return;
+
+    const newFiles: FileClassification[] = accepted.map((f) => ({
       file_temp_id: crypto.randomUUID(), file: f, kind: "course_pdf" as const,
       module_code: null, formation_code: null, title: f.name.replace(/\.[^.]+$/, ""),
       confidence: 0, warnings: [], suggested_actions: { replace_existing: true, publish: true },
