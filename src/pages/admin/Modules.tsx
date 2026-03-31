@@ -94,6 +94,7 @@ export default function AdminModules() {
         ...m,
         formation_ids: fmMap.get(m.id) || [],
         has_pdf: pdfModuleIds.has(m.id),
+        pdf_storage_path: pdfPathMap.get(m.id) ?? null,
       }))
     );
     setLoading(false);
