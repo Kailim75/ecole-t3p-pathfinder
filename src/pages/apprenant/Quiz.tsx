@@ -53,7 +53,7 @@ export default function ApprenantQuiz() {
       const { data: enrollment } = await supabase.from("enrollments").select("formation_id, org_id").eq("id", eid).single();
       if (!enrollment) { setLoading(false); return; }
 
-      const { data: fms } = await supabase.from("formation_modules").select("module_id, modules(id, code, title)").eq("formation_id", enrollment.formation_id);
+      const { data: fms } = await supabase.from("formation_modules").select("module_id, modules!formation_modules_module_id_fkey(id, code, title)").eq("formation_id", enrollment.formation_id);
       const moduleMap = new Map<string, { code: string; title: string }>();
       for (const fm of fms ?? []) {
         const m = fm.modules;
