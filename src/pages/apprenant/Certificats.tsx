@@ -54,10 +54,10 @@ export default function ApprenantCertificats() {
     // Fetch certificates
     const { data: certs } = await supabase.from("certificates").select("id, certificate_number, formation_id, issued_at, status, pdf_path, formations(name)").eq("user_id", user.id).order("issued_at", { ascending: false });
 
-    setCertificates((certs ?? []).map((c: any) => ({
+    setCertificates((certs ?? []).map((c) => ({
       id: c.id,
       certificate_number: c.certificate_number,
-      formation_name: c.formations?.name ?? "",
+      formation_name: (c.formations as { name: string } | null)?.name ?? "",
       issued_at: c.issued_at,
       status: c.status,
       pdf_path: c.pdf_path,
