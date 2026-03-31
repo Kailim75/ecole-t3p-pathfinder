@@ -15,7 +15,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useSearchParams } from "react-router-dom";
 import {
   Upload, FileText, Brain, GraduationCap, CheckCircle2,
-  AlertTriangle, X, Loader2, Sparkles, RefreshCw, Plus,
+  AlertTriangle, X, Loader2, Sparkles, RefreshCw, Plus, Eye, ExternalLink,
 } from "lucide-react";
 
 // ── Types ──
@@ -85,6 +85,9 @@ export default function AdminImport() {
   const [classifying, setClassifying] = useState(false);
   const [importing, setImporting] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  const [previewFileId, setPreviewFileId] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
 
   // ── QCM state ──
   const [qcmRows, setQcmRows] = useState<QcmRow[]>([]);
@@ -165,6 +168,34 @@ export default function AdminImport() {
     }
     setImporting(false);
     toast({ title: `${toImport.length} PDF importé(s)` });
+  };
+  const handlePreview = async (f: FileClassification) => {
+    if (previewFileId === f.file_temp_id) {
+      setPreviewFileId(null);
+      setPreviewUrl(null);
+      return;
+    }
+    setPreviewFileId(f.file_temp_id);
+
+    if (f.status === "done" && f.selected_module_id) {
+      // File uploaded to storage — get signed URL
+      setPreviewLoading(true);
+      try {
+        const mod = modules.find((m) => m.id === f.selected_module_id);
+        if (!mod) throw new Error();
+        const storagePath = `org/${orgId}/modules/${mod.code}/${f.file.name}`;
+        const { data, error } = await supabase.storage.from("course-pdfs").createSignedUrl(storagePath, 300);
+        if (error || !data?.signedUrl) throw error;
+        setPreviewUrl(data.signedUrl);
+      } catch {
+        // Fallback: use local blob
+        setPreviewUrl(URL.createObjectURL(f.file));
+      }
+      setPreviewLoading(false);
+    } else {
+      // Not yet uploaded — use local blob
+      setPreviewUrl(URL.createObjectURL(f.file));
+    }
   };
 
   // ── QCM handlers ──
@@ -386,7 +417,48 @@ export default function AdminImport() {
                           )}
                         </div>
                         {f.status === "pending" && <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => setPdfFiles((prev) => prev.filter((x) => x.file_temp_id !== f.file_temp_id))}><X className="w-4 h-4" /></Button>}
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 shrink-0"
+                          onClick={() => handlePreview(f)}
+                          title="Aperçu"
+                        >
+                          <Eye className={`w-4 h-4 ${previewFileId === f.file_temp_id ? "text-primary" : "text-muted-foreground"}`} />
+                        </Button>
                       </div>
+                      {/* Inline PDF preview */}
+                      {previewFileId === f.file_temp_id && (
+                        <div className="mt-3 rounded-lg border border-border overflow-hidden">
+                          {previewLoading ? (
+                            <div className="flex items-center justify-center h-40 bg-muted/20">
+                              <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                            </div>
+                          ) : previewUrl ? (
+                            <div className="relative">
+                              <iframe
+                                src={previewUrl}
+                                className="w-full h-[50vh] border-0"
+                                title={`Aperçu ${f.file.name}`}
+                              />
+                              <div className="absolute top-2 right-2">
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  className="gap-1.5 text-xs shadow"
+                                  onClick={() => window.open(previewUrl, "_blank")}
+                                >
+                                  <ExternalLink className="w-3.5 h-3.5" /> Ouvrir
+                                </Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex items-center justify-center h-40 bg-muted/20 text-sm text-muted-foreground">
+                              Aperçu indisponible
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
                 ))}
