@@ -46,13 +46,31 @@ export default function ApprenantModules() {
           bgColor: "bg-primary/5",
           iconColor: "text-primary"
         };
-      default:
+      case "not_started":
+        return {
+          icon: BookOpen,
+          badge: "secondary" as const,
+          badgeText: "À découvrir",
+          borderColor: "border-l-muted-foreground/50",
+          bgColor: "bg-background",
+          iconColor: "text-muted-foreground"
+        };
+      case "locked":
         return {
           icon: Lock,
-          badge: "locked" as const,
+          badge: "outline" as const,
           badgeText: "Verrouillé",
           borderColor: "border-l-muted-foreground/30",
           bgColor: "bg-muted/30",
+          iconColor: "text-muted-foreground"
+        };
+      default:
+        return {
+          icon: BookOpen,
+          badge: "secondary" as const,
+          badgeText: "À découvrir",
+          borderColor: "border-l-muted-foreground/50",
+          bgColor: "bg-background",
           iconColor: "text-muted-foreground"
         };
     }
