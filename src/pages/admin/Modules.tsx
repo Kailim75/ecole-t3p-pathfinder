@@ -519,13 +519,14 @@ export default function AdminModules() {
         }
         setPdfPreviewOpen(open);
       }}>
-        <DialogContent className="max-w-4xl h-[85vh] flex flex-col p-0">
-          <DialogHeader className="px-6 pt-6 pb-2">
+        <DialogContent className="max-w-4xl h-[85vh] flex flex-col p-0" aria-describedby="pdf-preview-desc">
+          <div className="px-6 pt-6 pb-2 flex flex-col space-y-1.5">
             <DialogTitle className="flex items-center gap-2">
               <FileText className="w-5 h-5 text-primary" />
               {pdfPreviewTitle}
             </DialogTitle>
-          </DialogHeader>
+            <p id="pdf-preview-desc" className="text-sm text-muted-foreground">Aperçu du support de cours PDF</p>
+          </div>
           <div className="flex-1 min-h-0 px-6 pb-6">
             {pdfPreviewLoading ? (
               <div className="flex items-center justify-center h-full">
