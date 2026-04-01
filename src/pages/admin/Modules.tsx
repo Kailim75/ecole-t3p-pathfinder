@@ -267,13 +267,17 @@ export default function AdminModules() {
         .from("course-pdfs")
         .createSignedUrl(mod.pdf_storage_path, 600);
       if (error) throw error;
-      const signedUrl = (data as any)?.signedUrl ?? (data as any)?.signedURL;
-      if (!signedUrl) throw new Error("URL introuvable");
-      // Fetch as blob to bypass Chrome cross-origin iframe restrictions
-      const resp = await fetch(signedUrl.startsWith("http") ? signedUrl : `${import.meta.env.VITE_SUPABASE_URL}/storage/v1${signedUrl}`);
-      if (!resp.ok) throw new Error("Téléchargement échoué");
-      const blob = await resp.blob();
-      setPdfPreviewUrl(URL.createObjectURL(blob));
+
+      const rawSignedUrl = (data as { signedUrl?: string; signedURL?: string } | null)?.signedUrl
+        ?? (data as { signedUrl?: string; signedURL?: string } | null)?.signedURL;
+
+      if (!rawSignedUrl) throw new Error("URL introuvable");
+
+      const normalizedSignedUrl = rawSignedUrl.startsWith("http")
+        ? rawSignedUrl
+        : `${import.meta.env.VITE_SUPABASE_URL}/storage/v1${rawSignedUrl}`;
+
+      setPdfPreviewUrl(normalizedSignedUrl);
     } catch (err: any) {
       toast.error("Impossible de charger le PDF : " + (err.message || "erreur inconnue"));
       setPdfPreviewOpen(false);
