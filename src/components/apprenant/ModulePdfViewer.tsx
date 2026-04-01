@@ -60,11 +60,19 @@ export default function ModulePdfViewer({
         </div>
       ) : pdfUrl ? (
         <div className="relative">
-          <iframe
-            src={pdfUrl}
-            className={cn("w-full border-0", fullscreen ? "h-[calc(100vh-60px)]" : "h-[70vh]")}
-            title="Cours PDF"
-          />
+          {pdfUrl.startsWith("blob:") || pdfUrl.startsWith("data:") ? (
+            <embed
+              src={pdfUrl}
+              type="application/pdf"
+              className={cn("w-full border-0", fullscreen ? "h-[calc(100vh-60px)]" : "h-[70vh]")}
+            />
+          ) : (
+            <iframe
+              src={`https://mozilla.github.io/pdf.js/web/viewer.html?file=${encodeURIComponent(pdfUrl)}`}
+              className={cn("w-full border-0", fullscreen ? "h-[calc(100vh-60px)]" : "h-[70vh]")}
+              title="Cours PDF"
+            />
+          )}
           {watermarkText && (
             <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden">
               <div className="rotate-[-30deg] opacity-[0.06] text-foreground font-bold text-xl whitespace-nowrap select-none" style={{ lineHeight: "4rem" }}>
