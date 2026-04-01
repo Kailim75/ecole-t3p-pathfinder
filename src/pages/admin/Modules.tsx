@@ -517,8 +517,10 @@ export default function AdminModules() {
 
       {/* PDF Preview Dialog */}
       <Dialog open={pdfPreviewOpen} onOpenChange={(open) => {
-        if (!open && pdfPreviewUrl) {
+        if (!open && pdfPreviewUrl?.startsWith("blob:")) {
           URL.revokeObjectURL(pdfPreviewUrl);
+        }
+        if (!open) {
           setPdfPreviewUrl(null);
         }
         setPdfPreviewOpen(open);
@@ -544,16 +546,24 @@ export default function AdminModules() {
                     size="sm"
                     variant="outline"
                     className="gap-1.5 text-xs"
-                    onClick={() => window.open(pdfPreviewUrl, "_blank")}
+                    onClick={() => window.open(pdfPreviewUrl, "_blank", "noopener,noreferrer")}
                   >
                     <ExternalLink className="w-3.5 h-3.5" /> Ouvrir dans un nouvel onglet
                   </Button>
                 </div>
-                <iframe
-                  src={pdfPreviewUrl}
-                  className="flex-1 w-full rounded-lg border border-border"
-                  title={`Aperçu ${pdfPreviewTitle}`}
-                />
+                {pdfPreviewUrl.startsWith("data:") || pdfPreviewUrl.startsWith("blob:") ? (
+                  <embed
+                    src={pdfPreviewUrl}
+                    type="application/pdf"
+                    className="flex-1 w-full rounded-lg border border-border"
+                  />
+                ) : (
+                  <iframe
+                    src={`https://mozilla.github.io/pdf.js/web/viewer.html?file=${encodeURIComponent(pdfPreviewUrl)}`}
+                    className="flex-1 w-full rounded-lg border border-border"
+                    title={`Aperçu ${pdfPreviewTitle}`}
+                  />
+                )}
               </div>
             ) : (
               <div className="flex items-center justify-center h-full text-muted-foreground">
