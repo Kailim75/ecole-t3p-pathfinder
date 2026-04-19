@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Module B — Leçon 2/9 · Charges & coût de revient</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>body{font-family:'Inter',ui-sans-serif,system-ui,sans-serif}.law{border-bottom:1px dashed #818cf8;color:#4338ca;cursor:help;font-weight:500}.law:hover{background:#eef2ff}</style>
+</head><body class="bg-slate-50 text-slate-900">
+
+<header class="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-slate-200">
+  <div class="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      <a href="index.html" class="p-2 -ml-2 rounded-lg hover:bg-slate-100">←</a>
+      <div><div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Module B · Compta</div>
+      <h1 class="text-sm font-semibold truncate">Leçon 2 / 9 — Charges & coût de revient</h1></div>
+    </div>
+    <div class="hidden sm:flex items-center gap-2 text-xs text-slate-500"><span class="px-2 py-1 rounded-md bg-indigo-50 text-indigo-700 font-medium">Coef. 2</span></div>
+  </div>
+  <div class="h-1 bg-slate-100"><div class="h-1 bg-indigo-500" style="width:22%"></div></div>
+</header>
+
+<main class="max-w-3xl mx-auto px-4 py-6 space-y-8">
+
+  <section>
+    <div class="flex items-start gap-3">
+      <div class="shrink-0 w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">2</div>
+      <div><h2 class="text-2xl font-bold leading-tight">Charges & coût de revient</h2>
+      <p class="text-slate-700 mt-1">Différencier charges fixes et variables, calculer le coût d'une course — et éviter le piège « marge sur PV » ≠ « marge sur coût ».</p></div>
+    </div>
+    <div class="mt-4 text-xs text-slate-500 flex flex-wrap gap-3"><span>⏱ 7 min</span></div>
+  </section>
+
+  <!-- Fixes vs variables -->
+  <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+    <div class="text-[11px] uppercase tracking-wider text-indigo-700 font-semibold mb-3">Charges fixes vs variables</div>
+    <div class="grid md:grid-cols-2 gap-3 text-sm">
+      <div class="rounded-xl border-2 border-indigo-300 bg-indigo-50 p-4">
+        <div class="font-semibold text-indigo-900 mb-2">📌 FIXES — restent constantes</div>
+        <p class="text-xs text-indigo-800 mb-2">Même sans activité, tu les paies.</p>
+        <ul class="space-y-1 list-disc list-inside text-indigo-900 text-xs">
+          <li>Loyer / crédit-bail mensuel</li>
+          <li>Assurance professionnelle</li>
+          <li>Abonnement téléphonique</li>
+          <li>Cotisations sociales minimales</li>
+          <li>Frais comptable</li>
+          <li>CFE</li>
+        </ul>
+      </div>
+      <div class="rounded-xl border-2 border-amber-300 bg-amber-50 p-4">
+        <div class="font-semibold text-amber-900 mb-2">📈 VARIABLES — suivent l'activité</div>
+        <p class="text-xs text-amber-800 mb-2">Plus tu roules, plus elles montent.</p>
+        <ul class="space-y-1 list-disc list-inside text-amber-900 text-xs">
+          <li>Carburant</li>
+          <li>Péages autoroute</li>
+          <li>Entretien au kilométrage</li>
+          <li>Commissions Uber/Bolt</li>
+          <li>Lavage</li>
+          <li>Pneus (usure)</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Coût de revient -->
+  <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+    <div class="text-[11px] uppercase tracking-wider text-indigo-700 font-semibold mb-3">🧮 Le coût de revient</div>
+    <div class="rounded-xl bg-slate-900 text-white p-4 text-sm font-mono">
+      <div>Coût de revient =</div>
+      <div class="ml-4">Charges fixes (quote-part) + Charges variables</div>
+    </div>
+    <div class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+      <div class="font-semibold mb-2">💡 Exemple Mohamed — 2 000 courses/an</div>
+      <ul class="space-y-0.5 list-disc list-inside">
+        <li>Charges fixes annuelles : <strong>12 000 €</strong></li>
+        <li>Charges variables annuelles : <strong>8 000 €</strong></li>
+        <li>Total : 20 000 € ÷ 2 000 courses = <strong>10 € / course</strong></li>
+        <li>En dessous de 10 € : il perd de l'argent.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Marge -->
+  <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+    <div class="text-[11px] uppercase tracking-wider text-indigo-700 font-semibold mb-3">Marge & prix de vente — attention</div>
+    <div class="space-y-3 text-sm">
+      <div class="rounded-xl border border-slate-200 p-3">
+        <div class="font-semibold mb-1">Méthode 1 — Marge <span class="text-indigo-700">sur le COÛT</span></div>
+        <div class="font-mono text-xs bg-slate-100 p-2 rounded mb-1">PV = Coût × (1 + taux)</div>
+        <div class="text-slate-600 text-xs">Coût 10 €, marge 20 % sur coût → PV = 10 × 1,20 = <strong>12 €</strong></div>
+      </div>
+      <div class="rounded-xl border-2 border-rose-200 bg-rose-50 p-3">
+        <div class="font-semibold text-rose-900 mb-1">Méthode 2 — Marge <span class="underline">sur le PRIX DE VENTE</span></div>
+        <div class="font-mono text-xs bg-white p-2 rounded mb-1 text-rose-900">PV = Coût ÷ (1 − taux)</div>
+        <div class="text-rose-800 text-xs">Coût 10 €, marge 20 % sur PV → PV = 10 ÷ 0,80 = <strong>12,50 €</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Annales 2019 -->
+  <section class="bg-indigo-50 border border-indigo-200 rounded-2xl p-5">
+    <div class="text-[11px] uppercase tracking-wider text-indigo-700 font-semibold mb-2">📚 Annales 2019 — le calcul exact</div>
+    <p class="text-sm text-indigo-900 mb-2"><strong>Coût = 22 €. Marge 20 % SUR LE PRIX DE VENTE.</strong></p>
+    <div class="font-mono text-xs bg-white p-3 rounded text-indigo-900">PV = 22 ÷ (1 − 0,20) = 22 ÷ 0,80 = <strong>27,50 €</strong></div>
+    <p class="text-xs text-indigo-800 mt-2">Vérification : (27,50 − 22) / 27,50 = 20 % ✓</p>
+    <p class="text-xs text-indigo-800 mt-1">⚠ Si la marge était SUR LE COÛT : 22 × 1,20 = 26,40 €. Les deux réponses sont dans les annales !</p>
+  </section>
+
+  <aside class="rounded-2xl border-l-4 border-amber-400 bg-amber-50 p-5">
+    <div class="flex items-center gap-2 text-amber-800 font-semibold text-sm mb-2"><span>✔</span><span class="uppercase tracking-wide text-[11px]">À retenir</span></div>
+    <ul class="text-sm text-amber-900 space-y-1.5 list-disc list-inside">
+      <li>Assurance, crédit-bail, abonnements = <strong>FIXES</strong>.</li>
+      <li>Carburant, péages, commissions = <strong>VARIABLES</strong>.</li>
+      <li>Coût de revient = charges fixes + variables, divisé par le nb de courses.</li>
+      <li>Marge sur PV : <strong>PV = Coût ÷ (1 − taux)</strong>, pas × (1 + taux).</li>
+    </ul>
+  </aside>
+
+  <aside class="rounded-2xl border-l-4 border-rose-400 bg-rose-50 p-5">
+    <div class="flex items-center gap-2 text-rose-800 font-semibold text-sm mb-2"><span>⚠</span><span class="uppercase tracking-wide text-[11px]">Piège d'examen</span></div>
+    <p class="text-sm text-rose-900">Lis toujours l'énoncé : « marge de 20 % <strong>sur le prix de vente</strong> » = division par 0,80. « 20 % <strong>sur le coût</strong> » = multiplication par 1,20. Les deux sont dans les annales.</p>
+  </aside>
+
+  <section class="bg-slate-900 text-white rounded-2xl p-5">
+    <div class="text-[11px] uppercase tracking-wider text-indigo-200 font-semibold mb-2">💡 En 3 phrases</div>
+    <ol class="text-sm space-y-1.5 list-decimal list-inside">
+      <li>Fixes = tu les paies même à l'arrêt. Variables = tu les paies à mesure que tu roules.</li>
+      <li>Coût de revient = somme des deux, à diviser par le nombre de courses.</li>
+      <li>Marge sur PV ≠ marge sur coût : lire l'énoncé et diviser par (1 − taux) si c'est sur PV.</li>
+    </ol>
+  </section>
+
+  <section class="bg-white rounded-2xl border-2 border-indigo-500 p-5">
+    <div class="text-[11px] uppercase tracking-wider text-indigo-700 font-semibold mb-2">🔒 Verrou</div>
+    <p class="text-sm font-medium mb-3">Coût de revient d'une course = 22 €. Marge de 20 % <strong>sur le prix de vente</strong>. Prix de vente ?</p>
+    <div class="space-y-2">
+      <button data-correct="false" class="quiz-opt w-full text-left px-4 py-3 rounded-xl border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 text-sm">26,00 €</button>
+      <button data-correct="false" class="quiz-opt w-full text-left px-4 py-3 rounded-xl border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 text-sm">26,40 €</button>
+      <button data-correct="true" class="quiz-opt w-full text-left px-4 py-3 rounded-xl border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 text-sm">27,50 €</button>
+    </div>
+    <div id="qfb" class="hidden mt-3 text-sm rounded-lg p-3"></div>
+  </section>
+
+  <nav class="flex items-center justify-between pt-4 pb-24 md:pb-4">
+    <a href="lecon-1-obligations-comptables.html" class="px-4 py-2.5 rounded-xl text-sm border border-slate-200 hover:bg-slate-100">← Leçon 1</a>
+    <a href="lecon-3-resultat-seuil-rentabilite.html" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-500 text-white hover:bg-indigo-600">Leçon 3 · Résultat →</a>
+  </nav>
+</main>
+
+<script>
+document.querySelectorAll('.quiz-opt').forEach(btn=>btn.addEventListener('click',()=>{
+  const ok=btn.dataset.correct==='true',fb=document.getElementById('qfb');
+  document.querySelectorAll('.quiz-opt').forEach(b=>b.classList.remove('border-emerald-500','bg-emerald-50','border-rose-400','bg-rose-50'));
+  btn.classList.add(ok?'border-emerald-500':'border-rose-400',ok?'bg-emerald-50':'bg-rose-50');
+  fb.className='mt-3 text-sm rounded-lg p-3 '+(ok?'bg-emerald-50 text-emerald-800':'bg-rose-50 text-rose-800');
+  fb.textContent=ok?'✔ Exact — PV = 22 ÷ 0,80 = 27,50 €.':'✘ Marge sur PV → PV = coût ÷ (1−taux) = 22 ÷ 0,80 = 27,50 €.';
+  fb.classList.remove('hidden');
+}));
+</script>
+</body></html>
