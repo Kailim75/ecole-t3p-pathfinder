@@ -1,0 +1,35 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "module-b",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8082", "--directory", "prototype-module-b"],
+      "port": 8082
+    },
+    {
+      "name": "module-a",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8080", "--directory", "prototype-module-a"],
+      "port": 8080
+    },
+    {
+      "name": "module-c",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8081", "--directory", "prototype-module-c"],
+      "port": 8081
+    },
+    {
+      "name": "module-d",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8083", "--directory", "prototype-module-d"],
+      "port": 8083
+    },
+    {
+      "name": "module-e",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8084", "--directory", "prototype-module-e"],
+      "port": 8084
+    }
+  ]
+}
