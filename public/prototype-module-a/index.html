@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Module A — Réglementation T3P</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>body{font-family:'Inter',ui-sans-serif,system-ui,sans-serif}</style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+
+<header class="bg-white border-b border-slate-200">
+  <div class="max-w-5xl mx-auto px-4 py-6">
+    <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Formation T3P — VTC · Taxi · VMDTR</div>
+    <h1 class="text-2xl md:text-3xl font-bold mt-1">Module A — Réglementation nationale</h1>
+    <div class="mt-3 flex flex-wrap gap-2 text-xs">
+      <span class="px-2 py-1 rounded-md bg-amber-50 text-amber-700 font-medium">Coef. 3</span>
+      <span class="px-2 py-1 rounded-md bg-slate-100">45 min · 40 questions</span>
+      <span class="px-2 py-1 rounded-md bg-rose-50 text-rose-700 font-medium">Note éliminatoire &lt; 06/20</span>
+      <span class="px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 font-medium">9 leçons</span>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-5xl mx-auto px-4 py-8">
+  <div class="mb-6">
+    <div class="flex items-center justify-between text-sm mb-2">
+      <span class="font-semibold">Ta progression</span>
+      <span class="text-slate-500">0 / 9 leçons</span>
+    </div>
+    <div class="h-2 bg-slate-200 rounded-full overflow-hidden">
+      <div class="h-2 bg-indigo-500" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div class="grid md:grid-cols-2 gap-3" id="lessons"></div>
+</main>
+
+<script>
+const lessons = [
+  {n:1, title:"Vue d'ensemble du T3P", desc:"Taxi, VTC, VMDTR — qui fait quoi, qui peut exercer.", mins:8, file:"lecon-1-vue-ensemble-t3p.html", tag:"Fondations"},
+  {n:2, title:"Voie publique & prise en charge", desc:"Maraude, stationnement, retour base, géolocalisation.", mins:7, file:"lecon-2-voie-publique.html", tag:"Règles métier"},
+  {n:3, title:"Le véhicule", desc:"Caractéristiques, âge (7 ans VTC), signalétique, équipements.", mins:8, file:"lecon-3-vehicule.html", tag:"Règles métier"},
+  {n:4, title:"Le conducteur", desc:"Carte professionnelle, formation continue, honorabilité.", mins:8, file:"lecon-4-conducteur.html", tag:"Statut"},
+  {n:5, title:"Les organismes", desc:"Préfet, mairie, CMA, CCPFR, DREAL, intermédiaires.", mins:6, file:"lecon-5-organismes.html", tag:"Écosystème"},
+  {n:6, title:"Assurances", desc:"RC obligatoires, transport de personnes, déclaration.", mins:5, file:"lecon-6-assurances.html", tag:"Obligations"},
+  {n:7, title:"Contrôles & documents à bord", desc:"Ce que le conducteur doit présenter en contrôle.", mins:6, file:"lecon-7-controles-documents.html", tag:"Obligations"},
+  {n:8, title:"Sanctions — alcool, stupéfiants, cumul", desc:"Loi 2025-622 : cumul = 5 ans / 15 000 €.", mins:8, file:"lecon-8-sanctions.html", tag:"Pénal"},
+  {n:9, title:"PMR, TAD, discriminations & synthèse", desc:"Accessibilité, transport à la demande, non-discrimination.", mins:8, file:"lecon-9-pmr-discriminations.html", tag:"Social"},
+];
+const cols = {'Fondations':'indigo','Règles métier':'amber','Statut':'emerald','Écosystème':'slate','Obligations':'sky','Pénal':'rose','Social':'violet'};
+document.getElementById('lessons').innerHTML = lessons.map(l => `
+  <a href="${l.file}" class="group bg-white rounded-2xl border border-slate-200 p-4 hover:border-indigo-500 hover:shadow-md transition block">
+    <div class="flex items-start gap-3">
+      <div class="shrink-0 w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">${l.n}</div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="text-[10px] uppercase tracking-wider font-semibold text-${cols[l.tag]}-700 bg-${cols[l.tag]}-50 px-2 py-0.5 rounded">${l.tag}</span>
+          <span class="text-[11px] text-slate-500">${l.mins} min</span>
+        </div>
+        <h3 class="font-semibold text-sm group-hover:text-indigo-700">${l.title}</h3>
+        <p class="text-xs text-slate-500 mt-1">${l.desc}</p>
+      </div>
+      <svg class="w-4 h-4 text-slate-400 group-hover:text-indigo-500 shrink-0 mt-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+    </div>
+  </a>
+`).join('');
+</script>
+</body>
+</html>
