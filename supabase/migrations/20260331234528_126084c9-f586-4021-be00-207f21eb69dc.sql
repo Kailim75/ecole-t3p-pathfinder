@@ -1,0 +1,1 @@
+DELETE FROM module_assets WHERE id = '6bd42810-fea8-40e0-9850-45024e2c1b80';

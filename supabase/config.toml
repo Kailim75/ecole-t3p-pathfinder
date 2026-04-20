@@ -1,0 +1,16 @@
+project_id = "qntulrdabfmhufsmthwg"
+
+[functions.template-assist]
+verify_jwt = false
+
+[functions.document-qa]
+verify_jwt = false
+
+[functions.delete-user]
+verify_jwt = false
+
+[functions.ai-ingest-analyze]
+verify_jwt = false
+
+[functions.process-reminders]
+verify_jwt = false
