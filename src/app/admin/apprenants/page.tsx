@@ -43,8 +43,8 @@ export default async function ApprenantsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Apprenants</h1>
-          <p className="text-gray-500 mt-1">{apprenants?.length ?? 0} apprenants inscrits</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Apprenants</h1>
+          <p className="text-sm text-gray-500 mt-1 tabular-nums">{apprenants?.length ?? 0} apprenants inscrits</p>
         </div>
       </div>
 
@@ -56,11 +56,11 @@ export default async function ApprenantsPage() {
             const pct = Math.round((nbTerminees / TOTAL_LECONS) * 100)
 
             return (
-              <Card key={apprenant.id} className="border-0 shadow-sm">
+              <Card key={apprenant.id} className="border border-gray-200 shadow-none">
                 <CardContent className="p-5">
                   <div className="flex items-start gap-4">
                     {/* Avatar */}
-                    <div className="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-semibold text-sm flex-shrink-0">
+                    <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-700 font-semibold text-sm flex-shrink-0">
                       {apprenant.prenom[0]}{apprenant.nom[0]}
                     </div>
 
@@ -73,7 +73,7 @@ export default async function ApprenantsPage() {
                           <p className="text-sm text-gray-400">{apprenant.email}</p>
                         </div>
                         <div className="flex items-center gap-2 flex-shrink-0">
-                          <Badge className={`text-xs border-0 ${PROFESSION_COLORS[apprenant.profession] ?? 'bg-gray-50 text-gray-600'}`}>
+                          <Badge className={`text-xs font-normal border-0 ${PROFESSION_COLORS[apprenant.profession] ?? 'bg-gray-50 text-gray-600'}`}>
                             {apprenant.profession}
                           </Badge>
                         </div>
@@ -82,15 +82,15 @@ export default async function ApprenantsPage() {
                       <div className="mt-3 grid grid-cols-3 gap-4 text-sm">
                         <div>
                           <p className="text-gray-400 text-xs">Modules inscrits</p>
-                          <p className="font-semibold text-gray-800">{nbInscrits} / 5</p>
+                          <p className="font-semibold tabular-nums text-gray-800">{nbInscrits} / 5</p>
                         </div>
                         <div>
                           <p className="text-gray-400 text-xs">Leçons terminées</p>
-                          <p className="font-semibold text-gray-800">{nbTerminees} / {TOTAL_LECONS}</p>
+                          <p className="font-semibold tabular-nums text-gray-800">{nbTerminees} / {TOTAL_LECONS}</p>
                         </div>
                         <div>
                           <p className="text-gray-400 text-xs">Progression</p>
-                          <p className="font-semibold text-gray-800">{pct}%</p>
+                          <p className="font-semibold tabular-nums text-gray-800">{pct}%</p>
                         </div>
                       </div>
 
@@ -109,10 +109,10 @@ export default async function ApprenantsPage() {
           })}
         </div>
       ) : (
-        <Card className="border-0 shadow-sm">
+        <Card className="border border-gray-200 shadow-none">
           <CardContent className="py-16 text-center">
-            <p className="text-4xl mb-3">👥</p>
-            <p className="text-gray-500">Aucun apprenant inscrit pour l'instant.</p>
+            <p className="text-4xl mb-3" aria-hidden>👥</p>
+            <p className="text-sm text-gray-500">Aucun apprenant inscrit pour l'instant.</p>
           </CardContent>
         </Card>
       )}

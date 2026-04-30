@@ -74,16 +74,16 @@ export default async function StatsPage() {
   const maxInscrits = Math.max(...Object.values(inscriptionsParModule), 1)
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Statistiques</h1>
-        <p className="text-gray-500 mt-1">Analyse de l'activité sur la plateforme</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Statistiques</h1>
+        <p className="text-sm text-gray-500 mt-1">Analyse de l'activité sur la plateforme</p>
       </div>
 
       {/* Progression par module */}
-      <Card className="border-0 shadow-sm">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base font-semibold text-gray-900">Progression par module</CardTitle>
+      <Card className="border border-gray-200 shadow-none">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-medium text-gray-900">Progression par module</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {modules?.map((m: any) => {
@@ -103,7 +103,7 @@ export default async function StatsPage() {
                     </div>
                     <span className="font-medium text-gray-800">{m.titre}</span>
                   </div>
-                  <div className="flex items-center gap-3 text-xs text-gray-400">
+                  <div className="flex items-center gap-3 text-xs text-gray-400 tabular-nums">
                     <span>{nbInscriptions} inscrits</span>
                     <span className="font-semibold text-gray-700">{taux}% complété</span>
                   </div>
@@ -116,9 +116,9 @@ export default async function StatsPage() {
       </Card>
 
       {/* Répartition professions */}
-      <Card className="border-0 shadow-sm">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base font-semibold text-gray-900">Répartition par profession</CardTitle>
+      <Card className="border border-gray-200 shadow-none">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-medium text-gray-900">Répartition par profession</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {Object.entries(profCount).map(([prof, count]) => {
@@ -127,7 +127,7 @@ export default async function StatsPage() {
               <div key={prof} className="space-y-1">
                 <div className="flex justify-between text-sm">
                   <span className="font-medium text-gray-700">{PROFESSION_LABELS[prof] ?? prof}</span>
-                  <span className="text-gray-500">{count} apprenants ({pct}%)</span>
+                  <span className="text-gray-500 tabular-nums">{count} apprenants ({pct}%)</span>
                 </div>
                 <Progress value={pct} className="h-2" />
               </div>
@@ -138,9 +138,9 @@ export default async function StatsPage() {
       </Card>
 
       {/* Inscriptions par module (barres) */}
-      <Card className="border-0 shadow-sm">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base font-semibold text-gray-900">Modules les plus suivis</CardTitle>
+      <Card className="border border-gray-200 shadow-none">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-medium text-gray-900">Modules les plus suivis</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {modules?.map((m: any) => {
@@ -155,7 +155,7 @@ export default async function StatsPage() {
                 <div className="flex-1">
                   <div className="flex justify-between text-xs text-gray-500 mb-1">
                     <span>{m.titre}</span>
-                    <span className="font-medium text-gray-700">{nb}</span>
+                    <span className="font-medium text-gray-700 tabular-nums">{nb}</span>
                   </div>
                   <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
                     <div className={`h-full ${couleur} rounded-full transition-all`} style={{ width: `${pct}%` }} />

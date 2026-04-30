@@ -7,7 +7,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 
 const adminLinks = [
-  { href: '/admin', label: 'Vue d\'ensemble', icon: '📊' },
+  { href: '/admin', label: 'Tableau de bord', icon: '📊' },
   { href: '/admin/apprenants', label: 'Apprenants', icon: '👥' },
   { href: '/admin/stats', label: 'Statistiques', icon: '📈' },
 ]
@@ -31,48 +31,49 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <div className="min-h-screen flex bg-gray-50">
       {/* Sidebar admin */}
       <aside className="hidden md:flex w-64 flex-col fixed inset-y-0 bg-gray-900 text-white z-40">
-        <div className="px-6 py-5 flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-orange-500 flex items-center justify-center shadow-sm">
-            <span className="text-white font-bold text-sm">D</span>
+        <div className="px-5 py-5 flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
+            <span className="text-white font-semibold text-sm">D</span>
           </div>
           <div>
-            <span className="font-bold text-white text-base tracking-tight">Drop Academy</span>
-            <p className="text-xs text-gray-400">Administration</p>
+            <span className="font-semibold text-white text-sm tracking-tight">Drop Academy</span>
+            <p className="text-[11px] text-gray-400 uppercase tracking-wider">Administration</p>
           </div>
         </div>
         <Separator className="bg-gray-800" />
 
-        <nav className="flex-1 px-3 py-4 space-y-1">
+        <nav className="flex-1 px-3 py-4 space-y-0.5" aria-label="Navigation admin">
+          <p className="px-3 pt-1 pb-2 text-[10px] font-semibold uppercase tracking-wider text-gray-500">Pilotage</p>
           {adminLinks.map(link => (
             <Link
               key={link.href}
               href={link.href}
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors text-sm font-medium"
+              className="flex items-center gap-3 px-3 py-2 rounded-md text-gray-300 hover:bg-gray-800 hover:text-white transition-colors text-sm font-medium"
             >
-              <span>{link.icon}</span>
+              <span aria-hidden>{link.icon}</span>
               {link.label}
             </Link>
           ))}
-          <Separator className="my-2 bg-gray-800" />
+          <Separator className="my-3 bg-gray-800" />
           <Link
             href="/dashboard"
-            className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-400 hover:bg-gray-800 hover:text-white transition-colors text-sm"
+            className="flex items-center gap-3 px-3 py-2 rounded-md text-gray-400 hover:bg-gray-800 hover:text-white transition-colors text-sm"
           >
-            <span>👤</span>
+            <span aria-hidden>👤</span>
             Espace apprenant
           </Link>
         </nav>
 
-        <div className="p-4 border-t border-gray-800">
-          <div className="flex items-center gap-3 mb-3">
-            <Avatar className="h-9 w-9">
-              <AvatarFallback className="bg-orange-500 text-white font-semibold text-sm">
+        <div className="p-3 border-t border-gray-800">
+          <div className="flex items-center gap-3 mb-3 px-1">
+            <Avatar className="h-8 w-8">
+              <AvatarFallback className="bg-gray-700 text-gray-100 font-semibold text-xs">
                 {initiales}
               </AvatarFallback>
             </Avatar>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-white truncate">{profile.prenom} {profile.nom}</p>
-              <Badge className="text-xs px-1.5 py-0 bg-orange-500/20 text-orange-400 border-0 mt-0.5">Admin</Badge>
+              <Badge className="text-[10px] px-1.5 py-0 bg-gray-800 text-gray-300 border-0 mt-0.5">Admin</Badge>
             </div>
           </div>
           <LogoutButton />
@@ -82,10 +83,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       {/* Mobile header */}
       <header className="md:hidden fixed top-0 left-0 right-0 z-50 bg-gray-900 text-white px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-orange-500 flex items-center justify-center">
-            <span className="text-white font-bold text-xs">D</span>
+          <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center">
+            <span className="text-white font-semibold text-xs">D</span>
           </div>
-          <span className="font-bold">Admin</span>
+          <span className="font-semibold">Admin</span>
         </div>
         <div className="flex items-center gap-2">
           {adminLinks.map(link => (

@@ -36,38 +36,38 @@ export default async function AdminPage() {
     .limit(5)
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Tableau de bord admin</h1>
-        <p className="text-gray-500 mt-1">Vue d'ensemble de la plateforme Drop Academy</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Tableau de bord</h1>
+        <p className="text-sm text-gray-500 mt-1">Vue d'ensemble de la plateforme</p>
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="border-0 shadow-sm">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <Card className="border border-gray-200 shadow-none">
           <CardContent className="p-5">
-            <p className="text-sm text-gray-500 mb-1">Apprenants inscrits</p>
-            <p className="text-4xl font-bold text-gray-900">{nbApprenants ?? 0}</p>
+            <p className="text-xs font-medium text-gray-500">Apprenants inscrits</p>
+            <p className="text-3xl font-semibold tabular-nums text-gray-900 mt-1">{nbApprenants ?? 0}</p>
           </CardContent>
         </Card>
-        <Card className="border-0 shadow-sm">
+        <Card className="border border-gray-200 shadow-none">
           <CardContent className="p-5">
-            <p className="text-sm text-gray-500 mb-1">Inscriptions modules</p>
-            <p className="text-4xl font-bold text-gray-900">{nbInscriptions ?? 0}</p>
+            <p className="text-xs font-medium text-gray-500">Inscriptions modules</p>
+            <p className="text-3xl font-semibold tabular-nums text-gray-900 mt-1">{nbInscriptions ?? 0}</p>
           </CardContent>
         </Card>
-        <Card className="border-0 shadow-sm">
+        <Card className="border border-gray-200 shadow-none">
           <CardContent className="p-5">
-            <p className="text-sm text-gray-500 mb-1">Leçons complétées</p>
-            <p className="text-4xl font-bold text-gray-900">{nbProgressions ?? 0}</p>
+            <p className="text-xs font-medium text-gray-500">Leçons complétées</p>
+            <p className="text-3xl font-semibold tabular-nums text-gray-900 mt-1">{nbProgressions ?? 0}</p>
           </CardContent>
         </Card>
       </div>
 
       {/* Modules */}
-      <Card className="border-0 shadow-sm">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base font-semibold text-gray-900">Modules — Activité</CardTitle>
+      <Card className="border border-gray-200 shadow-none">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-medium text-gray-900">Modules — Activité</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
@@ -79,7 +79,7 @@ export default async function AdminPage() {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-gray-800 truncate">{m.titre}</p>
                 </div>
-                <div className="flex items-center gap-3 text-sm text-gray-500">
+                <div className="flex items-center gap-3 text-sm text-gray-500 tabular-nums">
                   <span>{m.inscriptions?.[0]?.count ?? 0} inscrits</span>
                   <span className="text-gray-300">|</span>
                   <span>{m.lecons?.[0]?.count ?? 0} leçons</span>
@@ -91,9 +91,9 @@ export default async function AdminPage() {
       </Card>
 
       {/* Derniers apprenants */}
-      <Card className="border-0 shadow-sm">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base font-semibold text-gray-900">Derniers apprenants inscrits</CardTitle>
+      <Card className="border border-gray-200 shadow-none">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-medium text-gray-900">Derniers apprenants inscrits</CardTitle>
         </CardHeader>
         <CardContent>
           {derniers && derniers.length > 0 ? (
@@ -101,7 +101,7 @@ export default async function AdminPage() {
               {derniers.map((p: any) => (
                 <div key={p.id} className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-semibold text-sm">
+                    <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-700 font-semibold text-sm">
                       {p.prenom[0]}{p.nom[0]}
                     </div>
                     <div>
@@ -110,8 +110,8 @@ export default async function AdminPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="text-xs">{p.profession}</Badge>
-                    <span className="text-xs text-gray-400">
+                    <Badge variant="outline" className="text-xs font-normal">{p.profession}</Badge>
+                    <span className="text-xs text-gray-400 tabular-nums">
                       {new Date(p.created_at).toLocaleDateString('fr-FR')}
                     </span>
                   </div>
