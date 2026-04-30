@@ -5,10 +5,10 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { 
-  Users, TrendingUp, Award, ClipboardCheck, AlertCircle, 
-  LayoutDashboard, RefreshCw, ArrowRight, GraduationCap,
-  FileText, Calendar, ChevronRight, Sparkles
+import {
+  Users, TrendingUp, Award, ClipboardCheck, AlertCircle,
+  RefreshCw, GraduationCap,
+  FileText, Calendar, ChevronRight
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -224,28 +224,17 @@ export default function AdminDashboard() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        {/* Premium Header */}
+        {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center border border-primary/10">
-              <LayoutDashboard className="w-6 h-6 text-primary" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-bold tracking-tight">Cockpit de pilotage</h1>
-                <Badge variant="outline" className="text-xs font-medium">
-                  <Sparkles className="w-3 h-3 mr-1" />
-                  Live
-                </Badge>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                Vue d'ensemble et actions prioritaires
-              </p>
-            </div>
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">Tableau de bord</h1>
+            <p className="text-sm text-muted-foreground mt-0.5">
+              Vue d'ensemble et actions prioritaires
+            </p>
           </div>
           <div className="flex items-center gap-2">
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               size="sm"
               onClick={() => window.location.reload()}
               className="gap-2"
@@ -253,7 +242,7 @@ export default function AdminDashboard() {
               <RefreshCw className="w-4 h-4" />
               Actualiser
             </Button>
-            <Button 
+            <Button
               size="sm"
               onClick={() => navigate("/admin/utilisateurs")}
               className="gap-2"
@@ -271,116 +260,100 @@ export default function AdminDashboard() {
           </Alert>
         )}
 
-        {/* KPI Cards Premium */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="relative overflow-hidden border-0 shadow-md bg-gradient-to-br from-card to-card/80">
-            <div className="absolute top-0 right-0 w-20 h-20 bg-primary/5 rounded-full -mr-10 -mt-10" />
-            <CardContent className="pt-5 pb-4">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Apprenants actifs</p>
-                  <p className="text-3xl font-bold mt-1">{activeStudents}</p>
-                  <p className="text-xs text-muted-foreground mt-1">sur {totalStudents} inscrits</p>
+        {/* KPI Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <Card className="border border-border/50 shadow-none bg-card hover:border-border transition-colors">
+            <CardContent className="py-4 px-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-muted-foreground">Apprenants actifs</p>
+                  <p className="text-2xl font-semibold tabular-nums mt-1">{activeStudents}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">sur {totalStudents} inscrits</p>
                 </div>
-                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                  <Users className="w-5 h-5 text-primary" />
-                </div>
+                <Users className="w-4 h-4 text-muted-foreground shrink-0 mt-1" />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="relative overflow-hidden border-0 shadow-md bg-gradient-to-br from-card to-card/80">
-            <div className="absolute top-0 right-0 w-20 h-20 bg-success/5 rounded-full -mr-10 -mt-10" />
-            <CardContent className="pt-5 pb-4">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Progression moy.</p>
-                  <p className="text-3xl font-bold mt-1">{avgProgress !== null ? `${avgProgress}%` : "—"}</p>
-                  <div className="mt-2">
-                    <Progress value={avgProgress ?? 0} className="h-1.5 w-20" />
-                  </div>
+          <Card className="border border-border/50 shadow-none bg-card hover:border-border transition-colors">
+            <CardContent className="py-4 px-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-muted-foreground">Progression moy.</p>
+                  <p className="text-2xl font-semibold tabular-nums mt-1">{avgProgress !== null ? `${avgProgress}%` : "—"}</p>
+                  <Progress value={avgProgress ?? 0} className="h-1 w-20 mt-2" />
                 </div>
-                <div className="w-10 h-10 rounded-xl bg-success/10 flex items-center justify-center">
-                  <TrendingUp className="w-5 h-5 text-success" />
-                </div>
+                <TrendingUp className="w-4 h-4 text-muted-foreground shrink-0 mt-1" />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="relative overflow-hidden border-0 shadow-md bg-gradient-to-br from-card to-card/80">
-            <div className="absolute top-0 right-0 w-20 h-20 bg-secondary/5 rounded-full -mr-10 -mt-10" />
-            <CardContent className="pt-5 pb-4">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Taux engagement</p>
-                  <p className="text-3xl font-bold mt-1">{engagementRate !== null ? `${engagementRate}%` : "—"}</p>
-                  <p className="text-xs text-muted-foreground mt-1">7 derniers jours</p>
+          <Card className="border border-border/50 shadow-none bg-card hover:border-border transition-colors">
+            <CardContent className="py-4 px-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-muted-foreground">Taux engagement</p>
+                  <p className="text-2xl font-semibold tabular-nums mt-1">{engagementRate !== null ? `${engagementRate}%` : "—"}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">7 derniers jours</p>
                 </div>
-                <div className="w-10 h-10 rounded-xl bg-secondary/10 flex items-center justify-center">
-                  <Award className="w-5 h-5 text-secondary" />
-                </div>
+                <Award className="w-4 h-4 text-muted-foreground shrink-0 mt-1" />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="relative overflow-hidden border-0 shadow-md bg-gradient-to-br from-card to-card/80 cursor-pointer hover:shadow-lg transition-shadow"
-                onClick={() => navigate("/formateur/corrections")}>
-            <div className="absolute top-0 right-0 w-20 h-20 bg-warning/5 rounded-full -mr-10 -mt-10" />
-            <CardContent className="pt-5 pb-4">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Corrections</p>
-                  <p className="text-3xl font-bold mt-1">{pendingCorrections}</p>
-                  <p className="text-xs text-muted-foreground mt-1">en attente</p>
+          <Card
+            className={`border shadow-none bg-card cursor-pointer transition-colors ${pendingCorrections > 0 ? "border-warning/40 hover:border-warning/60" : "border-border/50 hover:border-border"}`}
+            onClick={() => navigate("/formateur/corrections")}
+          >
+            <CardContent className="py-4 px-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-muted-foreground">Corrections</p>
+                  <p className={`text-2xl font-semibold tabular-nums mt-1 ${pendingCorrections > 0 ? "text-warning" : ""}`}>{pendingCorrections}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">en attente</p>
                 </div>
-                <div className="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center">
-                  <ClipboardCheck className="w-5 h-5 text-warning" />
-                </div>
+                <ClipboardCheck className={`w-4 h-4 shrink-0 mt-1 ${pendingCorrections > 0 ? "text-warning" : "text-muted-foreground"}`} />
               </div>
             </CardContent>
           </Card>
         </div>
 
-        {/* Actions prioritaires + Relances - 2 colonnes */}
-        <div className="grid lg:grid-cols-2 gap-6">
-          <AdminActionsCard />
-          <RemindersCard />
-        </div>
+        {/* À traiter — actions prioritaires */}
+        <section className="space-y-3">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">À traiter</h2>
+          <div className="grid lg:grid-cols-2 gap-4">
+            <AdminActionsCard />
+            <RemindersCard />
+          </div>
+        </section>
 
         {/* Raccourcis rapides */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
-            { icon: FileText, label: "Documents", route: "/admin/documents", color: "primary" },
-            { icon: GraduationCap, label: "Parcours", route: "/admin/modules", color: "success" },
-            { icon: Calendar, label: "Sessions", route: "/admin/sessions", color: "secondary" },
-            { icon: Users, label: "Promotions", route: "/admin/promotions", color: "warning" },
+            { icon: FileText, label: "Documents", route: "/admin/documents" },
+            { icon: GraduationCap, label: "Parcours", route: "/admin/modules" },
+            { icon: Calendar, label: "Sessions", route: "/admin/sessions" },
+            { icon: Users, label: "Promotions", route: "/admin/promotions" },
           ].map((item) => (
             <Button
               key={item.route}
               variant="outline"
-              className="h-auto py-4 flex flex-col items-center gap-2 hover:bg-muted/50 transition-colors"
+              className="h-auto py-3 justify-start gap-2 font-medium"
               onClick={() => navigate(item.route)}
             >
-              <div className={`w-10 h-10 rounded-xl bg-${item.color}/10 flex items-center justify-center`}>
-                <item.icon className={`w-5 h-5 text-${item.color}`} />
-              </div>
-              <span className="text-sm font-medium">{item.label}</span>
+              <item.icon className="w-4 h-4 text-muted-foreground" />
+              <span className="text-sm">{item.label}</span>
             </Button>
           ))}
         </div>
 
         {/* Promotions + Formateurs - 2 colonnes */}
-        <div className="grid lg:grid-cols-2 gap-6">
+        <div className="grid lg:grid-cols-2 gap-4">
           {/* Promotions actives */}
-          <Card className="border-0 shadow-md">
+          <Card className="border border-border/50 shadow-none">
             <CardHeader className="pb-3 flex flex-row items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <GraduationCap className="w-4 h-4 text-primary" />
-                </div>
-                <CardTitle className="text-base font-semibold">Promotions actives</CardTitle>
-              </div>
-              <Button variant="ghost" size="sm" onClick={() => navigate("/admin/promotions")} className="text-xs">
+              <CardTitle className="text-sm font-medium">Promotions actives</CardTitle>
+              <Button variant="ghost" size="sm" onClick={() => navigate("/admin/promotions")} className="text-xs h-7">
                 Tout voir <ChevronRight className="w-3 h-3 ml-1" />
               </Button>
             </CardHeader>
@@ -419,15 +392,10 @@ export default function AdminDashboard() {
           </Card>
 
           {/* Formateurs */}
-          <Card className="border-0 shadow-md">
+          <Card className="border border-border/50 shadow-none">
             <CardHeader className="pb-3 flex flex-row items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-secondary/10 flex items-center justify-center">
-                  <Users className="w-4 h-4 text-secondary" />
-                </div>
-                <CardTitle className="text-base font-semibold">Équipe pédagogique</CardTitle>
-              </div>
-              <Button variant="ghost" size="sm" onClick={() => navigate("/admin/utilisateurs")} className="text-xs">
+              <CardTitle className="text-sm font-medium">Équipe pédagogique</CardTitle>
+              <Button variant="ghost" size="sm" onClick={() => navigate("/admin/utilisateurs")} className="text-xs h-7">
                 Tout voir <ChevronRight className="w-3 h-3 ml-1" />
               </Button>
             </CardHeader>

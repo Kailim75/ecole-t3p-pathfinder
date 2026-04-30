@@ -11,7 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   ArrowLeft, User, Mail, Phone, Calendar, GraduationCap, FileText,
   Activity, Clock, AlertTriangle, CheckCircle, XCircle, ShieldX,
-  ShieldCheck, TrendingUp, FolderOpen, Award, ChevronRight, Sparkles
+  ShieldCheck, TrendingUp, FolderOpen, Award
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -233,56 +233,49 @@ export default function AdminApprenantProfile() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        {/* Premium Header Hero */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-card via-card to-muted/20 border shadow-lg p-6">
-          <div className="absolute top-0 right-0 w-40 h-40 bg-primary/5 rounded-full -mr-20 -mt-20" />
-          <div className="absolute bottom-0 left-0 w-32 h-32 bg-secondary/5 rounded-full -ml-16 -mb-16" />
-          
-          <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="flex items-center gap-5">
+        {/* Header */}
+        <div className="rounded-xl border border-border/50 bg-card p-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
               <Button
                 variant="ghost"
                 size="icon"
-                className="shrink-0 h-10 w-10"
+                className="shrink-0 h-9 w-9"
                 onClick={() => navigate("/admin/utilisateurs")}
+                aria-label="Retour à la liste"
               >
                 <ArrowLeft className="w-5 h-5" />
               </Button>
 
-              <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center border border-primary/10 shrink-0">
+              <div className="w-14 h-14 rounded-xl bg-muted flex items-center justify-center shrink-0">
                 {profile.avatar_url ? (
-                  <img src={profile.avatar_url} alt="" className="w-20 h-20 rounded-2xl object-cover" />
+                  <img src={profile.avatar_url} alt="" className="w-14 h-14 rounded-xl object-cover" />
                 ) : (
-                  <span className="text-2xl font-bold text-primary">{initials}</span>
+                  <span className="text-lg font-semibold text-foreground">{initials}</span>
                 )}
               </div>
 
-              <div>
-                <div className="flex items-center gap-3 flex-wrap">
-                  <h1 className="text-2xl font-bold tracking-tight">{fullName}</h1>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h1 className="text-xl font-semibold tracking-tight">{fullName}</h1>
                   {statusBadge}
-                  {hasBlockingIssues && (
-                    <Badge variant="warning" className="gap-1">
-                      <AlertTriangle className="w-3 h-3" />Blocage
-                    </Badge>
-                  )}
                 </div>
-                <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground flex-wrap">
+                <div className="flex items-center gap-3 mt-1 text-sm text-muted-foreground flex-wrap">
                   {profile.formation_type && (
                     <span className="flex items-center gap-1">
-                      <GraduationCap className="w-4 h-4" />
+                      <GraduationCap className="w-3.5 h-3.5" />
                       {profile.formation_type.toUpperCase()}
                     </span>
                   )}
                   {cohortName && (
                     <span className="flex items-center gap-1">
-                      <Award className="w-4 h-4" />
+                      <Award className="w-3.5 h-3.5" />
                       {cohortName}
                     </span>
                   )}
                   {profile.start_date && profile.end_date && (
                     <span className="flex items-center gap-1">
-                      <Calendar className="w-4 h-4" />
+                      <Calendar className="w-3.5 h-3.5" />
                       {profile.start_date} → {profile.end_date}
                     </span>
                   )}
@@ -327,72 +320,39 @@ export default function AdminApprenantProfile() {
         )}
 
         {/* KPI Cards Row */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="relative overflow-hidden border-0 shadow-md bg-gradient-to-br from-card to-card/80">
-            <div className="absolute top-0 right-0 w-16 h-16 bg-primary/5 rounded-full -mr-8 -mt-8" />
-            <CardContent className="pt-5 pb-4">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Progression</p>
-                  <p className="text-3xl font-bold mt-1">{globalProgress}%</p>
-                  <Progress value={globalProgress} className="h-1.5 w-20 mt-2" />
-                </div>
-                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                  <TrendingUp className="w-5 h-5 text-primary" />
-                </div>
-              </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <Card className="border border-border/50 shadow-none">
+            <CardContent className="py-4 px-4">
+              <p className="text-xs font-medium text-muted-foreground">Progression</p>
+              <p className="text-2xl font-semibold tabular-nums mt-1">{globalProgress}%</p>
+              <Progress value={globalProgress} className="h-1 w-20 mt-2" />
             </CardContent>
           </Card>
 
-          <Card className="relative overflow-hidden border-0 shadow-md bg-gradient-to-br from-card to-card/80">
-            <div className="absolute top-0 right-0 w-16 h-16 bg-success/5 rounded-full -mr-8 -mt-8" />
-            <CardContent className="pt-5 pb-4">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Docs validés</p>
-                  <p className="text-3xl font-bold mt-1">{validatedDocs}</p>
-                  <p className="text-xs text-muted-foreground mt-1">sur {docChecklist.length}</p>
-                </div>
-                <div className="w-10 h-10 rounded-xl bg-success/10 flex items-center justify-center">
-                  <CheckCircle className="w-5 h-5 text-success" />
-                </div>
-              </div>
+          <Card className="border border-border/50 shadow-none">
+            <CardContent className="py-4 px-4">
+              <p className="text-xs font-medium text-muted-foreground">Docs validés</p>
+              <p className="text-2xl font-semibold tabular-nums mt-1">{validatedDocs}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">sur {docChecklist.length}</p>
             </CardContent>
           </Card>
 
-          <Card className="relative overflow-hidden border-0 shadow-md bg-gradient-to-br from-card to-card/80">
-            <div className="absolute top-0 right-0 w-16 h-16 bg-destructive/5 rounded-full -mr-8 -mt-8" />
-            <CardContent className="pt-5 pb-4">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Docs rejetés</p>
-                  <p className="text-3xl font-bold mt-1">{rejectedDocs}</p>
-                  <p className="text-xs text-muted-foreground mt-1">{pendingDocs} en attente</p>
-                </div>
-                <div className="w-10 h-10 rounded-xl bg-destructive/10 flex items-center justify-center">
-                  <XCircle className="w-5 h-5 text-destructive" />
-                </div>
-              </div>
+          <Card className={`border shadow-none ${rejectedDocs > 0 ? "border-destructive/40" : "border-border/50"}`}>
+            <CardContent className="py-4 px-4">
+              <p className="text-xs font-medium text-muted-foreground">Docs rejetés</p>
+              <p className={`text-2xl font-semibold tabular-nums mt-1 ${rejectedDocs > 0 ? "text-destructive" : ""}`}>{rejectedDocs}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{pendingDocs} en attente</p>
             </CardContent>
           </Card>
 
-          <Card className="relative overflow-hidden border-0 shadow-md bg-gradient-to-br from-card to-card/80">
-            <div className="absolute top-0 right-0 w-16 h-16 bg-secondary/5 rounded-full -mr-8 -mt-8" />
-            <CardContent className="pt-5 pb-4">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Dernière activité</p>
-                  <p className="text-lg font-bold mt-1">
-                    {profile.created_at
-                      ? format(new Date(profile.created_at), "d MMM yyyy", { locale: fr })
-                      : "—"}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">Inscription</p>
-                </div>
-                <div className="w-10 h-10 rounded-xl bg-secondary/10 flex items-center justify-center">
-                  <Clock className="w-5 h-5 text-secondary" />
-                </div>
-              </div>
+          <Card className="border border-border/50 shadow-none">
+            <CardContent className="py-4 px-4">
+              <p className="text-xs font-medium text-muted-foreground">Inscription</p>
+              <p className="text-base font-semibold mt-1">
+                {profile.created_at
+                  ? format(new Date(profile.created_at), "d MMM yyyy", { locale: fr })
+                  : "—"}
+              </p>
             </CardContent>
           </Card>
         </div>

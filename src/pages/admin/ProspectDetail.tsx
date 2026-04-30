@@ -14,7 +14,18 @@ import { DocumentJobsPanel } from "@/components/documents/DocumentJobsPanel";
 import { ArrowLeft, Save, User, FileText } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 
-const STATUSES = ["new", "contacted", "qualified", "converted", "archived"];
+const STATUSES: Array<{ value: string; label: string }> = [
+  { value: "new", label: "Nouveau" },
+  { value: "contacted", label: "Contacté" },
+  { value: "qualified", label: "Qualifié" },
+  { value: "converted", label: "Converti" },
+  { value: "archived", label: "Archivé" },
+];
+
+const STATUS_LABELS: Record<string, string> = STATUSES.reduce((acc, s) => {
+  acc[s.value] = s.label;
+  return acc;
+}, {} as Record<string, string>);
 
 export default function ProspectDetail() {
   const { id } = useParams<{ id: string }>();
@@ -100,7 +111,7 @@ export default function ProspectDetail() {
           </Button>
           <div className="flex-1">
             <h1 className="text-2xl font-bold">{prospect?.full_name || "Prospect sans nom"}</h1>
-            <Badge variant="outline">{prospect?.status}</Badge>
+            <Badge variant="outline">{STATUS_LABELS[prospect?.status] ?? prospect?.status}</Badge>
           </div>
         </div>
 
@@ -133,7 +144,7 @@ export default function ProspectDetail() {
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {STATUSES.map((s) => (
-                          <SelectItem key={s} value={s}>{s}</SelectItem>
+                          <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -168,21 +179,11 @@ export default function ProspectDetail() {
           </TabsContent>
 
           <TabsContent value="documents">
-            <div className="space-y-6">
-              <DocumentJobsPanel
-                title="Documents générés"
-                contextType="prospect"
-                prospectId={id}
-              />
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">Documents à fournir</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-muted-foreground">Fonctionnalité à venir.</p>
-                </CardContent>
-              </Card>
-            </div>
+            <DocumentJobsPanel
+              title="Documents générés"
+              contextType="prospect"
+              prospectId={id}
+            />
           </TabsContent>
         </Tabs>
       </div>

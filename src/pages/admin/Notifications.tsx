@@ -7,10 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  Bell, Mail, BarChart3, CheckCircle2, XCircle,
-  Clock, RefreshCw, Send
-} from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface EmailLog {
@@ -107,11 +104,8 @@ export default function AdminNotifications() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2">
-              <Bell className="w-6 h-6" />
-              Notifications
-            </h1>
-            <p className="text-muted-foreground text-sm">Monitoring des notifications et emails</p>
+            <h1 className="text-2xl font-semibold tracking-tight">Logs e-mail</h1>
+            <p className="text-muted-foreground text-sm mt-0.5">Suivi des e-mails et notifications envoyés</p>
           </div>
           <Button variant="outline" size="sm" onClick={fetchData}>
             <RefreshCw className="w-4 h-4 mr-2" />
@@ -120,44 +114,23 @@ export default function AdminNotifications() {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-          <Card>
-            <CardContent className="pt-5 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <Bell className="w-5 h-5 text-primary" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold">{totalNotifs}</p>
-                  <p className="text-xs text-muted-foreground">Notifs aujourd'hui</p>
-                </div>
-              </div>
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+          <Card className="border border-border/50 shadow-none">
+            <CardContent className="py-4 px-4">
+              <p className="text-xs font-medium text-muted-foreground">Notifs aujourd'hui</p>
+              <p className="text-2xl font-semibold tabular-nums mt-1">{totalNotifs}</p>
             </CardContent>
           </Card>
-          <Card>
-            <CardContent className="pt-5 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-accent/50 flex items-center justify-center">
-                  <Mail className="w-5 h-5 text-accent-foreground" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold">{todaySent}</p>
-                  <p className="text-xs text-muted-foreground">Emails envoyés</p>
-                </div>
-              </div>
+          <Card className="border border-border/50 shadow-none">
+            <CardContent className="py-4 px-4">
+              <p className="text-xs font-medium text-muted-foreground">E-mails envoyés</p>
+              <p className="text-2xl font-semibold tabular-nums mt-1">{todaySent}</p>
             </CardContent>
           </Card>
-          <Card>
-            <CardContent className="pt-5 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-destructive/10 flex items-center justify-center">
-                  <XCircle className="w-5 h-5 text-destructive" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold">{todayFailed}</p>
-                  <p className="text-xs text-muted-foreground">Échecs</p>
-                </div>
-              </div>
+          <Card className={`border shadow-none ${todayFailed > 0 ? "border-destructive/40" : "border-border/50"}`}>
+            <CardContent className="py-4 px-4">
+              <p className="text-xs font-medium text-muted-foreground">Échecs</p>
+              <p className={`text-2xl font-semibold tabular-nums mt-1 ${todayFailed > 0 ? "text-destructive" : ""}`}>{todayFailed}</p>
             </CardContent>
           </Card>
         </div>

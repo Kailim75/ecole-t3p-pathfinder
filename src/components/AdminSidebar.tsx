@@ -37,24 +37,32 @@ export function useSidebarSections(): SidebarSection[] {
 
   return [
     {
-      title: "Pilotage",
+      title: "Tableau de bord",
       defaultOpen: true,
       items: [
         { label: "Tableau de bord", href: "/admin", icon: <LayoutDashboard className="w-5 h-5 shrink-0" /> },
-        { label: "Résultats", href: "/admin/resultats", icon: <BarChart3 className="w-5 h-5 shrink-0" /> },
-        { label: "Certificats", href: "/admin/certificats", icon: <GraduationCap className="w-5 h-5 shrink-0" /> },
-        { label: "Statistiques", href: "/admin/stats", icon: <BarChart3 className="w-5 h-5 shrink-0" /> },
+      ],
+    },
+    {
+      title: "Gestion",
+      defaultOpen: true,
+      items: [
+        { label: "Prospects", href: "/admin/prospects", icon: <Users className="w-5 h-5 shrink-0" /> },
+        { label: "Apprenants", href: "/admin/utilisateurs", icon: <GraduationCap className="w-5 h-5 shrink-0" /> },
+        { label: "Sessions", href: "/admin/sessions", icon: <Calendar className="w-5 h-5 shrink-0" /> },
         {
-          label: "Notifications",
-          href: "/admin/notifications",
-          icon: <Bell className="w-5 h-5 shrink-0" />,
-          badge: unreadCount > 0 ? unreadCount : undefined,
+          label: "Documents",
+          href: "/admin/documents",
+          icon: <FolderOpen className="w-5 h-5 shrink-0" />,
+          badge: (failedDocs + pendingDocs) > 0 ? (failedDocs + pendingDocs) : undefined,
         },
+        { label: "Émargement", href: "/admin/emargement", icon: <CheckSquare className="w-5 h-5 shrink-0" /> },
+        { label: "Promotions", href: "/admin/promotions", icon: <Building2 className="w-5 h-5 shrink-0" /> },
       ],
     },
     {
       title: "Pédagogie",
-      defaultOpen: true,
+      defaultOpen: false,
       items: [
         { label: "Modules", href: "/admin/modules", icon: <BookOpen className="w-5 h-5 shrink-0" /> },
         { label: "Éditeur de cours", href: "/admin/lecons", icon: <FileText className="w-5 h-5 shrink-0" /> },
@@ -64,26 +72,18 @@ export function useSidebarSections(): SidebarSection[] {
       ],
     },
     {
-      title: "Exploitation",
+      title: "Pilotage",
       defaultOpen: false,
       items: [
-        { label: "Sessions", href: "/admin/sessions", icon: <Calendar className="w-5 h-5 shrink-0" /> },
-        { label: "Émargement", href: "/admin/emargement", icon: <CheckSquare className="w-5 h-5 shrink-0" /> },
+        { label: "Résultats", href: "/admin/resultats", icon: <BarChart3 className="w-5 h-5 shrink-0" /> },
+        { label: "Certificats", href: "/admin/certificats", icon: <GraduationCap className="w-5 h-5 shrink-0" /> },
+        { label: "Statistiques", href: "/admin/stats", icon: <BarChart3 className="w-5 h-5 shrink-0" /> },
         {
-          label: "Documents",
-          href: "/admin/documents",
-          icon: <FolderOpen className="w-5 h-5 shrink-0" />,
-          badge: (failedDocs + pendingDocs) > 0 ? (failedDocs + pendingDocs) : undefined,
+          label: "Logs e-mail",
+          href: "/admin/notifications",
+          icon: <Bell className="w-5 h-5 shrink-0" />,
+          badge: unreadCount > 0 ? unreadCount : undefined,
         },
-      ],
-    },
-    {
-      title: "CRM",
-      defaultOpen: false,
-      items: [
-        { label: "Prospects", href: "/admin/prospects", icon: <Users className="w-5 h-5 shrink-0" /> },
-        { label: "Promotions", href: "/admin/promotions", icon: <GraduationCap className="w-5 h-5 shrink-0" /> },
-        { label: "Utilisateurs", href: "/admin/utilisateurs", icon: <Users className="w-5 h-5 shrink-0" /> },
       ],
     },
     {

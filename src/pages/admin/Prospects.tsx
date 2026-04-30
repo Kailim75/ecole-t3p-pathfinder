@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Search, UserPlus } from "lucide-react";
+import { Search, UserPlus, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "@/hooks/use-toast";
 import { format } from "date-fns";
@@ -26,6 +26,14 @@ const STATUS_OPTIONS = [
   { value: "archived", label: "Archivé" },
 ];
 
+const STATUS_LABELS: Record<string, string> = {
+  new: "Nouveau",
+  contacted: "Contacté",
+  qualified: "Qualifié",
+  converted: "Converti",
+  archived: "Archivé",
+};
+
 const statusVariant = (s: string) => {
   switch (s) {
     case "new": return "default";
@@ -37,6 +45,9 @@ const statusVariant = (s: string) => {
   }
 };
 
+type SortColumn = "full_name" | "phone" | "email" | "status" | "created_at";
+type SortDir = "asc" | "desc";
+
 export default function AdminProspects() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -47,6 +58,8 @@ export default function AdminProspects() {
   const [showCreate, setShowCreate] = useState(false);
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ full_name: "", phone: "", email: "", city: "", notes: "", source: "" });
+  const [sortColumn, setSortColumn] = useState<SortColumn>("created_at");
+  const [sortDir, setSortDir] = useState<SortDir>("desc");
 
   const fetchProspects = async () => {
     setLoading(true);
@@ -59,15 +72,12 @@ export default function AdminProspects() {
 
       if (!profile?.org_id) return;
 
-      let q = supabase
+      const { data, error } = await supabase
         .from("prospects" as any)
         .select("*")
         .eq("org_id", profile.org_id)
         .order("created_at", { ascending: false });
 
-      if (statusFilter !== "all") q = q.eq("status", statusFilter);
-
-      const { data, error } = await q;
       if (error) throw error;
       setProspects(data ?? []);
     } finally {
@@ -77,9 +87,15 @@ export default function AdminProspects() {
 
   useEffect(() => {
     if (user?.id) fetchProspects();
-  }, [user?.id, statusFilter]);
+  }, [user?.id]);
+
+  const counts = STATUS_OPTIONS.reduce((acc, s) => {
+    acc[s.value] = s.value === "all" ? prospects.length : prospects.filter((p: any) => p.status === s.value).length;
+    return acc;
+  }, {} as Record<string, number>);
 
   const filtered = prospects.filter((p: any) => {
+    if (statusFilter !== "all" && p.status !== statusFilter) return false;
     if (!search) return true;
     const s = search.toLowerCase();
     return (
@@ -88,6 +104,28 @@ export default function AdminProspects() {
       p.email?.toLowerCase().includes(s)
     );
   });
+
+  const sorted = [...filtered].sort((a: any, b: any) => {
+    const av = a[sortColumn] ?? "";
+    const bv = b[sortColumn] ?? "";
+    if (av === bv) return 0;
+    const cmp = av < bv ? -1 : 1;
+    return sortDir === "asc" ? cmp : -cmp;
+  });
+
+  const toggleSort = (col: SortColumn) => {
+    if (sortColumn === col) {
+      setSortDir(sortDir === "asc" ? "desc" : "asc");
+    } else {
+      setSortColumn(col);
+      setSortDir(col === "created_at" ? "desc" : "asc");
+    }
+  };
+
+  const SortIcon = ({ col }: { col: SortColumn }) => {
+    if (sortColumn !== col) return <ArrowUpDown className="w-3 h-3 opacity-40" />;
+    return sortDir === "asc" ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />;
+  };
 
   const handleCreate = async () => {
     setCreating(true);
@@ -153,10 +191,13 @@ export default function AdminProspects() {
                   <Badge
                     key={s.value}
                     variant={statusFilter === s.value ? "default" : "outline"}
-                    className="cursor-pointer"
+                    className="cursor-pointer gap-1.5"
                     onClick={() => setStatusFilter(s.value)}
                   >
                     {s.label}
+                    <span className={`tabular-nums text-[10px] ${statusFilter === s.value ? "opacity-90" : "text-muted-foreground"}`}>
+                      {counts[s.value] ?? 0}
+                    </span>
                   </Badge>
                 ))}
               </div>
@@ -165,21 +206,56 @@ export default function AdminProspects() {
           <CardContent>
             {loading ? (
               <p className="text-center text-muted-foreground py-8">Chargement…</p>
-            ) : filtered.length === 0 ? (
+            ) : sorted.length === 0 ? (
               <p className="text-center text-muted-foreground py-8">Aucun prospect trouvé.</p>
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Nom</TableHead>
-                    <TableHead>Téléphone</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Statut</TableHead>
-                    <TableHead>Créé le</TableHead>
+                    <TableHead>
+                      <button
+                        onClick={() => toggleSort("full_name")}
+                        className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors"
+                      >
+                        Nom <SortIcon col="full_name" />
+                      </button>
+                    </TableHead>
+                    <TableHead>
+                      <button
+                        onClick={() => toggleSort("phone")}
+                        className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors"
+                      >
+                        Téléphone <SortIcon col="phone" />
+                      </button>
+                    </TableHead>
+                    <TableHead>
+                      <button
+                        onClick={() => toggleSort("email")}
+                        className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors"
+                      >
+                        Email <SortIcon col="email" />
+                      </button>
+                    </TableHead>
+                    <TableHead>
+                      <button
+                        onClick={() => toggleSort("status")}
+                        className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors"
+                      >
+                        Statut <SortIcon col="status" />
+                      </button>
+                    </TableHead>
+                    <TableHead>
+                      <button
+                        onClick={() => toggleSort("created_at")}
+                        className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors"
+                      >
+                        Créé le <SortIcon col="created_at" />
+                      </button>
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filtered.map((p: any) => (
+                  {sorted.map((p: any) => (
                     <TableRow
                       key={p.id}
                       className="cursor-pointer"
@@ -189,7 +265,7 @@ export default function AdminProspects() {
                       <TableCell>{p.phone || "—"}</TableCell>
                       <TableCell>{p.email || "—"}</TableCell>
                       <TableCell>
-                        <Badge variant={statusVariant(p.status)}>{p.status}</Badge>
+                        <Badge variant={statusVariant(p.status)}>{STATUS_LABELS[p.status] ?? p.status}</Badge>
                       </TableCell>
                       <TableCell className="text-muted-foreground text-sm">
                         {format(new Date(p.created_at), "dd MMM yyyy", { locale: fr })}

@@ -10,12 +10,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { toast } from "@/hooks/use-toast";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DocumentJobsPanel } from "@/components/documents/DocumentJobsPanel";
 import {
-  Plus, Calendar, MapPin, Clock, Users, RefreshCw, Eye,
+  Plus, Calendar, MapPin, Clock, Users, RefreshCw, Eye, Copy,
   CheckCircle2, XCircle, AlertTriangle, Zap, ChevronRight,
   BookOpen, GraduationCap, Settings, FileText
 } from "lucide-react";
@@ -68,6 +72,7 @@ export default function AdminSessions() {
   const [filterStatus, setFilterStatus] = useState("all");
   const [showCreate, setShowCreate] = useState(false);
   const [selectedSession, setSelectedSession] = useState<Session | null>(null);
+  const [confirmClose, setConfirmClose] = useState<Session | null>(null);
   const [form, setForm] = useState({ title: "", cohort_id: "", type: "theory", starts_at: "", ends_at: "", location: "" });
 
   const fetchData = async () => {
@@ -149,6 +154,18 @@ export default function AdminSessions() {
     if (error) { toast({ title: "Erreur", description: error.message, variant: "destructive" }); return; }
     toast({ title: "Session terminée ✓" });
     fetchData();
+  };
+
+  const requestClose = (s: Session) => setConfirmClose(s);
+
+  const copyCode = async (code: string | null) => {
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      toast({ title: "Code copié", description: code });
+    } catch {
+      toast({ title: "Impossible de copier", variant: "destructive" });
+    }
   };
 
   const getCohortName = (id: string) => cohorts.find(c => c.id === id)?.name || "—";
@@ -299,13 +316,13 @@ export default function AdminSessions() {
         {!loading && todaySessions.length > 0 && (
           <SessionSection
             title="Aujourd'hui"
-            badge={<Badge className="bg-primary text-primary-foreground text-[10px] px-2">LIVE</Badge>}
             sessions={todaySessions}
             getCohortName={getCohortName}
             isLive={isLive}
             hasActiveCode={hasActiveCode}
             generateCode={generateCode}
-            markDone={markDone}
+            requestClose={requestClose}
+            copyCode={copyCode}
             onSelect={setSelectedSession}
           />
         )}
@@ -319,7 +336,8 @@ export default function AdminSessions() {
             isLive={isLive}
             hasActiveCode={hasActiveCode}
             generateCode={generateCode}
-            markDone={markDone}
+            requestClose={requestClose}
+            copyCode={copyCode}
             onSelect={setSelectedSession}
           />
         )}
@@ -333,7 +351,8 @@ export default function AdminSessions() {
             isLive={isLive}
             hasActiveCode={hasActiveCode}
             generateCode={generateCode}
-            markDone={markDone}
+            requestClose={requestClose}
+            copyCode={copyCode}
             onSelect={setSelectedSession}
             muted
           />
@@ -360,14 +379,24 @@ export default function AdminSessions() {
 
                   {hasActiveCode(selectedSession) && (
                     <Card className="border-primary/30 bg-primary/5">
-                      <CardContent className="py-3 px-4 flex items-center justify-between">
-                        <div>
+                      <CardContent className="py-3 px-4 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
                           <p className="text-xs text-muted-foreground font-medium">Code présence actif</p>
                           <p className="text-2xl font-mono font-bold text-primary tracking-widest">{selectedSession.session_code}</p>
                         </div>
-                        <Badge variant="outline" className="text-xs">
-                          Expire dans {differenceInMinutes(new Date(selectedSession.session_code_expires_at!), new Date())} min
-                        </Badge>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="gap-1.5"
+                            onClick={() => copyCode(selectedSession.session_code)}
+                          >
+                            <Copy className="w-3.5 h-3.5" />Copier
+                          </Button>
+                          <Badge variant="outline" className="text-xs">
+                            Expire dans {differenceInMinutes(new Date(selectedSession.session_code_expires_at!), new Date())} min
+                          </Badge>
+                        </div>
                       </CardContent>
                     </Card>
                   )}
@@ -377,7 +406,7 @@ export default function AdminSessions() {
                       <Button variant="outline" className="gap-2 flex-1" onClick={() => generateCode(selectedSession.id)}>
                         <RefreshCw className="w-4 h-4" />Générer un code
                       </Button>
-                      <Button variant="outline" className="gap-2 flex-1" onClick={() => { markDone(selectedSession.id); setSelectedSession(null); }}>
+                      <Button variant="outline" className="gap-2 flex-1" onClick={() => requestClose(selectedSession)}>
                         <CheckCircle2 className="w-4 h-4" />Clôturer
                       </Button>
                     </div>
@@ -393,6 +422,35 @@ export default function AdminSessions() {
             )}
           </DialogContent>
         </Dialog>
+
+        {/* ── Confirmation clôture ── */}
+        <AlertDialog open={!!confirmClose} onOpenChange={(open) => !open && setConfirmClose(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Clôturer cette session ?</AlertDialogTitle>
+              <AlertDialogDescription>
+                {confirmClose?.title
+                  ? `« ${confirmClose.title} » sera marquée comme terminée.`
+                  : "La session sera marquée comme terminée."}
+                {" "}Cette action met fin au suivi des présences en cours.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Annuler</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={async () => {
+                  if (confirmClose) {
+                    await markDone(confirmClose.id);
+                    if (selectedSession?.id === confirmClose.id) setSelectedSession(null);
+                  }
+                  setConfirmClose(null);
+                }}
+              >
+                Clôturer
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </AppLayout>
   );
@@ -423,23 +481,22 @@ function DetailItem({ icon: Icon, label, value }: { icon: any; label: string; va
 
 interface SessionSectionProps {
   title: string;
-  badge?: React.ReactNode;
   sessions: Session[];
   getCohortName: (id: string) => string;
   isLive: (s: Session) => boolean;
   hasActiveCode: (s: Session) => boolean;
   generateCode: (id: string) => void;
-  markDone: (id: string) => void;
+  requestClose: (s: Session) => void;
+  copyCode: (code: string | null) => void;
   onSelect: (s: Session) => void;
   muted?: boolean;
 }
 
-function SessionSection({ title, badge, sessions, getCohortName, isLive, hasActiveCode, generateCode, markDone, onSelect, muted }: SessionSectionProps) {
+function SessionSection({ title, sessions, getCohortName, isLive, hasActiveCode, generateCode, requestClose, copyCode, onSelect, muted }: SessionSectionProps) {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
         <h2 className={`text-sm font-semibold uppercase tracking-wide ${muted ? "text-muted-foreground" : "text-foreground"}`}>{title}</h2>
-        {badge}
         <span className="text-xs text-muted-foreground">({sessions.length})</span>
       </div>
       <div className="grid gap-3">
@@ -451,7 +508,8 @@ function SessionSection({ title, badge, sessions, getCohortName, isLive, hasActi
             live={isLive(s)}
             activeCode={hasActiveCode(s)}
             onGenerateCode={() => generateCode(s.id)}
-            onMarkDone={() => markDone(s.id)}
+            onRequestClose={() => requestClose(s)}
+            onCopyCode={() => copyCode(s.session_code)}
             onSelect={() => onSelect(s)}
             muted={muted}
           />
@@ -467,12 +525,13 @@ interface SessionCardProps {
   live: boolean;
   activeCode: boolean;
   onGenerateCode: () => void;
-  onMarkDone: () => void;
+  onRequestClose: () => void;
+  onCopyCode: () => void;
   onSelect: () => void;
   muted?: boolean;
 }
 
-function SessionCard({ session: s, cohortName, live, activeCode, onGenerateCode, onMarkDone, onSelect, muted }: SessionCardProps) {
+function SessionCard({ session: s, cohortName, live, activeCode, onGenerateCode, onRequestClose, onCopyCode, onSelect, muted }: SessionCardProps) {
   const needsClose = s.status === "scheduled" && isPast(new Date(s.ends_at)) && !isToday(new Date(s.starts_at));
 
   return (
@@ -523,9 +582,18 @@ function SessionCard({ session: s, cohortName, live, activeCode, onGenerateCode,
 
               {/* Active code */}
               {activeCode && (
-                <div className="flex items-center gap-2 mt-1">
+                <div className="flex items-center gap-2 mt-1" onClick={e => e.stopPropagation()}>
                   <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">Code :</span>
                   <span className="font-mono font-bold text-primary text-sm tracking-widest">{s.session_code}</span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-6 w-6 p-0"
+                    aria-label="Copier le code"
+                    onClick={onCopyCode}
+                  >
+                    <Copy className="w-3 h-3" />
+                  </Button>
                 </div>
               )}
             </div>
@@ -538,7 +606,7 @@ function SessionCard({ session: s, cohortName, live, activeCode, onGenerateCode,
                 <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={onGenerateCode}>
                   <RefreshCw className="w-3 h-3" />Code
                 </Button>
-                <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={onMarkDone}>
+                <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={onRequestClose}>
                   <CheckCircle2 className="w-3 h-3" />Clôturer
                 </Button>
               </>
